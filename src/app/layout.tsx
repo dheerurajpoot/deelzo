@@ -137,7 +137,7 @@ export default function RootLayout({
 			/>
 			<meta
 				name='google-adsense-account'
-				content='ca-pub-8094520346016014'
+				content='ca-pub-9329964598543411'
 			/>
 			<meta name='theme-color' content='#f8fafc' />
 			<meta name='apple-mobile-web-app-capable' content='yes' />
