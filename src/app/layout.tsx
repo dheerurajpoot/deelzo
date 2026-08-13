@@ -208,7 +208,7 @@ export default function RootLayout({
 			{/* Google AdSense Script */}
 			<Script
 				async
-				src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8094520346016014'
+				src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9329964598543411'
 				crossOrigin='anonymous'
 				strategy='afterInteractive'
 			/>
