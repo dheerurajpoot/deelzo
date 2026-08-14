@@ -142,11 +142,11 @@ export default function AddBlogForm({
 				["clean"],
 			],
 		}),
-		[]
+		[],
 	);
 
 	const handleImageUpload = async (
-		e: React.ChangeEvent<HTMLInputElement>
+		e: React.ChangeEvent<HTMLInputElement>,
 	) => {
 		const file = e.target.files?.[0];
 		if (!file) return;
@@ -168,7 +168,7 @@ export default function AddBlogForm({
 
 			const uploadRes = await axios.post(
 				"https://upload.imagekit.io/api/v1/files/upload",
-				form
+				form,
 			);
 
 			if (uploadRes.data && uploadRes.data.url) {
@@ -210,53 +210,78 @@ export default function AddBlogForm({
 			toast.error("Title and content are required");
 			return;
 		}
+		if (!user) {
+			toast.error("Please login to create a blog");
+			return;
+		}
 
 		setLoading(true);
 		try {
-			const payload = { 
-                ...formData, 
-                status,
-                author: {
-                    _id: user?._id,
-                    name: user?.name,
-                    email: user?.email
-                }
-            };
+			const isAdmin = user?.role === "admin";
+			let finalStatus: string = status;
 
-			if (initialData?._id) {
-                const { ref, update } = await import("firebase/database");
-                const { db } = await import("@/lib/firebase");
-                await update(ref(db, `blogs/${initialData._id}`), {
-                    ...payload,
-                    updatedAt: new Date().toISOString()
-                });
-			} else {
-                const { ref, push, set } = await import("firebase/database");
-                const { db } = await import("@/lib/firebase");
-                const newBlogRef = push(ref(db, 'blogs'));
-                await set(newBlogRef, {
-                    ...payload,
-                    createdAt: new Date().toISOString(),
-                    updatedAt: new Date().toISOString()
-                });
+			if (!isAdmin && status === "published") {
+				finalStatus = "pending";
 			}
 
-            toast.success(
-                status === "draft"
-                    ? "Draft saved successfully!"
-                    : user?.role === "admin"
-                    ? "Blog published successfully!"
-                    : "Blog submitted for review!"
-            );
-            if (redirectPath) {
-                router.push(redirectPath);
-            } else {
-                router.push(
-                    user?.role === "admin"
-                        ? "/admin/blogs"
-                        : "/dashboard/blogs"
-                );
-            }
+			if (!isAdmin && initialData?._id) {
+				const currentStatus = initialData.status;
+				if (
+					currentStatus === "rejected" ||
+					currentStatus === "pending"
+				) {
+					finalStatus = status === "published" ? "pending" : status;
+				} else if (
+					currentStatus === "published" &&
+					status === "published"
+				) {
+					finalStatus = "pending";
+				}
+			}
+
+			const payload = {
+				...formData,
+				status: finalStatus,
+				author: {
+					_id: user?._id,
+					name: user?.name,
+					email: user?.email,
+				},
+			};
+
+			if (initialData?._id) {
+				const { ref, update } = await import("firebase/database");
+				const { db } = await import("@/lib/firebase");
+				await update(ref(db, `blogs/${initialData._id}`), {
+					...payload,
+					updatedAt: new Date().toISOString(),
+				});
+			} else {
+				const { ref, push, set } = await import("firebase/database");
+				const { db } = await import("@/lib/firebase");
+				const newBlogRef = push(ref(db, "blogs"));
+				await set(newBlogRef, {
+					...payload,
+					createdAt: new Date().toISOString(),
+					updatedAt: new Date().toISOString(),
+				});
+			}
+
+			let toastMsg = "";
+			if (finalStatus === "draft") {
+				toastMsg = "Draft saved successfully!";
+			} else if (finalStatus === "pending") {
+				toastMsg = "Blog submitted for review!";
+			} else if (finalStatus === "published") {
+				toastMsg = "Blog published successfully!";
+			}
+			toast.success(toastMsg);
+
+			if (redirectPath) {
+				router.push(redirectPath);
+			} else {
+				router.push(isAdmin ? "/admin/blogs" : "/dashboard/blogs");
+			}
 		} catch (error: any) {
 			toast.error("An error occurred while saving the blog");
 		} finally {
@@ -281,7 +306,7 @@ export default function AddBlogForm({
 			"code",
 			"code-block",
 		],
-		[]
+		[],
 	);
 
 	return (
@@ -297,7 +322,13 @@ export default function AddBlogForm({
 					<div className='space-y-2 text-sm text-slate-700'>
 						<p>• Use a concise, descriptive title (Only English)</p>
 						<p>
-							• Structure with headings (H2/H3) like <Link className="font-semibold text-green-600" target="_blank" href='https://www.deelzo.com/blogs/what-fountain-is-gwynn-at'>Demo Blog</Link>
+							• Structure with headings (H2/H3) like{" "}
+							<Link
+								className='font-semibold text-green-600'
+								target='_blank'
+								href='https://www.deelzo.com/blogs/what-fountain-is-gwynn-at'>
+								Demo Blog
+							</Link>
 						</p>
 						<p>
 							• Add a featured image (Under 100KB) and relevant
@@ -502,7 +533,8 @@ export default function AddBlogForm({
 											border: 1px solid #e2e8f0;
 											border-top: none;
 											border-radius: 0 0 12px 12px;
-											box-shadow: 0 10px 16px -4px rgba(15, 23, 42, 0.08);
+											box-shadow: 0 10px 16px -4px
+												rgba(15, 23, 42, 0.08);
 											height: calc(100% - 10px);
 										}
 										.pro-editor :global(.ql-editor) {
@@ -556,7 +588,8 @@ export default function AddBlogForm({
 										}
 										.pro-editor :global(.ql-editor img) {
 											border-radius: 12px;
-											box-shadow: 0 12px 20px -6px rgba(15, 23, 42, 0.2);
+											box-shadow: 0 12px 20px -6px
+												rgba(15, 23, 42, 0.2);
 											margin: 1rem auto;
 											display: block;
 											max-width: 100%;
@@ -567,9 +600,10 @@ export default function AddBlogForm({
 											color: #e5e7eb;
 											border-radius: 8px;
 											padding: 0.5rem 0.75rem;
-											font-family: ui-monospace,
-												SFMono-Regular, Menlo, Monaco,
-												Consolas, "Liberation Mono",
+											font-family:
+												ui-monospace, SFMono-Regular,
+												Menlo, Monaco, Consolas,
+												"Liberation Mono",
 												"Courier New", monospace;
 										}
 										.pro-editor
@@ -662,7 +696,17 @@ export default function AddBlogForm({
 									</div>
 								)}
 							</div>
-							<div><p>Thumbnail Template - <Link target="_blank" className="text-blue-600" href='https://www.canva.com/design/DAG_UdJDzos/de15RUfbt_iJ5W2MT42WuA/edit?utm_content=DAG_UdJDzos&utm_campaign=designshare&utm_medium=link2&utm_source=sharebutton'>Create Thumbnail</Link></p></div>
+							<div>
+								<p>
+									Thumbnail Template -{" "}
+									<Link
+										target='_blank'
+										className='text-blue-600'
+										href='https://www.canva.com/design/DAG_UdJDzos/de15RUfbt_iJ5W2MT42WuA/edit?utm_content=DAG_UdJDzos&utm_campaign=designshare&utm_medium=link2&utm_source=sharebutton'>
+										Create Thumbnail
+									</Link>
+								</p>
+							</div>
 						</CardContent>
 					</Card>
 

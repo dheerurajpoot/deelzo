@@ -82,7 +82,21 @@ export default function ProfilePage({
 	const fetchBlogs = async () => {
 		try {
             const allBlogs = await blogService.getBlogs();
-            const userBlogs = allBlogs.filter(b => b.author === id);
+            const authorMatches = (b: any) =>
+                b.author === id ||
+                b.author?._id === id ||
+                (b.userId && b.userId === id);
+
+            const isOwner =
+                currentUser &&
+                (currentUser._id === id ||
+                    (currentUser.role === "admin"));
+
+            const userBlogs = allBlogs.filter((b) => {
+                if (!authorMatches(b)) return false;
+                if (isOwner) return true;
+                return b.status === "published";
+            });
 			setBlogs(userBlogs);
 		} catch (err) {
 			console.log(err);
