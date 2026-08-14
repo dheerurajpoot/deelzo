@@ -13,7 +13,14 @@ export async function getDownloadUrl(productId, userId) {
         const orders = await orderService.getUserOrders(userId);
         const hasPurchased = orders.some(order => 
             (order.status === 'completed' || order.paymentStatus === 'completed') && 
-            order.items?.some(item => item.productId === productId)
+            (
+                order.items?.some(item => 
+                    item.productId === productId || 
+                    item.product?._id === productId ||
+                    item.product === productId
+                ) ||
+                (order.product === productId && order.productSnapshot)
+            )
         );
 
         if (!hasPurchased) {
