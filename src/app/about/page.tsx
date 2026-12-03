@@ -203,7 +203,7 @@ export default function About() {
 									About the Founder
 								</h2>
 								<p className='text-white/90 leading-relaxed text-base md:text-lg mb-4'>
-									Hi, I'm <b>AdSense Guru (Dheeru Rajpoot) </b>, the founder
+									Hi, I'm <b>AdSense Guru (Amit Kumar) </b>, the founder
 									and creator of Deelzo. With extensive
 									experience in web development and digital
 									solutions, I built this platform to connect
