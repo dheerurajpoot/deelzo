@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,29 +13,22 @@ import { sendNewListingEmail } from "@/app/actions/emailActions";
 import {
 	X,
 	Upload,
-	Check,
+	CheckCircle2,
 	Loader2,
 	ArrowLeft,
-	ArrowRight,
 	FileText,
 	Image as ImageIcon,
 	TrendingUp,
 	DollarSign,
-	ShoppingBag,
 	Globe,
 	MapPin,
-	Calendar,
 	Users,
-	Eye,
-	Tag,
-	CreditCard,
-	AlertCircle,
-	Info,
 	Link as LinkIcon,
+	Layers,
+	Sparkles,
+	AlertCircle,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
-import AdminSidebar from "@/components/admin-sidebar";
-import Link from "next/link";
+import { DashboardShell, Panel } from "@/components/dashboard-ui";
 
 const categories = [
 	{ id: "website", label: "Website" },
@@ -51,14 +44,6 @@ const categories = [
 	{ id: "saas", label: "SaaS" },
 	{ id: "mobile-app", label: "Mobile App" },
 	{ id: "other", label: "Other" },
-];
-
-const steps = [
-	{ id: 1, name: "Category" },
-	{ id: 2, name: "Details" },
-	{ id: 3, name: "Images" },
-	{ id: 4, name: "Metrics" },
-	{ id: 5, name: "Pricing" },
 ];
 
 type ListingFormState = {
@@ -97,7 +82,6 @@ export default function CreateListing() {
 	const { user } = userContext();
 	const [loading, setLoading] = useState(false);
 	const [uploadingImages, setUploadingImages] = useState(false);
-	const [currentStep, setCurrentStep] = useState(1);
 	const [errors, setErrors] = useState<Record<string, string>>({});
 	const [formData, setFormData] = useState<ListingFormState>({
 		title: "",
@@ -130,66 +114,41 @@ export default function CreateListing() {
 		},
 	});
 
-	const handleChange = (
-		e: React.ChangeEvent<
-			HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
-		>
-	) => {
-		const { name, value } = e.target;
-		setFormData((prev) => ({
-			...prev,
-			[name]: value,
-		}));
+	const sanitizeUrl = (url: string): string => {
+		if (!url) return "";
+		const sanitized = url.trim();
+		if (/^https?:\/\//i.test(sanitized)) return sanitized;
+		if (/^www\./i.test(sanitized)) return `https://${sanitized}`;
+		return `https://${sanitized}`;
+	};
 
-		// Clear error for this field
-		if (errors[name]) {
+	const clearError = (key: string) => {
+		if (errors[key]) {
 			setErrors((prev) => {
-				const newErrors = { ...prev };
-				delete newErrors[name];
-				return newErrors;
+				const next = { ...prev };
+				delete next[key];
+				return next;
 			});
 		}
+	};
+
+	const handleChange = (
+		e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
+	) => {
+		const { name, value } = e.target;
+		setFormData((prev) => ({ ...prev, [name]: value }));
+		clearError(name);
 	};
 
 	const handleMetricsChange = (
 		e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
 	) => {
 		const { name, value } = e.target;
-
-		// Sanitize URL for assetLink
-		let sanitizedValue = value;
-		if (name === "assetLink" && value) {
-			sanitizedValue = sanitizeUrl(value);
-		}
-
 		setFormData((prev) => ({
 			...prev,
-			metrics: {
-				...prev.metrics,
-				[name]: sanitizedValue,
-			},
+			metrics: { ...prev.metrics, [name]: value },
 		}));
-
-		// Clear error for this field
-		if (errors[name]) {
-			setErrors((prev) => {
-				const newErrors = { ...prev };
-				delete newErrors[name];
-				return newErrors;
-			});
-		}
-	};
-
-	const sanitizeUrl = (url: string): string => {
-		if (!url) return "";
-		let sanitized = url.trim();
-		if (/^https?:\/\//i.test(sanitized)) {
-			return sanitized;
-		}
-		if (/^www\./i.test(sanitized)) {
-			return `https://${sanitized}`;
-		}
-		return `https://${sanitized}`;
+		clearError(name);
 	};
 
 	const handleDetailsChange = (
@@ -198,20 +157,9 @@ export default function CreateListing() {
 		const { name, value } = e.target;
 		setFormData((prev) => ({
 			...prev,
-			details: {
-				...prev.details,
-				[name]: value,
-			},
+			details: { ...prev.details, [name]: value },
 		}));
-
-		// Clear error for this field
-		if (errors[`details.${name}`]) {
-			setErrors((prev) => {
-				const newErrors = { ...prev };
-				delete newErrors[`details.${name}`];
-				return newErrors;
-			});
-		}
+		clearError(`details.${name}`);
 	};
 
 	const handleImageUpload = async (
@@ -235,11 +183,8 @@ export default function CreateListing() {
 			const uploadPromises = files.map(async (file) => {
 				try {
 					const authRes = await fetch("/api/imagekit/auth");
-					if (!authRes.ok) {
-						throw new Error("Failed to get ImageKit auth");
-					}
-					const { token, expire, signature, publicKey } =
-						await authRes.json();
+					if (!authRes.ok) throw new Error("Failed to get ImageKit auth");
+					const { token, expire, signature, publicKey } = await authRes.json();
 
 					const form = new FormData();
 					form.append("file", file);
@@ -256,35 +201,22 @@ export default function CreateListing() {
 					);
 
 					if (!uploadRes.ok) {
-						const errorData = await uploadRes
-							.json()
-							.catch(() => ({}));
-						throw new Error(
-							errorData.message || `Failed to upload ${file.name}`
-						);
+						const errorData = await uploadRes.json().catch(() => ({}));
+						throw new Error(errorData.message || `Failed to upload ${file.name}`);
 					}
 
 					const data = await uploadRes.json();
 					if (data && data.url) {
-						return {
-							success: true,
-							url: data.url,
-							fileName: file.name,
-						};
+						return { success: true as const, url: data.url, fileName: file.name };
 					}
 					throw new Error(`No URL returned for ${file.name}`);
 				} catch (error: any) {
 					console.error(`Upload failed for ${file.name}:`, error);
-					return {
-						success: false,
-						fileName: file.name,
-						error: error.message,
-					};
+					return { success: false as const, fileName: file.name, error: error.message };
 				}
 			});
 
 			const results = await Promise.allSettled(uploadPromises);
-
 			const successfulUploads: string[] = [];
 			const failedUploads: string[] = [];
 
@@ -301,9 +233,7 @@ export default function CreateListing() {
 			});
 
 			if (successfulUploads.length === 0) {
-				throw new Error(
-					"No images were uploaded successfully. Please try again."
-				);
+				throw new Error("No images were uploaded successfully. Please try again.");
 			}
 
 			if (failedUploads.length > 0) {
@@ -313,33 +243,27 @@ export default function CreateListing() {
 			}
 
 			if (isThumbnail && successfulUploads.length > 0) {
-				setFormData((prev) => ({
-					...prev,
-					thumbnail: successfulUploads[0],
-				}));
+				setFormData((prev) => ({ ...prev, thumbnail: successfulUploads[0] }));
+				clearError("thumbnail");
 				toast.success("Thumbnail uploaded successfully!");
 			} else if (successfulUploads.length > 0) {
 				setFormData((prev) => ({
 					...prev,
 					images: [...prev.images, ...successfulUploads],
 				}));
-				toast.success(
-					`${successfulUploads.length} image(s) uploaded successfully!`
-				);
+				toast.success(`${successfulUploads.length} image(s) uploaded successfully!`);
 			}
 
 			e.target.value = "";
 		} catch (error: any) {
 			console.error("Upload failed:", error);
-			toast.error(
-				error?.message || "Failed to upload images. Please try again."
-			);
+			toast.error(error?.message || "Failed to upload images. Please try again.");
 		} finally {
 			setUploadingImages(false);
 		}
 	};
 
-	const removeImage = (index: any) => {
+	const removeImage = (index: number) => {
 		setFormData((prev) => ({
 			...prev,
 			images: prev.images.filter((_, i) => i !== index),
@@ -347,103 +271,41 @@ export default function CreateListing() {
 	};
 
 	const removeThumbnail = () => {
-		setFormData((prev) => ({
-			...prev,
-			thumbnail: "",
-		}));
+		setFormData((prev) => ({ ...prev, thumbnail: "" }));
 	};
 
-	const validateStep = (step: number): boolean => {
-		const newErrors: Record<string, string> = {};
-
-		if (step === 1) {
-			if (!formData.category) {
-				newErrors.category = "Please select a category";
-			}
-		}
-
-		if (step === 2) {
-			if (!formData.title || formData.title.trim().length < 3) {
-				newErrors.title = "Title must be at least 3 characters";
-			}
-			if (
-				!formData.description ||
-				formData.description.trim().length < 10
-			) {
-				newErrors.description =
-					"Description must be at least 10 characters";
-			}
-		}
-
-		if (step === 3) {
-			if (!formData.thumbnail) {
-				newErrors.thumbnail = "Please upload a thumbnail image";
-			}
-		}
-
-		if (step === 5) {
-			if (!formData.price || Number.parseFloat(formData.price) <= 0) {
-				newErrors.price = "Please enter a valid price greater than 0";
-			}
-		}
-
-		setErrors(newErrors);
-
-		if (Object.keys(newErrors).length > 0) {
-			toast.error("Please fix the errors before proceeding");
-			return false;
-		}
-
-		return true;
-	};
-
-	const nextStep = () => {
-		if (!validateStep(currentStep)) {
-			return;
-		}
-		if (currentStep < steps.length) {
-			setCurrentStep(currentStep + 1);
-		}
-	};
-
-	const prevStep = () => {
-		if (currentStep > 1) {
-			setCurrentStep(currentStep - 1);
-		}
-	};
-
-	const selectCategory = (categoryId: string) => {
-		const category = categories.find((c) => c.id === categoryId);
-		if (category) {
-			setFormData((prev) => ({ ...prev, category: category.label }));
-		}
-	};
-
-	// Categories that have followers/subscribers
 	const hasFollowers = () => {
-		const followersCategories = [
+		return [
 			"YouTube Channel",
 			"Facebook Page",
 			"Instagram Page",
 			"Twitter Account",
 			"TikTok Account",
-		];
-		return followersCategories.includes(formData.category);
+		].includes(formData.category);
+	};
+
+	const validateAll = (): boolean => {
+		const newErrors: Record<string, string> = {};
+		if (!formData.category) newErrors.category = "Please select a category";
+		if (!formData.title || formData.title.trim().length < 3)
+			newErrors.title = "Title must be at least 3 characters";
+		if (!formData.description || formData.description.trim().length < 10)
+			newErrors.description = "Description must be at least 10 characters";
+		if (!formData.thumbnail) newErrors.thumbnail = "Please upload a thumbnail image";
+		if (!formData.price || Number.parseFloat(formData.price) <= 0)
+			newErrors.price = "Please enter a valid price greater than 0";
+
+		setErrors(newErrors);
+		if (Object.keys(newErrors).length > 0) {
+			toast.error("Please complete all required fields highlighted in red");
+			return false;
+		}
+		return true;
 	};
 
 	const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
 		e.preventDefault();
-
-		// Only submit if on the last step
-		if (currentStep < steps.length) {
-			nextStep();
-			return;
-		}
-
-		// Final validation
-		if (!validateStep(5)) {
-			return;
-		}
+		if (!validateAll()) return;
 
 		setLoading(true);
 		if (!user) {
@@ -454,7 +316,6 @@ export default function CreateListing() {
 		}
 
 		try {
-			// Sanitize assetLink before submission
 			const submitData = {
 				...formData,
 				price: Number.parseFloat(formData.price),
@@ -468,27 +329,23 @@ export default function CreateListing() {
 			};
 
 			const response = await listingService.createListing(submitData);
-
 			if (response._id) {
 				toast.success("Listing created successfully!");
-                // Send email to admin
-                await sendNewListingEmail({
-                    ...response,
-                    sellerName: user?.name
-                });
-				router.push("/dashboard");
+				await sendNewListingEmail({
+					...response,
+					sellerName: user?.name,
+				});
+				router.push("/dashboard/listings");
 			} else {
 				throw new Error("Failed to create listing");
 			}
 		} catch (error: any) {
 			console.error("Failed to create listing:", error);
-			const errorMessage =
+			toast.error(
 				error.response?.data?.message ||
-				error.message ||
-				"Failed to create listing. Please try again.";
-			toast.error(errorMessage);
-
-			// Set field-specific errors if available
+					error.message ||
+					"Failed to create listing. Please try again."
+			);
 			if (error.response?.data?.errors) {
 				setErrors(error.response.data.errors);
 			}
@@ -497,1061 +354,508 @@ export default function CreateListing() {
 		}
 	};
 
+	const priceNum = Number.parseFloat(formData.price) || 0;
+	const revNum = Number.parseFloat(formData.metrics.monthlyRevenue) || 0;
+	const multiple = revNum > 0 && priceNum > 0 ? (priceNum / (revNum * 12)).toFixed(1) : null;
+
+	const checklist = [
+		{ label: "Asset category", ok: Boolean(formData.category) },
+		{ label: "Listing title (3+ chars)", ok: formData.title.trim().length >= 3 },
+		{ label: "Description (10+ chars)", ok: formData.description.trim().length >= 10 },
+		{ label: "Thumbnail image", ok: Boolean(formData.thumbnail) },
+		{ label: "Asking price (> $0)", ok: priceNum > 0 },
+	];
+	const completedCount = checklist.filter((c) => c.ok).length;
+
 	return (
-		<div className='min-h-[calc(100vh-85px)] bg-linear-to-br from-slate-50 via-white to-slate-100 p-4 md:p-6 lg:p-8 pb-24 md:pb-8'>
-			<AdminSidebar role="user" />
-			<div className='md:ml-64 mx-auto'>
-				{/* Header */}
-				<div className='flex items-center justify-between mb-6'>
-					<div>
-						<h1 className='text-3xl md:text-4xl font-bold bg-linear-to-r from-slate-900 via-slate-800 to-slate-900 bg-clip-text text-transparent mb-2'>
-							Create New Listing
-						</h1>
-						<p className='text-slate-600 text-sm md:text-base'>
-							Fill in the details below to list your digital asset
-						</p>
-					</div>
-					<div>
-						<Link href='/dashboard/listings'>
-							<Button variant='outline'><ArrowLeft className='mr-2' />Back to Dashboard</Button>
-						</Link>
-					</div>
-				</div>
-
-				<Card className='bg-white border p-0 border-slate-200 shadow-2xl overflow-hidden'>
-					<CardHeader className='border-b border-slate-200 bg-linear-to-r from-sky-50 to-blue-50 pb-4 md:pb-6'>
-						<CardTitle className='text-2xl pt-4 md:text-3xl font-bold text-center text-slate-900 mb-6'>
-							List Your Product
-						</CardTitle>
-
-						{/* Stepper */}
-						<div className='mt-4 md:mt-6'>
-							<div className='max-w-4xl mx-auto'>
-								{/* Step circles and lines */}
-								<div className='flex items-center justify-between mb-3 md:mb-4'>
-									{steps.map((step, index) => (
-										<div
-											key={step.id}
-											className='flex items-center flex-1'>
-											<div className='flex items-center w-full'>
-												{/* Left line */}
-												{index > 0 && (
-													<div
-														className={cn(
-															"flex-1 h-1 rounded-full transition-all duration-300",
-															currentStep >
-																step.id - 1
-																? "bg-linear-to-r from-sky-500 to-blue-500"
-																: "bg-slate-200"
-														)}
-													/>
-												)}
-												{/* Circle */}
-												<div
-													className={cn(
-														"w-10 h-10 md:w-12 md:h-12 rounded-full flex items-center justify-center font-bold text-sm md:text-base transition-all duration-300 mx-1 md:mx-2 shadow-lg",
-														currentStep === step.id
-															? "bg-linear-to-br from-sky-500 to-blue-500 text-white scale-110 shadow-sky-500/30"
-															: currentStep >
-															  step.id
-															? "bg-linear-to-br from-emerald-500 to-green-500 text-white shadow-emerald-500/30"
-															: "bg-slate-200 text-slate-500"
-													)}>
-													{currentStep > step.id ? (
-														<Check className='w-5 h-5 md:w-6 md:h-6' />
-													) : (
-														step.id
-													)}
-												</div>
-												{/* Right line */}
-												{index < steps.length - 1 && (
-													<div
-														className={cn(
-															"flex-1 h-1 rounded-full transition-all duration-300",
-															currentStep >
-																step.id
-																? "bg-linear-to-r from-sky-500 to-blue-500"
-																: "bg-slate-200"
-														)}
-													/>
-												)}
-											</div>
-										</div>
-									))}
+		<DashboardShell
+			role='user'
+			title='Create New Listing'
+			breadcrumb={["Workspace", "My Listings", "Create"]}
+			description='Fill in your digital asset details below. Complete metrics help buyers make faster offers.'
+			actions={
+				<Link href='/dashboard/listings'>
+					<Button variant='outline' size='sm' className='gap-1.5 cursor-pointer'>
+						<ArrowLeft size={14} />
+						Back to Listings
+					</Button>
+				</Link>
+			}>
+			<form onSubmit={handleSubmit} className='grid lg:grid-cols-12 gap-6 items-start'>
+				{/* Left Column: Organized Sections */}
+				<div className='lg:col-span-8 space-y-6 min-w-0'>
+					{/* Section 1: Category & Core Info */}
+					<Panel
+						title='1. Category & Core Information'
+						subtitle='Select your asset type and write a clear headline & description'>
+						<div className='space-y-5'>
+							<div className='grid sm:grid-cols-3 gap-4'>
+								<div className='sm:col-span-1'>
+									<Label htmlFor='category' className='text-xs font-semibold text-slate-700 mb-1.5 block'>
+										Asset Category <span className='text-rose-500'>*</span>
+									</Label>
+									<select
+										id='category'
+										name='category'
+										value={formData.category}
+										onChange={handleChange}
+										className='h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-500/20'>
+										<option value=''>Select category...</option>
+										{categories.map((cat) => (
+											<option key={cat.id} value={cat.label}>
+												{cat.label}
+											</option>
+										))}
+									</select>
+									{errors.category && (
+										<p className='text-xs text-rose-600 mt-1 flex items-center gap-1'>
+											<AlertCircle size={12} /> {errors.category}
+										</p>
+									)}
 								</div>
-								{/* Step labels */}
-								<div className='flex items-center justify-between px-2 md:px-4'>
-									{steps.map((step) => (
-										<div
-											key={step.id}
-											className='flex-1 text-center min-w-0'>
-											<span
-												className={cn(
-													"text-xs md:text-sm font-semibold transition-colors duration-200",
-													currentStep === step.id
-														? "text-sky-600"
-														: currentStep > step.id
-														? "text-slate-700"
-														: "text-slate-400"
-												)}>
-												{step.name}
-											</span>
-										</div>
-									))}
+
+								<div className='sm:col-span-2'>
+									<Label htmlFor='title' className='text-xs font-semibold text-slate-700 mb-1.5 block'>
+										Listing Title <span className='text-rose-500'>*</span>
+									</Label>
+									<Input
+										id='title'
+										name='title'
+										value={formData.title}
+										onChange={handleChange}
+										placeholder='e.g., Profitable Tech AdSense Blog with 25K Monthly Visitors'
+										className='h-10 border-slate-200'
+									/>
+									{errors.title && (
+										<p className='text-xs text-rose-600 mt-1'>{errors.title}</p>
+									)}
+								</div>
+							</div>
+
+							<div>
+								<div className='flex items-center justify-between mb-1.5'>
+									<Label htmlFor='description' className='text-xs font-semibold text-slate-700'>
+										Description <span className='text-rose-500'>*</span>
+									</Label>
+									<span className='text-[11px] text-slate-400'>
+										{formData.description.length} characters
+									</span>
+								</div>
+								<textarea
+									id='description'
+									name='description'
+									rows={5}
+									value={formData.description}
+									onChange={handleChange}
+									placeholder='Describe your asset history, revenue model, included files/accounts, and why you are selling...'
+									className='w-full rounded-lg border border-slate-200 p-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500'
+								/>
+								{errors.description && (
+									<p className='text-xs text-rose-600 mt-1'>{errors.description}</p>
+								)}
+							</div>
+
+							<div className='grid sm:grid-cols-2 gap-4'>
+								<div>
+									<Label htmlFor='assetLink' className='text-xs font-semibold text-slate-700 mb-1.5 flex items-center gap-1.5'>
+										<LinkIcon size={13} className='text-orange-600' />
+										Live Asset URL (Optional)
+									</Label>
+									<Input
+										id='assetLink'
+										name='assetLink'
+										value={formData.metrics.assetLink}
+										onChange={handleMetricsChange}
+										placeholder='https://example.com'
+										className='h-10 border-slate-200'
+									/>
+								</div>
+								<div>
+									<Label htmlFor='country' className='text-xs font-semibold text-slate-700 mb-1.5 flex items-center gap-1.5'>
+										<MapPin size={13} className='text-orange-600' />
+										Primary Country / Audience
+									</Label>
+									<Input
+										id='country'
+										name='country'
+										value={formData.metrics.country}
+										onChange={handleMetricsChange}
+										placeholder='e.g., United States, India, Global'
+										className='h-10 border-slate-200'
+									/>
 								</div>
 							</div>
 						</div>
-					</CardHeader>
-					<CardContent className='p-4 md:p-6 lg:p-8'>
-						<form
-							onSubmit={handleSubmit}
-							className='space-y-6 md:space-y-8'>
-							{/* Step 1: Category */}
-							{currentStep === 1 && (
-								<div className='space-y-6'>
-									<div className='text-center md:text-left'>
-										<h2 className='text-2xl md:text-3xl font-bold text-slate-900 mb-2 flex items-center gap-2 justify-center md:justify-start'>
-											<Tag
-												size={28}
-												className='text-sky-600'
-											/>
-											Category
-										</h2>
-										<p className='text-slate-600 text-sm md:text-base'>
-											Select the category that best fits
-											your digital asset
-										</p>
+					</Panel>
+
+					{/* Section 2: Media & Screenshots */}
+					<Panel
+						title='2. Thumbnail & Proof Screenshots'
+						subtitle='Upload a cover image and up to 6 analytics/revenue screenshots'>
+						<div className='space-y-5'>
+							{/* Thumbnail */}
+							<div>
+								<Label className='text-xs font-semibold text-slate-700 mb-2 block'>
+									Main Thumbnail <span className='text-rose-500'>*</span>
+								</Label>
+								{formData.thumbnail ? (
+									<div className='relative w-full max-w-sm rounded-xl overflow-hidden border border-slate-200 bg-slate-50'>
+										<img
+											src={formData.thumbnail}
+											alt='Thumbnail preview'
+											className='w-full h-44 object-cover'
+										/>
+										<button
+											type='button'
+											onClick={removeThumbnail}
+											className='absolute top-2.5 right-2.5 rounded-full bg-rose-600 text-white p-1.5 shadow hover:bg-rose-700 cursor-pointer'>
+											<X size={14} />
+										</button>
 									</div>
-
-									{errors.category && (
-										<div className='p-3 bg-rose-50 border border-rose-200 rounded-lg text-rose-700 text-sm flex items-start gap-2'>
-											<AlertCircle
-												size={18}
-												className='text-rose-600 mt-0.5 shrink-0'
-											/>
-											<span>{errors.category}</span>
-										</div>
-									)}
-
-									<div className='grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 md:gap-4'>
-										{categories.map((category) => (
-											<button
-												key={category.id}
-												type='button'
-												onClick={() => {
-													selectCategory(category.id);
-													if (errors.category) {
-														setErrors((prev) => {
-															const newErrors = {
-																...prev,
-															};
-															delete newErrors.category;
-															return newErrors;
-														});
-													}
-												}}
-												className={cn(
-													"p-3 md:p-4 border-2 rounded-xl text-center font-semibold text-sm md:text-base transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5",
-													formData.category ===
-														category.label
-														? "border-sky-500 bg-linear-to-br from-sky-50 to-blue-50 text-sky-700 shadow-lg shadow-sky-500/20 scale-105"
-														: "border-slate-200 bg-white text-slate-700 hover:border-sky-300 hover:bg-slate-50"
-												)}>
-												{category.label}
-											</button>
-										))}
-									</div>
-								</div>
-							)}
-
-							{/* Step 2: Details */}
-							{currentStep === 2 && (
-								<div className='space-y-6'>
-									<div className='text-center md:text-left'>
-										<h2 className='text-2xl md:text-3xl font-bold text-slate-900 mb-2 flex items-center gap-2 justify-center md:justify-start'>
-											<FileText
-												size={28}
-												className='text-sky-600'
-											/>
-											Details
-										</h2>
-										<p className='text-slate-600 text-sm md:text-base'>
-											Provide basic information about your
-											digital asset
-										</p>
-									</div>
-
-									<div className='space-y-4 md:space-y-5'>
-										<div>
-											<Label
-												htmlFor='title'
-												className='text-slate-700 font-semibold text-sm mb-2 flex items-center gap-2'>
-												<FileText
-													size={16}
-													className='text-slate-500'
-												/>
-												Title{" "}
-												<span className='text-rose-500'>
-													*
-												</span>
-											</Label>
-											<Input
-												id='title'
-												name='title'
-												value={formData.title}
-												onChange={handleChange}
-												placeholder='e.g., High-Traffic Tech Blog'
-												className={cn(
-													"h-11 bg-white border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:ring-sky-500/20",
-													errors.title &&
-														"border-rose-500 focus:border-rose-500 focus:ring-rose-500/20"
-												)}
-												required
-											/>
-											{errors.title && (
-												<p className='text-rose-600 text-xs mt-1.5 flex items-center gap-1'>
-													<AlertCircle size={14} />
-													{errors.title}
-												</p>
-											)}
-										</div>
-
-										<div>
-											<Label
-												htmlFor='description'
-												className='text-slate-700 font-semibold text-sm mb-2 flex items-center gap-2'>
-												<FileText
-													size={16}
-													className='text-slate-500'
-												/>
-												Description{" "}
-												<span className='text-rose-500'>
-													*
-												</span>
-											</Label>
-											<textarea
-												id='description'
-												name='description'
-												value={formData.description}
-												onChange={(
-													e: React.ChangeEvent<HTMLTextAreaElement>
-												) => handleChange(e)}
-												placeholder='Describe your asset in detail...'
-												className={cn(
-													"w-full p-3 bg-white border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/20 resize-none",
-													errors.description &&
-														"border-rose-500 focus:border-rose-500 focus:ring-rose-500/20"
-												)}
-												rows={5}
-												required
-											/>
-											{errors.description && (
-												<p className='text-rose-600 text-xs mt-1.5 flex items-center gap-1'>
-													<AlertCircle size={14} />
-													{errors.description}
-												</p>
-											)}
-											<p className='text-slate-500 text-xs mt-1.5'>
-												{formData.description.length}{" "}
-												characters
-											</p>
-										</div>
-
-										<div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
-											<div>
-												<Label
-													htmlFor='assetLink'
-													className='text-slate-700 font-semibold text-sm mb-2 flex items-center gap-2'>
-													<LinkIcon
-														size={16}
-														className='text-slate-500'
-													/>
-													Asset Link/URL
-												</Label>
-												<Input
-													id='assetLink'
-													name='assetLink'
-													type='text'
-													value={
-														formData.metrics
-															.assetLink
-													}
-													onChange={
-														handleMetricsChange
-													}
-													placeholder='example.com or https://example.com'
-													className='h-11 bg-white border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:ring-sky-500/20'
-												/>
-												<p className='text-slate-500 text-xs mt-1.5 flex items-center gap-1'>
-													<Info size={12} />
-													URL will be automatically
-													formatted
-												</p>
-											</div>
-											<div>
-												<Label
-													htmlFor='country'
-													className='text-slate-700 font-semibold text-sm mb-2 flex items-center gap-2'>
-													<MapPin
-														size={16}
-														className='text-slate-500'
-													/>
-													Country
-												</Label>
-												<Input
-													id='country'
-													name='country'
-													type='text'
-													value={
-														formData.metrics.country
-													}
-													onChange={
-														handleMetricsChange
-													}
-													placeholder='e.g., United States'
-													className='h-11 bg-white border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:ring-sky-500/20'
-												/>
-											</div>
-										</div>
-									</div>
-								</div>
-							)}
-
-							{/* Step 3: Images */}
-							{currentStep === 3 && (
-								<div className='space-y-6'>
-									<div className='text-center md:text-left'>
-										<h2 className='text-2xl md:text-3xl font-bold text-slate-900 mb-2 flex items-center gap-2 justify-center md:justify-start'>
-											<ImageIcon
-												size={28}
-												className='text-sky-600'
-											/>
-											Images
-										</h2>
-										<p className='text-slate-600 text-sm md:text-base'>
-											Upload images to showcase your
-											digital asset
-										</p>
-									</div>
-
-									{errors.thumbnail && (
-										<div className='p-3 bg-rose-50 border border-rose-200 rounded-lg text-rose-700 text-sm flex items-start gap-2'>
-											<AlertCircle
-												size={18}
-												className='text-rose-600 mt-0.5 shrink-0'
-											/>
-											<span>{errors.thumbnail}</span>
-										</div>
-									)}
-
-									<div className='space-y-5 md:space-y-6'>
-										{/* Thumbnail Upload */}
-										<div>
-											<Label className='text-slate-700 font-semibold text-sm mb-3 flex items-center gap-2'>
-												<ImageIcon
-													size={16}
-													className='text-slate-500'
-												/>
-												Thumbnail Image{" "}
-												<span className='text-rose-500'>
-													*
-												</span>
-											</Label>
-											<div className='flex flex-col sm:flex-row items-stretch sm:items-center gap-4'>
-												<label
-													className={cn(
-														"flex-1 flex flex-col items-center justify-center border-2 border-dashed rounded-xl p-6 md:p-8 transition-all duration-200 min-h-[140px]",
-														uploadingImages
-															? "border-sky-500 bg-sky-50 cursor-not-allowed"
-															: formData.thumbnail
-															? "border-emerald-300 bg-emerald-50/30 cursor-pointer hover:border-emerald-400"
-															: "border-slate-300 bg-slate-50 cursor-pointer hover:border-sky-400 hover:bg-sky-50/30"
-													)}>
-													<div className='text-center'>
-														{uploadingImages ? (
-															<>
-																<Loader2 className='w-8 h-8 text-sky-600 mx-auto mb-3 animate-spin' />
-																<span className='text-sm text-sky-700 font-semibold'>
-																	Uploading...
-																</span>
-															</>
-														) : formData.thumbnail ? (
-															<>
-																<Check className='w-8 h-8 text-emerald-600 mx-auto mb-2' />
-																<span className='text-sm text-emerald-700 font-semibold'>
-																	Thumbnail
-																	Uploaded
-																</span>
-																<p className='text-xs text-slate-500 mt-1'>
-																	Click to
-																	change
-																</p>
-															</>
-														) : (
-															<>
-																<div className='w-12 h-12 rounded-xl bg-linear-to-br from-sky-500 to-blue-500 flex items-center justify-center mb-3 shadow-lg'>
-																	<Upload className='w-6 h-6 text-white' />
-																</div>
-																<span className='text-sm text-slate-700 font-semibold block mb-1'>
-																	Click to
-																	upload
-																	thumbnail
-																</span>
-																<span className='text-xs text-slate-500'>
-																	PNG, JPG up
-																	to 10MB
-																</span>
-															</>
-														)}
-													</div>
-													<input
-														type='file'
-														accept='image/*'
-														onChange={(e) => {
-															handleImageUpload(
-																e,
-																true
-															);
-															if (
-																errors.thumbnail
-															) {
-																setErrors(
-																	(prev) => {
-																		const newErrors =
-																			{
-																				...prev,
-																			};
-																		delete newErrors.thumbnail;
-																		return newErrors;
-																	}
-																);
-															}
-														}}
-														disabled={
-															uploadingImages
-														}
-														className='hidden'
-													/>
-												</label>
-												{formData.thumbnail && (
-													<div className='relative w-full sm:w-32 h-32 sm:h-32 rounded-xl overflow-hidden border-2 border-emerald-200 shadow-lg group'>
-														<img
-															src={
-																formData.thumbnail ||
-																"/placeholder.svg"
-															}
-															alt='Thumbnail'
-															className='w-full h-full object-cover'
-														/>
-														<button
-															type='button'
-															onClick={
-																removeThumbnail
-															}
-															className='absolute -top-2 -right-2 bg-rose-500 rounded-full p-1.5 hover:bg-rose-600 shadow-lg transition-all hover:scale-110'>
-															<X className='w-4 h-4 text-white' />
-														</button>
-													</div>
-												)}
-											</div>
-										</div>
-
-										{/* Additional Images Upload */}
-										<div>
-											<Label className='text-slate-700 font-semibold text-sm mb-3 flex items-center gap-2'>
-												<ImageIcon
-													size={16}
-													className='text-slate-500'
-												/>
-												Additional Images (up to 6)
-											</Label>
-											<label
-												className={cn(
-													"flex flex-col items-center justify-center border-2 border-dashed rounded-xl p-6 md:p-8 transition-all duration-200 min-h-[120px]",
-													uploadingImages
-														? "border-sky-500 bg-sky-50 cursor-not-allowed"
-														: formData.images
-																.length >= 6
-														? "border-slate-300 bg-slate-50 cursor-not-allowed"
-														: "border-slate-300 bg-slate-50 cursor-pointer hover:border-sky-400 hover:bg-sky-50/30"
-												)}>
-												<div className='text-center'>
-													{uploadingImages ? (
-														<>
-															<Loader2 className='w-8 h-8 text-sky-600 mx-auto mb-3 animate-spin' />
-															<span className='text-sm text-sky-700 font-semibold'>
-																Uploading...
-															</span>
-														</>
-													) : formData.images
-															.length >= 6 ? (
-														<>
-															<Check className='w-8 h-8 text-emerald-600 mx-auto mb-2' />
-															<span className='text-sm text-emerald-700 font-semibold'>
-																Maximum images
-																reached
-															</span>
-														</>
-													) : (
-														<>
-															<div className='w-12 h-12 rounded-xl bg-linear-to-br from-sky-500 to-blue-500 flex items-center justify-center mb-3 shadow-lg'>
-																<Upload className='w-6 h-6 text-white' />
-															</div>
-															<span className='text-sm text-slate-700 font-semibold block mb-1'>
-																Click to upload
-																images
-															</span>
-															<span className='text-xs text-slate-500'>
-																{
-																	formData
-																		.images
-																		.length
-																}
-																/6 uploaded
-															</span>
-														</>
-													)}
-												</div>
-												<input
-													type='file'
-													accept='image/*'
-													multiple
-													onChange={(e) =>
-														handleImageUpload(
-															e,
-															false
-														)
-													}
-													disabled={
-														uploadingImages ||
-														formData.images
-															.length >= 6
-													}
-													className='hidden'
-												/>
-											</label>
-
-											{/* Image Preview Grid */}
-											{formData.images.length > 0 && (
-												<div className='grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 md:gap-4 mt-4'>
-													{formData.images.map(
-														(image, index) => (
-															<div
-																key={index}
-																className='relative group rounded-xl overflow-hidden border-2 border-slate-200 shadow-md hover:shadow-lg transition-all'>
-																<img
-																	src={
-																		image ||
-																		"/placeholder.svg"
-																	}
-																	alt={`Image ${
-																		index +
-																		1
-																	}`}
-																	className='w-full h-32 md:h-40 object-cover group-hover:scale-105 transition-transform duration-300'
-																/>
-																<button
-																	type='button'
-																	onClick={() =>
-																		removeImage(
-																			index
-																		)
-																	}
-																	className='absolute top-2 right-2 bg-rose-500 rounded-full p-1.5 hover:bg-rose-600 shadow-lg opacity-0 group-hover:opacity-100 transition-all hover:scale-110'>
-																	<X className='w-4 h-4 text-white' />
-																</button>
-																<div className='absolute bottom-0 left-0 right-0 bg-black/50 text-white text-xs font-semibold px-2 py-1 text-center'>
-																	Image{" "}
-																	{index + 1}
-																</div>
-															</div>
-														)
-													)}
-												</div>
-											)}
-										</div>
-									</div>
-								</div>
-							)}
-
-							{/* Step 4: Metrics */}
-							{currentStep === 4 && (
-								<div className='space-y-6'>
-									<div className='text-center md:text-left'>
-										<h2 className='text-2xl md:text-3xl font-bold text-slate-900 mb-2 flex items-center gap-2 justify-center md:justify-start'>
-											<TrendingUp
-												size={28}
-												className='text-sky-600'
-											/>
-											Metrics
-										</h2>
-										<p className='text-slate-600 text-sm md:text-base'>
-											Provide performance metrics for your
-											digital asset
-										</p>
-									</div>
-
-									<div className='grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5'>
-										<div>
-											<Label
-												htmlFor='monthlyRevenue'
-												className='text-slate-700 font-semibold text-sm mb-2 flex items-center gap-2'>
-												<DollarSign
-													size={16}
-													className='text-emerald-500'
-												/>
-												Monthly Revenue ($)
-											</Label>
-											<Input
-												id='monthlyRevenue'
-												name='monthlyRevenue'
-												type='number'
-												min='0'
-												value={
-													formData.metrics
-														.monthlyRevenue
-												}
-												onChange={handleMetricsChange}
-												placeholder='0'
-												className='h-11 bg-white border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:ring-sky-500/20'
-											/>
-										</div>
-
-										<div>
-											<Label
-												htmlFor='monthlyTraffic'
-												className='text-slate-700 font-semibold text-sm mb-2 flex items-center gap-2'>
-												<Eye
-													size={16}
-													className='text-blue-500'
-												/>
-												Monthly Traffic/Reach
-											</Label>
-											<Input
-												id='monthlyTraffic'
-												name='monthlyTraffic'
-												type='number'
-												min='0'
-												value={
-													formData.metrics
-														.monthlyTraffic
-												}
-												onChange={handleMetricsChange}
-												placeholder='0'
-												className='h-11 bg-white border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:ring-sky-500/20'
-											/>
-										</div>
-
-										{hasFollowers() && (
-											<div>
-												<Label
-													htmlFor='followers'
-													className='text-slate-700 font-semibold text-sm mb-2 flex items-center gap-2'>
-													<Users
-														size={16}
-														className='text-purple-500'
-													/>
-													Followers/Subscribers
-												</Label>
-												<Input
-													id='followers'
-													name='followers'
-													type='number'
-													min='0'
-													value={
-														formData.metrics
-															.followers
-													}
-													onChange={
-														handleMetricsChange
-													}
-													placeholder='0'
-													className='h-11 bg-white border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:ring-sky-500/20'
-												/>
-											</div>
-										)}
-
-										<div>
-											<Label
-												htmlFor='age'
-												className='text-slate-700 font-semibold text-sm mb-2 flex items-center gap-2'>
-												<Calendar
-													size={16}
-													className='text-orange-500'
-												/>
-												Age (months)
-											</Label>
-											<Input
-												id='age'
-												name='age'
-												type='number'
-												min='0'
-												value={formData.metrics.age}
-												onChange={handleMetricsChange}
-												placeholder='0'
-												className='h-11 bg-white border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:ring-sky-500/20'
-											/>
-										</div>
-
-										<div>
-											<Label
-												htmlFor='niche'
-												className='text-slate-700 font-semibold text-sm mb-2 flex items-center gap-2'>
-												<Tag
-													size={16}
-													className='text-slate-500'
-												/>
-												Niche
-											</Label>
-											<Input
-												id='niche'
-												name='niche'
-												value={formData.details.niche}
-												onChange={handleDetailsChange}
-												placeholder='e.g., Technology, Finance'
-												className='h-11 bg-white border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:ring-sky-500/20'
-											/>
-										</div>
-
-										<div>
-											<Label
-												htmlFor='monetization'
-												className='text-slate-700 font-semibold text-sm mb-2 flex items-center gap-2'>
-												<CreditCard
-													size={16}
-													className='text-slate-500'
-												/>
-												Monetization
-											</Label>
-											<Input
-												id='monetization'
-												name='monetization'
-												value={
-													formData.details
-														.monetization
-												}
-												onChange={handleDetailsChange}
-												placeholder='e.g., AdSense, Sponsorships'
-												className='h-11 bg-white border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:ring-sky-500/20'
-											/>
-										</div>
-
-										<div>
-											<Label
-												htmlFor='trafficSource'
-												className='text-slate-700 font-semibold text-sm mb-2 flex items-center gap-2'>
-												<Globe
-													size={16}
-													className='text-slate-500'
-												/>
-												Traffic Source
-											</Label>
-											<Input
-												id='trafficSource'
-												name='trafficSource'
-												value={
-													formData.details
-														.trafficSource
-												}
-												onChange={handleDetailsChange}
-												placeholder='e.g., Organic, Paid'
-												className='h-11 bg-white border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:ring-sky-500/20'
-											/>
-										</div>
-
-										<div>
-											<Label
-												htmlFor='growthPotential'
-												className='text-slate-700 font-semibold text-sm mb-2 flex items-center gap-2'>
-												<TrendingUp
-													size={16}
-													className='text-slate-500'
-												/>
-												Growth Potential
-											</Label>
-											<Input
-												id='growthPotential'
-												name='growthPotential'
-												value={
-													formData.details
-														.growthPotential
-												}
-												onChange={handleDetailsChange}
-												placeholder='e.g., High, Medium, Low'
-												className='h-11 bg-white border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:ring-sky-500/20'
-											/>
-										</div>
-									</div>
-								</div>
-							)}
-
-							{/* Step 5: Pricing */}
-							{currentStep === 5 && (
-								<div className='space-y-6'>
-									<div className='text-center md:text-left'>
-										<h2 className='text-2xl md:text-3xl font-bold text-slate-900 mb-2 flex items-center gap-2 justify-center md:justify-start'>
-											<DollarSign
-												size={28}
-												className='text-emerald-600'
-											/>
-											Pricing & Additional Details
-										</h2>
-										<p className='text-slate-600 text-sm md:text-base'>
-											Set your price and provide
-											additional information
-										</p>
-									</div>
-
-									<div className='space-y-5 md:space-y-6'>
-										<div>
-											<Label
-												htmlFor='price'
-												className='text-slate-700 font-semibold text-sm mb-2 flex items-center gap-2'>
-												<DollarSign
-													size={16}
-													className='text-emerald-600'
-												/>
-												Asking Price ($){" "}
-												<span className='text-rose-500'>
-													*
-												</span>
-											</Label>
-											<Input
-												id='price'
-												name='price'
-												type='number'
-												min='0'
-												step='0.01'
-												value={formData.price}
-												onChange={handleChange}
-												placeholder='0.00'
-												className={cn(
-													"h-12 text-lg bg-white border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:ring-emerald-500/20",
-													errors.price &&
-														"border-rose-500 focus:border-rose-500 focus:ring-rose-500/20"
-												)}
-												required
-											/>
-											{errors.price && (
-												<p className='text-rose-600 text-xs mt-1.5 flex items-center gap-1'>
-													<AlertCircle size={14} />
-													{errors.price}
-												</p>
-											)}
-											<p className='text-slate-500 text-xs mt-1.5 flex items-center gap-1'>
-												<Info size={12} />
-												Platform fee of 5% will be
-												deducted upon sale
-											</p>
-										</div>
-
-										<div className='grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5'>
-											<div>
-												<Label
-													htmlFor='paymentReceived'
-													className='text-slate-700 font-semibold text-sm mb-2 flex items-center gap-2'>
-													<CreditCard
-														size={16}
-														className='text-slate-500'
-													/>
-													Payment Received
-												</Label>
-												<Input
-													id='paymentReceived'
-													name='paymentReceived'
-													value={
-														formData.details
-															.paymentReceived
-													}
-													onChange={
-														handleDetailsChange
-													}
-													placeholder='e.g., 1, 2, 3'
-													className='h-11 bg-white border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:ring-sky-500/20'
-												/>
-											</div>
-											<div>
-												<Label
-													htmlFor='adManager'
-													className='text-slate-700 font-semibold text-sm mb-2 flex items-center gap-2'>
-													<ShoppingBag
-														size={16}
-														className='text-slate-500'
-													/>
-													Ad Manager Used
-												</Label>
-												<Input
-													id='adManager'
-													name='adManager'
-													value={
-														formData.details
-															.adManager
-													}
-													onChange={
-														handleDetailsChange
-													}
-													placeholder='e.g., Yes/No'
-													className='h-11 bg-white border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:ring-sky-500/20'
-												/>
-											</div>
-											<div>
-												<Label
-													htmlFor='domainProvider'
-													className='text-slate-700 font-semibold text-sm mb-2 flex items-center gap-2'>
-													<Globe
-														size={16}
-														className='text-slate-500'
-													/>
-													Domain Provider
-												</Label>
-												<Input
-													id='domainProvider'
-													name='domainProvider'
-													value={
-														formData.details
-															.domainProvider
-													}
-													onChange={
-														handleDetailsChange
-													}
-													placeholder='e.g., GoDaddy, Namecheap'
-													className='h-11 bg-white border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:ring-sky-500/20'
-												/>
-											</div>
-											<div>
-												<Label
-													htmlFor='domainExpiry'
-													className='text-slate-700 font-semibold text-sm mb-2 flex items-center gap-2'>
-													<Calendar
-														size={16}
-														className='text-slate-500'
-													/>
-													Domain Expiry
-												</Label>
-												<Input
-													id='domainExpiry'
-													name='domainExpiry'
-													value={
-														formData.details
-															.domainExpiry
-													}
-													onChange={
-														handleDetailsChange
-													}
-													placeholder='e.g., 2025-12-31'
-													className='h-11 bg-white border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:ring-sky-500/20'
-												/>
-											</div>
-											<div>
-												<Label
-													htmlFor='platform'
-													className='text-slate-700 font-semibold text-sm mb-2 flex items-center gap-2'>
-													<Globe
-														size={16}
-														className='text-slate-500'
-													/>
-													Platform
-												</Label>
-												<Input
-													id='platform'
-													name='platform'
-													value={
-														formData.details
-															.platform
-													}
-													onChange={
-														handleDetailsChange
-													}
-													placeholder='e.g., WordPress, Blogger'
-													className='h-11 bg-white border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:ring-sky-500/20'
-												/>
-											</div>
-											<div>
-												<Label
-													htmlFor='issue'
-													className='text-slate-700 font-semibold text-sm mb-2 flex items-center gap-2'>
-													<AlertCircle
-														size={16}
-														className='text-amber-500'
-													/>
-													Any Issues (Optional)
-												</Label>
-												<Input
-													id='issue'
-													name='issue'
-													value={
-														formData.details.issue
-													}
-													onChange={
-														handleDetailsChange
-													}
-													placeholder='e.g., Limit, Policy Issue'
-													className='h-11 bg-white border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-sky-500 focus:ring-sky-500/20'
-												/>
-											</div>
-										</div>
-									</div>
-								</div>
-							)}
-
-							{/* Navigation Buttons */}
-							<div className='flex justify-between gap-3 pt-6 md:pt-8 border-t border-slate-200'>
-								<Button
-									type='button'
-									variant='outline'
-									onClick={prevStep}
-									disabled={
-										currentStep === 1 ||
-										loading ||
-										uploadingImages
-									}
-									className='border-slate-300 text-slate-700 hover:bg-slate-100 gap-2 disabled:opacity-50 disabled:cursor-not-allowed'>
-									<ArrowLeft size={18} />
-									Previous
-								</Button>
-								{currentStep < steps.length ? (
-									<Button
-										type='button'
-										onClick={nextStep}
-										disabled={loading || uploadingImages}
-										className='bg-linear-to-r from-sky-500 to-blue-500 hover:from-sky-600 hover:to-blue-600 text-white shadow-lg shadow-sky-500/20 gap-2 disabled:opacity-50 disabled:cursor-not-allowed'>
-										Next
-										<ArrowRight size={18} />
-									</Button>
 								) : (
-									<Button
-										type='submit'
-										disabled={loading || uploadingImages}
-										className='bg-linear-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white shadow-lg shadow-emerald-500/20 gap-2 disabled:opacity-50 disabled:cursor-not-allowed'>
-										{loading ? (
-											<>
-												<Loader2
-													size={18}
-													className='animate-spin'
-												/>
-												Creating Listing...
-											</>
-										) : uploadingImages ? (
-											<>
-												<Loader2
-													size={18}
-													className='animate-spin'
-												/>
-												Uploading Images...
-											</>
+									<label className='flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-[#fdf8f1]/50 p-6 text-center hover:border-orange-400 hover:bg-orange-50/30 transition cursor-pointer'>
+										{uploadingImages ? (
+											<Loader2 className='animate-spin text-orange-500 mb-2' size={24} />
 										) : (
-											<>
-												<Check size={18} />
-												Create Listing
-											</>
+											<Upload className='text-orange-500 mb-2' size={24} />
 										)}
-									</Button>
+										<span className='text-sm font-medium text-slate-800'>
+											Click to upload cover thumbnail
+										</span>
+										<span className='text-xs text-slate-500 mt-0.5'>
+											PNG, JPG or WebP recommended
+										</span>
+										<input
+											type='file'
+											accept='image/*'
+											onChange={(e) => handleImageUpload(e, true)}
+											disabled={uploadingImages}
+											className='hidden'
+										/>
+									</label>
+								)}
+								{errors.thumbnail && (
+									<p className='text-xs text-rose-600 mt-1.5'>{errors.thumbnail}</p>
 								)}
 							</div>
-						</form>
-					</CardContent>
-				</Card>
-			</div>
-		</div>
+
+							{/* Gallery Images */}
+							<div>
+								<div className='flex items-center justify-between mb-2'>
+									<Label className='text-xs font-semibold text-slate-700'>
+										Gallery &amp; Proof Screenshots ({formData.images.length}/6)
+									</Label>
+								</div>
+								<div className='grid grid-cols-2 sm:grid-cols-3 gap-3'>
+									{formData.images.map((img, idx) => (
+										<div
+											key={idx}
+											className='relative aspect-video rounded-xl overflow-hidden border border-slate-200 bg-slate-50'>
+											<img src={img} alt={`Screenshot ${idx + 1}`} className='w-full h-full object-cover' />
+											<button
+												type='button'
+												onClick={() => removeImage(idx)}
+												className='absolute top-1.5 right-1.5 rounded-full bg-rose-600 text-white p-1 shadow hover:bg-rose-700 cursor-pointer'>
+												<X size={12} />
+											</button>
+										</div>
+									))}
+									{formData.images.length < 6 && (
+										<label className='aspect-video flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/70 hover:border-orange-400 hover:bg-orange-50/30 transition cursor-pointer p-3 text-center'>
+											{uploadingImages ? (
+												<Loader2 className='animate-spin text-orange-500 mb-1' size={18} />
+											) : (
+												<ImageIcon className='text-slate-400 mb-1' size={18} />
+											)}
+											<span className='text-xs font-medium text-slate-600'>
+												Add Screenshots
+											</span>
+											<input
+												type='file'
+												accept='image/*'
+												multiple
+												onChange={(e) => handleImageUpload(e, false)}
+												disabled={uploadingImages}
+												className='hidden'
+											/>
+										</label>
+									)}
+								</div>
+							</div>
+						</div>
+					</Panel>
+
+					{/* Section 3: Performance Metrics */}
+					<Panel
+						title='3. Financial & Performance Metrics'
+						subtitle='Share accurate numbers to attract serious buyers'>
+						<div className='grid sm:grid-cols-2 gap-4'>
+							<div>
+								<Label htmlFor='monthlyRevenue' className='text-xs font-semibold text-slate-700 mb-1.5 block'>
+									Monthly Revenue (USD)
+								</Label>
+								<Input
+									id='monthlyRevenue'
+									name='monthlyRevenue'
+									type='number'
+									min='0'
+									value={formData.metrics.monthlyRevenue}
+									onChange={handleMetricsChange}
+									placeholder='e.g., 450'
+									className='h-10 border-slate-200'
+								/>
+							</div>
+							<div>
+								<Label htmlFor='monthlyTraffic' className='text-xs font-semibold text-slate-700 mb-1.5 block'>
+									Monthly Traffic / Views
+								</Label>
+								<Input
+									id='monthlyTraffic'
+									name='monthlyTraffic'
+									type='number'
+									min='0'
+									value={formData.metrics.monthlyTraffic}
+									onChange={handleMetricsChange}
+									placeholder='e.g., 25000'
+									className='h-10 border-slate-200'
+								/>
+							</div>
+							{hasFollowers() && (
+								<div>
+									<Label htmlFor='followers' className='text-xs font-semibold text-slate-700 mb-1.5 block'>
+										Followers / Subscribers
+									</Label>
+									<Input
+										id='followers'
+										name='followers'
+										type='number'
+										min='0'
+										value={formData.metrics.followers}
+										onChange={handleMetricsChange}
+										placeholder='e.g., 50000'
+										className='h-10 border-slate-200'
+									/>
+								</div>
+							)}
+							<div>
+								<Label htmlFor='age' className='text-xs font-semibold text-slate-700 mb-1.5 block'>
+									Asset Age (Months)
+								</Label>
+								<Input
+									id='age'
+									name='age'
+									type='number'
+									min='0'
+									value={formData.metrics.age}
+									onChange={handleMetricsChange}
+									placeholder='e.g., 18'
+									className='h-10 border-slate-200'
+								/>
+							</div>
+						</div>
+					</Panel>
+
+					{/* Section 4: Operational & Technical Details */}
+					<Panel
+						title='4. Operational & Technical Details'
+						subtitle='Provide domain, monetization, and platform specifics'>
+						<div className='grid sm:grid-cols-2 gap-4'>
+							{[
+								{ name: "niche", label: "Niche / Industry", placeholder: "e.g., Tech, Finance, Health" },
+								{ name: "monetization", label: "Monetization Method", placeholder: "e.g., Google AdSense, SaaS" },
+								{ name: "trafficSource", label: "Primary Traffic Source", placeholder: "e.g., Organic Search, Social" },
+								{ name: "growthPotential", label: "Growth Potential", placeholder: "e.g., High, Email marketing" },
+								{ name: "paymentReceived", label: "Payments Received", placeholder: "e.g., 3x AdSense payouts" },
+								{ name: "adManager", label: "Ad Manager / Network", placeholder: "e.g., AdSense, Ezoic, Mediavine" },
+								{ name: "domainProvider", label: "Domain Registrar", placeholder: "e.g., GoDaddy, Namecheap" },
+								{ name: "domainExpiry", label: "Domain Expiry", placeholder: "e.g., Dec 2027" },
+								{ name: "platform", label: "Platform / Tech Stack", placeholder: "e.g., WordPress, Next.js, Shopify" },
+							].map((field) => (
+								<div key={field.name}>
+									<Label htmlFor={field.name} className='text-xs font-semibold text-slate-700 mb-1.5 block'>
+										{field.label}
+									</Label>
+									<Input
+										id={field.name}
+										name={field.name}
+										value={(formData.details as any)[field.name]}
+										onChange={handleDetailsChange}
+										placeholder={field.placeholder}
+										className='h-10 border-slate-200'
+									/>
+								</div>
+							))}
+
+							<div className='sm:col-span-2'>
+								<Label htmlFor='issue' className='text-xs font-semibold text-slate-700 mb-1.5 block'>
+									Known Issues / Notes (Optional)
+								</Label>
+								<textarea
+									id='issue'
+									name='issue'
+									rows={2}
+									value={formData.details.issue}
+									onChange={handleDetailsChange}
+									placeholder='Any policy history, pending renewals, or notes buyers should know...'
+									className='w-full rounded-lg border border-slate-200 p-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500'
+								/>
+							</div>
+						</div>
+					</Panel>
+
+					{/* Section 5: Pricing */}
+					<Panel
+						title='5. Asking Price'
+						subtitle='Set a competitive price based on monthly revenue and growth'>
+						<div className='grid sm:grid-cols-2 gap-4 items-center'>
+							<div>
+								<Label htmlFor='price' className='text-xs font-semibold text-slate-700 mb-1.5 block'>
+									Asking Price (USD) <span className='text-rose-500'>*</span>
+								</Label>
+								<div className='relative'>
+									<DollarSign
+										size={16}
+										className='absolute left-3 top-1/2 -translate-y-1/2 text-slate-400'
+									/>
+									<Input
+										id='price'
+										name='price'
+										type='number'
+										min='1'
+										step='any'
+										value={formData.price}
+										onChange={handleChange}
+										placeholder='e.g., 2500'
+										className='h-11 pl-9 border-slate-200 text-base font-semibold'
+									/>
+								</div>
+								{errors.price && (
+									<p className='text-xs text-rose-600 mt-1.5'>{errors.price}</p>
+								)}
+							</div>
+
+							<div className='rounded-xl bg-[#fdf8f1] border border-slate-200 p-4 space-y-1'>
+								<div className='flex justify-between text-xs text-slate-600'>
+									<span>Estimated Payout (95%)</span>
+									<span className='font-bold text-emerald-700'>
+										${Math.round(priceNum * 0.95).toLocaleString()}
+									</span>
+								</div>
+								<div className='flex justify-between text-xs text-slate-500'>
+									<span>Deelzo Platform Fee (5%)</span>
+									<span>${Math.round(priceNum * 0.05).toLocaleString()}</span>
+								</div>
+								{multiple && (
+									<div className='flex justify-between text-xs text-slate-600 pt-1 border-t border-slate-200/70'>
+										<span>Revenue Multiple</span>
+										<span className='font-semibold text-slate-900'>{multiple}x annual</span>
+									</div>
+								)}
+							</div>
+						</div>
+					</Panel>
+				</div>
+
+				{/* Right Sticky Column: Live Card Preview & Publish */}
+				<div className='lg:col-span-4 lg:sticky lg:top-24 space-y-5'>
+					{/* Live Card Preview */}
+					<div className='rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden'>
+						<div className='bg-[#0b1220] text-white px-4 py-3 flex items-center justify-between'>
+							<span className='text-xs font-semibold uppercase tracking-wider text-orange-400 inline-flex items-center gap-1.5'>
+								<Sparkles size={13} />
+								Live Card Preview
+							</span>
+							<span className='text-[11px] text-slate-400'>Marketplace</span>
+						</div>
+
+						<div className='p-4'>
+							<div className='rounded-xl border border-slate-200 overflow-hidden bg-white'>
+								<div className='relative h-36 bg-slate-100 flex items-center justify-center'>
+									{formData.thumbnail ? (
+										<img
+											src={formData.thumbnail}
+											alt='Preview'
+											className='w-full h-full object-cover'
+										/>
+									) : (
+										<TrendingUp size={28} className='text-slate-300' />
+									)}
+									<span className='absolute top-2.5 right-2.5 rounded-full bg-emerald-500 text-white text-[10px] font-semibold px-2 py-0.5'>
+										Available
+									</span>
+								</div>
+								<div className='p-3.5'>
+									<p className='text-[10px] font-semibold uppercase tracking-wide text-orange-600'>
+										{formData.category || "Category"}
+									</p>
+									<h3 className='mt-1 font-semibold text-slate-900 text-sm line-clamp-2'>
+										{formData.title || "Your listing title will appear here"}
+									</h3>
+									<div className='mt-3 pt-3 border-t border-slate-100 flex items-center justify-between'>
+										<div>
+											<p className='text-[10px] text-slate-500'>Asking price</p>
+											<p className='text-base font-bold text-slate-900'>
+												${priceNum.toLocaleString()}
+											</p>
+										</div>
+										<div className='text-right text-[11px] text-slate-500'>
+											<p>{revNum > 0 ? `$${revNum.toLocaleString()}/mo` : "Rev: —"}</p>
+											<p>{formData.metrics.country || "Global"}</p>
+										</div>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+
+					{/* Submission Checklist + Publish CTA */}
+					<div className='rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-4'>
+						<div className='flex items-center justify-between'>
+							<h3 className='text-sm font-semibold text-slate-900'>
+								Submission Checklist
+							</h3>
+							<span className='text-xs font-semibold text-orange-600'>
+								{completedCount}/{checklist.length} ready
+							</span>
+						</div>
+
+						<ul className='space-y-2'>
+							{checklist.map((item) => (
+								<li
+									key={item.label}
+									className='flex items-center gap-2 text-xs text-slate-600'>
+									<CheckCircle2
+										size={14}
+										className={
+											item.ok ? "text-emerald-500 shrink-0" : "text-slate-300 shrink-0"
+										}
+									/>
+									<span className={item.ok ? "text-slate-900 font-medium" : ""}>
+										{item.label}
+									</span>
+								</li>
+							))}
+						</ul>
+
+						<Button
+							type='submit'
+							disabled={loading || uploadingImages}
+							className='w-full h-11 bg-orange-600 hover:bg-orange-700 text-white font-semibold rounded-xl gap-2 cursor-pointer'>
+							{loading ? (
+								<>
+									<Loader2 size={16} className='animate-spin' />
+									Publishing Listing...
+								</>
+							) : (
+								"Publish Listing"
+							)}
+						</Button>
+						<p className='text-[11px] text-center text-slate-400'>
+							Listings are reviewed by our team before going live.
+						</p>
+					</div>
+				</div>
+			</form>
+		</DashboardShell>
 	);
 }

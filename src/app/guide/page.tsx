@@ -16,6 +16,12 @@ import {
 	ArrowRight,
 	Info,
 	Percent,
+	Lock,
+	CheckCircle2,
+	ChevronDown,
+	ShieldCheck,
+	HelpCircle,
+	Sparkles,
 } from "lucide-react";
 
 import type { Metadata } from "next";
@@ -33,48 +39,36 @@ export default function Guide() {
 			title: "Create Your Account",
 			description:
 				"Sign up with your email and phone number to get started on Deelzo. It only takes a few minutes!",
-			color: "from-blue-500 to-cyan-500",
-			bgColor: "from-blue-50 to-cyan-50",
 		},
 		{
 			icon: Shield,
 			title: "Verify Your Identity",
 			description:
 				"Complete our verification process to build trust with buyers and get verified seller status.",
-			color: "from-emerald-500 to-green-500",
-			bgColor: "from-emerald-50 to-green-50",
 		},
 		{
 			icon: FileText,
 			title: "List Your Asset",
 			description:
 				"Add your digital asset with detailed metrics, images, and comprehensive information to attract buyers.",
-			color: "from-purple-500 to-pink-500",
-			bgColor: "from-purple-50 to-pink-50",
 		},
 		{
 			icon: DollarSign,
 			title: "Set Your Price",
 			description:
 				"Determine the asking price based on market value, performance metrics, and your asset's potential.",
-			color: "from-amber-500 to-orange-500",
-			bgColor: "from-amber-50 to-orange-50",
 		},
 		{
 			icon: MessageSquare,
 			title: "Receive Offers",
 			description:
 				"Buyers will review your listing and make purchase offers. You can negotiate and accept the best offer.",
-			color: "from-indigo-500 to-blue-500",
-			bgColor: "from-indigo-50 to-blue-50",
 		},
 		{
 			icon: CheckCircle,
 			title: "Complete Transaction",
 			description:
 				"Finalize the sale securely and receive payment minus our 5% platform fee. Transfer ownership smoothly.",
-			color: "from-teal-500 to-cyan-500",
-			bgColor: "from-teal-50 to-cyan-50",
 		},
 	];
 
@@ -84,234 +78,417 @@ export default function Guide() {
 			title: "Browse Listings",
 			description:
 				"Explore our marketplace to find digital assets that match your investment goals and budget. Use filters to narrow down your search.",
-			color: "from-sky-500 to-blue-500",
 		},
 		{
 			icon: Eye,
 			title: "Review Details",
 			description:
 				"Examine comprehensive metrics, performance data, traffic statistics, and seller information before making a decision.",
-			color: "from-violet-500 to-purple-500",
 		},
 		{
 			icon: Handshake,
 			title: "Make an Offer",
 			description:
 				"Contact the seller via WhatsApp or make a direct purchase. Our secure payment system protects both parties throughout the process.",
-			color: "from-emerald-500 to-teal-500",
 		},
 		{
 			icon: CreditCard,
 			title: "Complete Purchase",
 			description:
 				"Finalize the transaction securely and receive immediate access to your newly acquired digital asset. Start growing it right away!",
-			color: "from-rose-500 to-pink-500",
+		},
+	];
+
+	const escrowChecklist = [
+		{
+			role: "For Buyers",
+			title: "Verify Metrics & Ownership Before Funding",
+			items: [
+				"Confirm live traffic, revenue screenshots, and seller verification status.",
+				"Agree on exact deliverables (domain, source code, ad accounts, social handles) in writing.",
+				"Submit payment through Deelzo's protected checkout—never send off-platform wire transfers.",
+				"Audit credentials, analytics access, and asset control before confirming final handover.",
+			],
+		},
+		{
+			role: "For Sellers",
+			title: "Prepare Clean Assets for Fast Release",
+			items: [
+				"Complete identity verification early to earn the verified seller badge.",
+				"Organize domain EPP codes, repository access, and hosting/API keys ahead of transfer.",
+				"Wait for confirmed payment protection before releasing primary admin ownership.",
+				"Document every transferred credential so payout (minus the 5% fee) clears smoothly.",
+			],
+		},
+	];
+
+	const faqs = [
+		{
+			question: "How much does it cost to list a digital asset on Deelzo?",
+			answer:
+				"Listing on Deelzo is completely free. There are no upfront listing fees, no monthly subscription charges, and no hidden costs. We only charge a 5% success fee when your transaction is successfully completed.",
+		},
+		{
+			question: "How does the 5% platform fee work?",
+			answer:
+				"The 5% success fee is deducted from the seller's proceeds upon a completed sale. For example, on a $1,000 sale, the platform fee is $50 and you receive $950.",
+		},
+		{
+			question: "Why should sellers complete identity verification?",
+			answer:
+				"Identity verification builds immediate trust with serious buyers, unlocks verified seller status on your profile and listings, and helps speed up negotiations and handover.",
+		},
+		{
+			question: "How do buyers and sellers communicate during a deal?",
+			answer:
+				"Buyers can review full listing metrics and seller profiles, contact the seller via WhatsApp to ask due-diligence questions or negotiate, or proceed with a direct purchase through Deelzo.",
+		},
+		{
+			question: "What happens during asset handover?",
+			answer:
+				"Once an offer is accepted and payment is secured, the seller transfers ownership of the digital asset (such as domains, accounts, codebases, or channels) to the buyer. After the buyer confirms access, the transaction is finalized.",
 		},
 	];
 
 	return (
-		<div className='min-h-screen bg-linear-to-br from-slate-50 via-white to-slate-100'>
-			{/* Hero Section */}
-			<div className='relative overflow-hidden bg-linear-to-r from-sky-500 via-blue-500 to-cyan-500 py-12 md:py-16'>
-				<div className='absolute top-0 right-0 w-96 h-96 bg-white/10 rounded-full blur-3xl' />
-				<div className='absolute bottom-0 left-0 w-96 h-96 bg-white/10 rounded-full blur-3xl' />
-				<div className='max-w-4xl mx-auto px-4 md:px-8 text-center relative z-10'>
-					<div className='inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-white/20 backdrop-blur-sm border border-white/30 mb-6 shadow-lg'>
-						<TrendingUp size={40} className='text-white' />
+		<div className='min-h-screen bg-[#fdf8f1] text-slate-900'>
+			{/* Dark Navy Hero Section */}
+			<section className='relative overflow-hidden bg-[#0b1220] text-white border-b border-white/10'>
+				<div className='pointer-events-none absolute -top-28 right-0 w-96 h-96 rounded-full bg-orange-500/20 blur-3xl' />
+				<div className='pointer-events-none absolute -bottom-24 -left-16 w-80 h-80 rounded-full bg-orange-500/10 blur-3xl' />
+
+				<div className='relative max-w-6xl mx-auto px-4 md:px-8 py-14 md:py-20'>
+					<div className='max-w-3xl'>
+						<div className='inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-orange-500/15 border border-orange-400/30 text-orange-300 text-xs font-semibold uppercase tracking-widest mb-5'>
+							<TrendingUp size={14} className='text-orange-400' />
+							<span>Deelzo Playbook</span>
+						</div>
+
+						<h1 className='text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight text-white mb-5'>
+							Getting Started Guide
+						</h1>
+
+						<p className='text-slate-300 text-base md:text-xl leading-relaxed max-w-2xl mb-8'>
+							Learn how to buy and sell digital assets on Deelzo.
+							Follow our simple steps to get started today!
+						</p>
+
+						{/* Quick Jump & Primary CTAs */}
+						<div className='flex flex-wrap items-center gap-3'>
+							<a
+								href='#guide-steps'
+								className='inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm shadow-lg shadow-orange-500/20 transition-colors'>
+								<span>Explore Step-by-Step</span>
+								<ArrowRight size={16} />
+							</a>
+							<a
+								href='#escrow-checklist'
+								className='inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-medium text-sm transition-colors'>
+								<ShieldCheck size={16} className='text-orange-400' />
+								<span>Escrow Checklist</span>
+							</a>
+							<a
+								href='#platform-fee'
+								className='inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-medium text-sm transition-colors'>
+								<Percent size={16} className='text-orange-400' />
+								<span>5% Fee Transparency</span>
+							</a>
+							<a
+								href='#faq'
+								className='inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-medium text-sm transition-colors'>
+								<HelpCircle size={16} className='text-orange-400' />
+								<span>FAQs</span>
+							</a>
+						</div>
 					</div>
-					<h1 className='text-4xl md:text-5xl lg:text-6xl font-bold text-white mb-4'>
-						Getting Started Guide
-					</h1>
-					<p className='text-white/90 text-lg md:text-xl max-w-2xl mx-auto'>
-						Learn how to buy and sell digital assets on Deelzo.
-						Follow our simple steps to get started today!
-					</p>
 				</div>
-			</div>
+			</section>
 
-			{/* Content */}
-			<div className='max-w-6xl mx-auto px-4 md:px-8 py-12 md:py-16'>
-				{/* For Sellers */}
-				<section className='mb-16'>
-					<div className='text-center mb-12'>
-						<div className='inline-flex items-center gap-2 px-4 py-2 bg-linear-to-r from-emerald-50 to-green-50 rounded-full border border-emerald-200 mb-4'>
-							<UserPlus size={20} className='text-emerald-600' />
-							<span className='text-sm font-semibold text-emerald-700'>
-								For Sellers
-							</span>
+			{/* Warm Cream Body */}
+			<div className='max-w-6xl mx-auto px-4 md:px-8 py-12 md:py-16 space-y-16'>
+				{/* Interactive Seller vs Buyer Guide Tabs */}
+				<section id='guide-steps' className='scroll-mt-24'>
+					<input
+						type='radio'
+						name='guide-role'
+						id='tab-seller'
+						defaultChecked
+						className='peer/seller sr-only'
+					/>
+					<input
+						type='radio'
+						name='guide-role'
+						id='tab-buyer'
+						className='peer/buyer sr-only'
+					/>
+
+					<div className='flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10'>
+						<div>
+							<p className='text-xs font-semibold uppercase tracking-widest text-orange-600 mb-2'>
+								How Deelzo Works
+							</p>
+							<h2 className='text-3xl md:text-4xl font-bold text-[#0b1220] tracking-tight'>
+								Choose Your Path
+							</h2>
+							<p className='text-slate-600 mt-2 max-w-xl'>
+								Switch between the Seller Guide and Buyer Guide to
+								see every step from account setup to final handover.
+							</p>
 						</div>
-						<h2 className='text-3xl md:text-4xl font-bold text-slate-900 mb-4'>
-							Sell Your Digital Assets
-						</h2>
-						<p className='text-slate-600 text-lg max-w-2xl mx-auto'>
-							Follow these simple steps to list and sell your
-							digital assets on Deelzo
-						</p>
-					</div>
-					<div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6'>
-						{sellerSteps.map((step, index) => {
-							const Icon = step.icon;
-							return (
-								<Card
-									key={index}
-									className='bg-white border border-slate-200 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1 group relative overflow-hidden'>
-									{/* Step Number Badge */}
-									<div className='absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 font-bold text-sm group-hover:bg-slate-200 transition-colors'>
-										{index + 1}
-									</div>
-									<CardHeader className='pb-3'>
-										<div
-											className={`w-14 h-14 rounded-xl bg-linear-to-br ${step.color} flex items-center justify-center mb-4 shadow-lg group-hover:scale-110 transition-transform duration-300`}>
-											<Icon
-												size={28}
-												className='text-white'
-											/>
-										</div>
-										<CardTitle className='text-slate-900 text-xl font-bold'>
-											{step.title}
-										</CardTitle>
-									</CardHeader>
-									<CardContent>
-										<p className='text-slate-600 leading-relaxed text-sm'>
-											{step.description}
-										</p>
-									</CardContent>
-									{/* Connecting Line (for visual flow) */}
-									{index < sellerSteps.length - 1 && (
-										<div className='hidden lg:block absolute -right-3 top-1/2 transform -translate-y-1/2 z-10'>
-											<ArrowRight
-												size={24}
-												className='text-slate-300'
-											/>
-										</div>
-									)}
-								</Card>
-							);
-						})}
-					</div>
-				</section>
 
-				{/* For Buyers */}
-				<section className='mb-16'>
-					<div className='text-center mb-12'>
-						<div className='inline-flex items-center gap-2 px-4 py-2 bg-linear-to-r from-blue-50 to-sky-50 rounded-full border border-blue-200 mb-4'>
-							<Search size={20} className='text-blue-600' />
-							<span className='text-sm font-semibold text-blue-700'>
-								For Buyers
-							</span>
+						{/* Tab Switcher */}
+						<div className='inline-flex p-1.5 rounded-2xl bg-white border border-slate-200/90 shadow-sm self-start md:self-auto'>
+							<label
+								htmlFor='tab-seller'
+								className='cursor-pointer select-none inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all text-slate-600 hover:text-[#0b1220] peer-checked/seller:bg-[#0b1220] peer-checked/seller:text-white peer-checked/seller:shadow-sm'>
+								<UserPlus size={16} className='text-orange-500' />
+								<span>Seller Guide</span>
+								<span className='px-2 py-0.5 rounded-full text-xs bg-orange-500/15 text-orange-600'>
+									6
+								</span>
+							</label>
+							<label
+								htmlFor='tab-buyer'
+								className='cursor-pointer select-none inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all text-slate-600 hover:text-[#0b1220] peer-checked/buyer:bg-[#0b1220] peer-checked/buyer:text-white peer-checked/buyer:shadow-sm'>
+								<Search size={16} className='text-orange-500' />
+								<span>Buyer Guide</span>
+								<span className='px-2 py-0.5 rounded-full text-xs bg-orange-500/15 text-orange-600'>
+									4
+								</span>
+							</label>
 						</div>
-						<h2 className='text-3xl md:text-4xl font-bold text-slate-900 mb-4'>
-							Buy Digital Assets
-						</h2>
-						<p className='text-slate-600 text-lg max-w-2xl mx-auto'>
-							Discover and purchase high-quality digital assets in
-							just a few simple steps
-						</p>
 					</div>
-					<div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
-						{buyerSteps.map((step, index) => {
-							const Icon = step.icon;
-							return (
-								<Card
-									key={index}
-									className='bg-white border border-slate-200 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1 group relative overflow-hidden'>
-									<CardHeader className='pb-3'>
-										<div className='flex items-start gap-4'>
-											<div
-												className={`w-14 h-14 rounded-xl bg-linear-to-br ${step.color} flex items-center justify-center shrink-0 shadow-lg group-hover:scale-110 transition-transform duration-300`}>
-												<Icon
-													size={28}
-													className='text-white'
-												/>
-											</div>
-											<div className='flex-1'>
-												<div className='flex items-center gap-2 mb-2'>
-													<span className='w-6 h-6 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 font-bold text-xs'>
-														{index + 1}
-													</span>
-													<CardTitle className='text-slate-900 text-xl font-bold'>
-														{step.title}
-													</CardTitle>
-												</div>
-												<p className='text-slate-600 leading-relaxed text-sm'>
-													{step.description}
-												</p>
-											</div>
-										</div>
-									</CardHeader>
-								</Card>
-							);
-						})}
-					</div>
-				</section>
 
-				{/* Platform Fee */}
-				<Card className='bg-linear-to-br p-0 from-slate-50 to-slate-100 border border-slate-200 shadow-xl overflow-hidden'>
-					<div className='bg-linear-to-r from-sky-500 via-blue-500 to-cyan-500 p-6 md:p-8'>
-						<div className='flex items-center gap-4 mb-4'>
-							<div className='w-16 h-16 rounded-2xl bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center shadow-lg'>
-								<Percent size={32} className='text-white' />
-							</div>
+					{/* For Sellers Panel */}
+					<div className='hidden peer-checked/seller:block'>
+						<div className='mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm'>
 							<div>
-								<CardTitle className='text-white text-2xl md:text-3xl font-bold mb-2'>
-									Platform Fee
-								</CardTitle>
-								<p className='text-white/90 text-sm md:text-base'>
-									Transparent pricing with no hidden costs
+								<div className='inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-50 border border-orange-200 text-orange-700 text-xs font-semibold mb-2'>
+									<UserPlus size={14} />
+									<span>For Sellers</span>
+								</div>
+								<h3 className='text-2xl font-bold text-[#0b1220]'>
+									Sell Your Digital Assets
+								</h3>
+								<p className='text-slate-600 text-sm mt-1'>
+									Follow these simple steps to list and sell your
+									digital assets on Deelzo
 								</p>
 							</div>
+							<Link
+								href='/signup'
+								className='inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold transition-colors shrink-0'>
+								<span>Start Selling</span>
+								<ArrowRight size={16} />
+							</Link>
+						</div>
+
+						<div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6'>
+							{sellerSteps.map((step, index) => {
+								const Icon = step.icon;
+								return (
+									<Card
+										key={index}
+										className='bg-white border border-slate-200/90 rounded-2xl shadow-sm hover:shadow-lg hover:border-orange-200 transition-all duration-300 hover:-translate-y-1 group relative overflow-hidden'>
+										<div className='absolute top-5 right-5 px-2.5 py-1 rounded-full bg-[#fdf8f1] border border-orange-200/80 text-orange-700 font-bold text-xs'>
+											Step 0{index + 1}
+										</div>
+										<CardHeader className='pb-3'>
+											<div className='w-12 h-12 rounded-xl bg-[#0b1220] text-orange-400 flex items-center justify-center mb-4 shadow-sm group-hover:bg-orange-500 group-hover:text-white transition-colors duration-300'>
+												<Icon size={24} />
+											</div>
+											<CardTitle className='text-[#0b1220] text-xl font-bold'>
+												{step.title}
+											</CardTitle>
+										</CardHeader>
+										<CardContent>
+											<p className='text-slate-600 leading-relaxed text-sm'>
+												{step.description}
+											</p>
+										</CardContent>
+									</Card>
+								);
+							})}
 						</div>
 					</div>
-					<CardContent className='p-6 md:p-8'>
-						<div className='mb-6'>
+
+					{/* For Buyers Panel */}
+					<div className='hidden peer-checked/buyer:block'>
+						<div className='mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm'>
+							<div>
+								<div className='inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-50 border border-orange-200 text-orange-700 text-xs font-semibold mb-2'>
+									<Search size={14} />
+									<span>For Buyers</span>
+								</div>
+								<h3 className='text-2xl font-bold text-[#0b1220]'>
+									Buy Digital Assets
+								</h3>
+								<p className='text-slate-600 text-sm mt-1'>
+									Discover and purchase high-quality digital assets in
+									just a few simple steps
+								</p>
+							</div>
+							<Link
+								href='/marketplace'
+								className='inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0b1220] hover:bg-slate-800 text-white text-sm font-semibold transition-colors shrink-0'>
+								<span>Browse Marketplace</span>
+								<ArrowRight size={16} className='text-orange-400' />
+							</Link>
+						</div>
+
+						<div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
+							{buyerSteps.map((step, index) => {
+								const Icon = step.icon;
+								return (
+									<Card
+										key={index}
+										className='bg-white border border-slate-200/90 rounded-2xl shadow-sm hover:shadow-lg hover:border-orange-200 transition-all duration-300 hover:-translate-y-1 group relative overflow-hidden'>
+										<CardHeader className='pb-4'>
+											<div className='flex items-start gap-4'>
+												<div className='w-12 h-12 rounded-xl bg-[#0b1220] text-orange-400 flex items-center justify-center shrink-0 shadow-sm group-hover:bg-orange-500 group-hover:text-white transition-colors duration-300'>
+													<Icon size={24} />
+												</div>
+												<div className='flex-1'>
+													<div className='flex items-center justify-between gap-2 mb-2'>
+														<CardTitle className='text-[#0b1220] text-xl font-bold'>
+															{step.title}
+														</CardTitle>
+														<span className='px-2.5 py-0.5 rounded-full bg-[#fdf8f1] border border-orange-200/80 text-orange-700 font-bold text-xs shrink-0'>
+															Step 0{index + 1}
+														</span>
+													</div>
+													<p className='text-slate-600 leading-relaxed text-sm'>
+														{step.description}
+													</p>
+												</div>
+											</div>
+										</CardHeader>
+									</Card>
+								);
+							})}
+						</div>
+					</div>
+				</section>
+
+				{/* Escrow & Safe Handover Checklist */}
+				<section id='escrow-checklist' className='scroll-mt-24'>
+					<div className='mb-8'>
+						<p className='text-xs font-semibold uppercase tracking-widest text-orange-600 mb-2'>
+							Transaction Protection
+						</p>
+						<h2 className='text-3xl md:text-4xl font-bold text-[#0b1220] tracking-tight'>
+							Escrow &amp; Safe Handover Checklist
+						</h2>
+						<p className='text-slate-600 mt-2 max-w-2xl'>
+							Keep every transfer predictable and protected. Follow this
+							checklist before, during, and after closing a deal on Deelzo.
+						</p>
+					</div>
+
+					<div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
+						{escrowChecklist.map((group) => (
+							<Card
+								key={group.role}
+								className='bg-white border border-slate-200/90 rounded-2xl shadow-sm overflow-hidden'>
+								<CardHeader className='border-b border-slate-100 bg-[#fdf8f1]/60 pb-4'>
+									<div className='flex items-center justify-between gap-3'>
+										<span className='inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0b1220] text-orange-400 text-xs font-semibold'>
+											<Lock size={12} />
+											<span>{group.role}</span>
+										</span>
+										<ShieldCheck size={20} className='text-orange-500' />
+									</div>
+									<CardTitle className='text-xl font-bold text-[#0b1220] pt-2'>
+										{group.title}
+									</CardTitle>
+								</CardHeader>
+								<CardContent className='pt-5'>
+									<ul className='space-y-3.5'>
+										{group.items.map((item, idx) => (
+											<li
+												key={idx}
+												className='flex items-start gap-3 text-sm text-slate-700 leading-relaxed'>
+												<CheckCircle2
+													size={18}
+													className='text-orange-500 shrink-0 mt-0.5'
+												/>
+												<span>{item}</span>
+											</li>
+										))}
+									</ul>
+								</CardContent>
+							</Card>
+						))}
+					</div>
+				</section>
+
+				{/* 5% Fee Transparency Card */}
+				<section id='platform-fee' className='scroll-mt-24'>
+					<Card className='p-0 bg-white border border-slate-200/90 rounded-3xl shadow-md overflow-hidden'>
+						<div className='bg-[#0b1220] text-white p-6 md:p-8 relative overflow-hidden'>
+							<div className='pointer-events-none absolute -top-16 right-0 w-64 h-64 rounded-full bg-orange-500/20 blur-3xl' />
+							<div className='relative flex flex-col sm:flex-row sm:items-center gap-4'>
+								<div className='w-14 h-14 rounded-2xl bg-orange-500/20 border border-orange-400/30 flex items-center justify-center shrink-0'>
+									<Percent size={28} className='text-orange-400' />
+								</div>
+								<div>
+									<p className='text-xs font-semibold uppercase tracking-widest text-orange-400 mb-1'>
+										Fee Transparency
+									</p>
+									<CardTitle className='text-white text-2xl md:text-3xl font-bold'>
+										Platform Fee
+									</CardTitle>
+									<p className='text-slate-300 text-sm md:text-base mt-1'>
+										Transparent pricing with no hidden costs
+									</p>
+								</div>
+							</div>
+						</div>
+
+						<CardContent className='p-6 md:p-8'>
 							<p className='text-slate-700 leading-relaxed text-base md:text-lg mb-6'>
 								Deelzo charges a{" "}
-								<strong className='text-slate-900'>
+								<strong className='text-[#0b1220]'>
 									5% success fee
 								</strong>{" "}
-								on all completed transactions. This fee is
-								deducted from the seller's proceeds and helps us
-								maintain a secure, verified marketplace with
-								comprehensive support.
+								on all completed transactions. This fee is deducted from
+								the seller&apos;s proceeds and helps us maintain a
+								secure, verified marketplace with comprehensive support.
 							</p>
-							<div className='grid grid-cols-1 md:grid-cols-2 gap-4 mb-6'>
-								<div className='bg-white rounded-xl p-6 border border-slate-200 shadow-sm'>
+
+							<div className='grid grid-cols-1 md:grid-cols-2 gap-5 mb-6'>
+								<div className='bg-[#fdf8f1] rounded-2xl p-6 border border-orange-200/70'>
 									<div className='flex items-center gap-3 mb-3'>
-										<div className='w-10 h-10 rounded-lg bg-linear-to-br from-emerald-500 to-green-500 flex items-center justify-center'>
-											<Info
-												size={20}
-												className='text-white'
-											/>
+										<div className='w-10 h-10 rounded-xl bg-[#0b1220] flex items-center justify-center'>
+											<Info size={18} className='text-orange-400' />
 										</div>
-										<h4 className='font-bold text-slate-900 text-lg'>
+										<h4 className='font-bold text-[#0b1220] text-lg'>
 											Fee Structure
 										</h4>
 									</div>
 									<p className='text-slate-600 text-sm mb-2'>
 										Only charged on successful sales
 									</p>
-									<p className='text-3xl font-bold text-emerald-600'>
+									<p className='text-4xl font-bold text-orange-600'>
 										5%
 									</p>
 								</div>
-								<div className='bg-white rounded-xl p-6 border border-slate-200 shadow-sm'>
+
+								<div className='bg-[#fdf8f1] rounded-2xl p-6 border border-slate-200'>
 									<div className='flex items-center gap-3 mb-3'>
-										<div className='w-10 h-10 rounded-lg bg-linear-to-br from-blue-500 to-cyan-500 flex items-center justify-center'>
-											<DollarSign
-												size={20}
-												className='text-white'
-											/>
+										<div className='w-10 h-10 rounded-xl bg-orange-500 flex items-center justify-center'>
+											<DollarSign size={18} className='text-white' />
 										</div>
-										<h4 className='font-bold text-slate-900 text-lg'>
+										<h4 className='font-bold text-[#0b1220] text-lg'>
 											Example Calculation
 										</h4>
 									</div>
-									<div className='space-y-2'>
+									<div className='space-y-2.5'>
 										<div className='flex justify-between text-sm'>
 											<span className='text-slate-600'>
 												Sale Price:
 											</span>
-											<span className='font-semibold text-slate-900'>
+											<span className='font-semibold text-[#0b1220]'>
 												$1,000
 											</span>
 										</div>
@@ -323,52 +500,88 @@ export default function Guide() {
 												-$50
 											</span>
 										</div>
-										<div className='pt-2 border-t border-slate-200 flex justify-between'>
-											<span className='font-bold text-slate-900'>
+										<div className='pt-2.5 border-t border-slate-200 flex justify-between items-center'>
+											<span className='font-bold text-[#0b1220]'>
 												You Receive:
 											</span>
-											<span className='font-bold text-emerald-600 text-lg'>
+											<span className='font-bold text-emerald-700 text-lg'>
 												$950
 											</span>
 										</div>
 									</div>
 								</div>
 							</div>
-							<div className='bg-linear-to-r from-blue-50 to-cyan-50 rounded-xl p-4 border border-blue-200'>
-								<p className='text-blue-900 text-sm font-medium flex items-start gap-2'>
+
+							<div className='bg-orange-50 rounded-2xl p-4 border border-orange-200/80'>
+								<p className='text-slate-800 text-sm font-medium flex items-start gap-2.5'>
 									<Info
 										size={18}
-										className='text-blue-600 mt-0.5 shrink-0'
+										className='text-orange-600 mt-0.5 shrink-0'
 									/>
 									<span>
-										The platform fee is only charged when a
-										transaction is successfully completed.
-										No listing fees, no monthly fees, no
-										hidden costs.
+										The platform fee is only charged when a transaction
+										is successfully completed. No listing fees, no
+										monthly fees, no hidden costs.
 									</span>
 								</p>
 							</div>
-						</div>
-					</CardContent>
-				</Card>
+						</CardContent>
+					</Card>
+				</section>
 
-				{/* CTA Section */}
-				<div className='mt-12 text-center'>
-					<Card className='bg-linear-to-r from-sky-500 via-blue-500 to-cyan-500 border-0 shadow-2xl overflow-hidden'>
-						<div className='absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full blur-3xl' />
-						<CardContent className='p-8 md:p-12 relative z-10'>
-							<h3 className='text-2xl md:text-3xl font-bold text-white mb-4'>
+				{/* FAQ Accordion */}
+				<section id='faq' className='scroll-mt-24'>
+					<div className='mb-8'>
+						<p className='text-xs font-semibold uppercase tracking-widest text-orange-600 mb-2'>
+							Common Questions
+						</p>
+						<h2 className='text-3xl md:text-4xl font-bold text-[#0b1220] tracking-tight'>
+							Frequently Asked Questions
+						</h2>
+					</div>
+
+					<div className='space-y-3'>
+						{faqs.map((faq, index) => (
+							<details
+								key={index}
+								className='group bg-white border border-slate-200/90 rounded-2xl shadow-sm open:border-orange-300 transition-colors'>
+								<summary className='flex cursor-pointer list-none items-center justify-between gap-4 p-5 md:p-6 font-semibold text-[#0b1220] text-base md:text-lg'>
+									<span>{faq.question}</span>
+									<ChevronDown
+										size={20}
+										className='text-orange-500 shrink-0 transition-transform duration-200 group-open:rotate-180'
+									/>
+								</summary>
+								<div className='px-5 md:px-6 pb-5 md:pb-6 pt-0 text-slate-600 text-sm md:text-base leading-relaxed border-t border-slate-100 mt-1 pt-4'>
+									{faq.answer}
+								</div>
+							</details>
+						))}
+					</div>
+				</section>
+
+				{/* Dark Navy CTA Banner */}
+				<section>
+					<Card className='relative bg-[#0b1220] text-white border border-white/10 rounded-3xl shadow-xl overflow-hidden'>
+						<div className='pointer-events-none absolute -top-20 right-0 w-72 h-72 bg-orange-500/25 rounded-full blur-3xl' />
+						<div className='pointer-events-none absolute -bottom-20 left-0 w-64 h-64 bg-orange-500/10 rounded-full blur-3xl' />
+						<CardContent className='p-8 md:p-12 relative z-10 text-center'>
+							<div className='inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-orange-500/15 border border-orange-400/30 text-orange-300 text-xs font-semibold uppercase tracking-widest mb-4'>
+								<Sparkles size={13} className='text-orange-400' />
+								<span>Start Today</span>
+							</div>
+							<h3 className='text-2xl md:text-4xl font-bold text-white mb-4'>
 								Ready to Get Started?
 							</h3>
-							<p className='text-white/90 text-lg mb-6 max-w-2xl mx-auto'>
-								Join thousands of users buying and selling
-								digital assets on Deelzo today
+							<p className='text-slate-300 text-base md:text-lg mb-8 max-w-2xl mx-auto'>
+								Join thousands of users buying and selling digital
+								assets on Deelzo today
 							</p>
 							<div className='flex flex-col sm:flex-row gap-4 justify-center'>
 								<Link href='/signup'>
 									<Button
 										size='lg'
-										className='bg-white text-sky-600 hover:bg-slate-50 shadow-lg gap-2'>
+										className='bg-orange-500 hover:bg-orange-600 text-white shadow-lg shadow-orange-500/20 gap-2 w-full sm:w-auto cursor-pointer'>
 										<UserPlus size={20} />
 										Create Account
 									</Button>
@@ -377,15 +590,15 @@ export default function Guide() {
 									<Button
 										size='lg'
 										variant='outline'
-										className='border-2 border-white/30 hover:bg-white/20 backdrop-blur-sm gap-2'>
-										<Search size={20} />
+										className='border border-white/25 bg-white/5 text-white hover:bg-white/15 hover:text-white gap-2 w-full sm:w-auto cursor-pointer'>
+										<Search size={20} className='text-orange-400' />
 										Browse Marketplace
 									</Button>
 								</Link>
 							</div>
 						</CardContent>
 					</Card>
-				</div>
+				</section>
 			</div>
 		</div>
 	);

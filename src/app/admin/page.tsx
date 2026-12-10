@@ -22,7 +22,7 @@ import {
 	ArrowRight,
 	Edit3,
 } from "lucide-react";
-import AdminSidebar from "@/components/admin-sidebar";
+import { Hero, DashboardShell, StatCard, Panel, StatusBadge, EmptyState } from "@/components/dashboard-ui";
 import { listingService } from "@/services/listingService";
 import { userService } from "@/services/userService";
 import { blogService } from "@/services/blogService";
@@ -154,328 +154,205 @@ export default function AdminPanel() {
 		fetchData();
 	}, [user]);
 
-	const getListingStatusBadge = (status: string) => {
-		const statusConfig = {
-			pending: {
-				bg: "bg-amber-100 text-amber-700 border-amber-200",
-				icon: Clock,
-				iconColor: "text-amber-600",
-			},
-			active: {
-				bg: "bg-emerald-100 text-emerald-700 border-emerald-200",
-				icon: CheckCircle,
-				iconColor: "text-emerald-600",
-			},
-			rejected: {
-				bg: "bg-rose-100 text-rose-700 border-rose-200",
-				icon: XCircle,
-				iconColor: "text-rose-600",
-			},
-		};
-		return statusConfig[status as keyof typeof statusConfig] || statusConfig.pending;
-	};
 
-	// Items for UI
 	const pendingItemsCount = stats.pendingListings + stats.pendingBlogs;
+	const orderTotal = Object.values(stats.orderStats).reduce((a, b) => a + b, 0);
+	const approvalRate = stats.totalListings > 0 ? Math.round((stats.activeListings / stats.totalListings) * 100) : 0;
+	const verifiedRate = stats.totalUsers > 0 ? Math.round((stats.verifiedUsers / stats.totalUsers) * 100) : 0;
+	const money = (o: Order) => `${o.currency === "USD" ? "$" : "₹"}${(o.finalAmount || 0).toLocaleString()}`;
 
 	return (
-		<div className='flex min-h-[calc(100vh-85px)] bg-linear-to-br from-slate-50 via-white to-slate-100'>
-			<AdminSidebar />
+		<DashboardShell
+			role='admin'
+			title='Overview'
+			breadcrumb={["Admin", "Overview"]}
+			description={`Welcome back${user?.name ? ", " + user.name : ""}. Here's what's happening across the platform.`}
+			actions={
+				<>
+					<Button variant='outline' size='sm' onClick={fetchData} className='gap-2'>
+						<RefreshCw size={14} /> Refresh
+					</Button>
+					<Link href='/'>
+						<Button size='sm' className='gap-2 bg-slate-900 hover:bg-slate-800 text-white'>
+							View site <ExternalLink size={14} />
+						</Button>
+					</Link>
+				</>
+			}>
+			<Hero
+				chips={["DEELZO ADMIN", "Platform operational", `${stats.totalUsers} users`]}
+				title={<>Welcome back, <span className='text-orange-400'>{user?.name?.split(" ")[0] || "Admin"}</span></>}
+				subtitle='Monitor listings, orders and members, and clear your review queue from one place.'>
+				<Link href='/admin/listings?filter=pending'><Button className='bg-blue-600 hover:bg-blue-700 text-white gap-2'>Review pending ({pendingItemsCount}) <ArrowRight size={14} /></Button></Link>
+				<Link href='/admin/orders'><Button variant='outline' className='bg-white/5 border-white/15 text-white hover:bg-white/10 hover:text-white'>Orders</Button></Link>
+			</Hero>
+			{pendingItemsCount > 0 && (
+				<Link
+					href='/admin/listings?filter=pending'
+					className='mb-6 flex items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 hover:bg-amber-100/70 transition'>
+					<AlertCircle size={18} className='text-amber-600 shrink-0' />
+					<span className='flex-1'>
+						<strong>{pendingItemsCount} items</strong> need your review ({stats.pendingListings} listings, {stats.pendingBlogs} blogs).
+					</span>
+					<span className='font-medium inline-flex items-center gap-1'>
+						Review now <ArrowRight size={14} />
+					</span>
+				</Link>
+			)}
 
-			{/* Main Content */}
-			<main className='flex-1 md:ml-64 p-4 md:p-6 lg:p-8'>
-				{/* Header */}
-				<div className='mb-10'>
-					<div className='flex flex-col md:flex-row md:items-center justify-between gap-6'>
-						<div className='flex items-center gap-4'>
-							<div className='w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center shadow-xl shadow-indigo-500/20'>
-								<Shield size={28} className='text-white' />
-							</div>
-							<div>
-								<h1 className='text-3xl font-black text-slate-900 tracking-tight'>Admin Dashboard</h1>
-								<div className='flex items-center gap-2 mt-1'>
-									<span className='w-2 h-2 bg-emerald-500 rounded-full animate-pulse' />
-									<p className='text-slate-500 text-sm font-medium'>Platform status: Operational</p>
-								</div>
-							</div>
-						</div>
-						<div className='flex items-center gap-2 bg-white/50 backdrop-blur-md p-1.5 rounded-2xl border border-slate-200/50 shadow-sm'>
-							<Button variant='ghost' size='sm' onClick={fetchData} className='rounded-xl gap-2 font-bold text-slate-600 hover:text-indigo-600'>
-								<RefreshCw size={16} /> Sync Data
-							</Button>
-							<div className='h-4 w-[1px] bg-slate-200 mx-1' />
-							<Link href='/'>
-								<Button size='sm' className='bg-slate-900 text-white hover:bg-slate-800 rounded-xl font-bold gap-2'>
-									Live Site <ExternalLink size={14} />
-								</Button>
-							</Link>
-						</div>
-					</div>
-				</div>
+			{/* KPIs */}
+			<div className='grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6'>
+				<StatCard label='Total revenue' value={`₹${stats.totalRevenue.toLocaleString()}`} icon={DollarSign} tone='emerald' hint='Completed payments' href='/admin/orders' />
+				<StatCard label='Users' value={stats.totalUsers.toLocaleString()} icon={Users} tone='sky' hint={`${stats.verifiedUsers} verified (${verifiedRate}%)`} href='/admin/users' />
+				<StatCard label='Listings' value={stats.totalListings.toLocaleString()} icon={Package} tone='sky' hint={`${stats.activeListings} active · ${stats.pendingListings} pending`} href='/admin/listings' />
+				<StatCard label='Shop products' value={stats.totalProducts.toLocaleString()} icon={Zap} tone='violet' hint={`${stats.draftProducts} drafts`} href='/admin/products' />
+			</div>
+			<div className='grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6'>
+				<StatCard label='Marketplace value' value={`$${stats.totalMarketplaceValue.toLocaleString()}`} icon={TrendingUp} tone='emerald' hint='Sum of all listing prices' />
+				<StatCard label='Orders' value={orderTotal} icon={BarChart3} tone='amber' hint={`${stats.orderStats.pending} pending · ${stats.orderStats.processing} processing`} href='/admin/orders' />
+				<StatCard label='Blog posts' value={stats.totalBlogs} icon={Newspaper} tone='sky' hint={`${stats.pendingBlogs} awaiting review`} href='/admin/blogs' />
+				<StatCard label='Rejected listings' value={stats.rejectedListings} icon={XCircle} tone='rose' hint='Declined submissions' />
+			</div>
 
-				{/* Stats Grid - Row 1 */}
-				<div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8'>
-					<Card className='bg-slate-900 border-slate-800 shadow-2xl overflow-hidden group relative'>
-						<div className='absolute top-0 right-0 p-4 opacity-5 group-hover:scale-110 transition-transform duration-700'>
-							<DollarSign size={80} className='text-white' />
-						</div>
-						<CardContent className='p-6 relative z-10'>
-							<p className='text-indigo-300 text-[10px] font-black uppercase tracking-widest mb-2'>Total Revenue</p>
-							<h3 className='text-3xl font-black text-white tracking-tight'>₹{stats.totalRevenue.toLocaleString()}</h3>
-							<div className='flex items-center gap-1.5 mt-2 text-emerald-400 font-bold text-[10px]'>
-								<ArrowUpRight size={12} />
-								<span>+12% this month</span>
-							</div>
-						</CardContent>
-					</Card>
-
-					<Card className='bg-white border-slate-200 shadow-xl overflow-hidden relative group'>
-						<div className='absolute top-0 right-0 p-4 opacity-5 group-hover:scale-110 transition-transform duration-700'>
-							<Users size={80} className='text-slate-900' />
-						</div>
-						<CardContent className='p-6 relative z-10'>
-							<p className='text-slate-500 text-[10px] font-black uppercase tracking-widest mb-2'>Total Users</p>
-							<h3 className='text-3xl font-black text-slate-900 tracking-tight'>{stats.totalUsers}</h3>
-							<div className='flex items-center gap-1.5 mt-2 text-blue-500 font-bold text-[10px]'>
-								<Activity size={12} />
-								<span>Verified Members</span>
-							</div>
-						</CardContent>
-					</Card>
-
-					<Card className='bg-white border-slate-200 shadow-xl overflow-hidden relative group'>
-						<div className='absolute top-0 right-0 p-4 opacity-5 group-hover:scale-110 transition-transform duration-700'>
-							<Package size={80} className='text-slate-900' />
-						</div>
-						<CardContent className='p-6 relative z-10'>
-							<p className='text-slate-500 text-[10px] font-black uppercase tracking-widest mb-2'>Listings</p>
-							<h3 className='text-3xl font-black text-slate-900 tracking-tight'>{stats.totalListings}</h3>
-							<div className='flex items-center gap-1.5 mt-2 text-amber-500 font-bold text-[10px]'>
-								<Clock size={12} />
-								<span>{stats.pendingListings} Pending</span>
-							</div>
-						</CardContent>
-					</Card>
-
-					<Card className='bg-white border-slate-200 shadow-xl overflow-hidden relative group'>
-						<div className='absolute top-0 right-0 p-4 opacity-5 group-hover:scale-110 transition-transform duration-700'>
-							<Zap size={80} className='text-slate-900' />
-						</div>
-						<CardContent className='p-6 relative z-10'>
-							<p className='text-slate-500 text-[10px] font-black uppercase tracking-widest mb-2'>Shop Products</p>
-							<h3 className='text-3xl font-black text-slate-900 tracking-tight'>{stats.totalProducts}</h3>
-							<div className='flex items-center gap-1.5 mt-2 text-rose-500 font-bold text-[10px]'>
-								<Edit3 size={12} />
-								<span>{stats.draftProducts} Drafts</span>
-							</div>
-						</CardContent>
-					</Card>
-				</div>
-
-				{/* Order Status Breakdown */}
-				<div className='grid grid-cols-2 md:grid-cols-4 gap-4 mb-10'>
-					{[
-						{ label: "Pending", count: stats.orderStats.pending, color: "bg-amber-500" },
-						{ label: "Processing", count: stats.orderStats.processing, color: "bg-blue-500" },
-						{ label: "Completed", count: stats.orderStats.completed, color: "bg-emerald-500" },
-						{ label: "Cancelled", count: stats.orderStats.cancelled, color: "bg-rose-500" },
-					].map((item, i) => (
-						<div key={i} className='bg-white p-4 rounded-3xl border border-slate-100 shadow-sm flex items-center gap-4'>
-							<div className={`w-2 h-2 rounded-full ${item.color}`} />
-							<div>
-								<p className='text-[10px] font-black text-slate-400 uppercase tracking-widest leading-none mb-1'>{item.label}</p>
-								<p className='text-lg font-black text-slate-900'>{item.count}</p>
-							</div>
-						</div>
-					))}
-				</div>
-
-				<div className='grid lg:grid-cols-3 gap-8'>
-					{/* Activity Hub */}
-					<div className='lg:col-span-2 space-y-8'>
-						<div>
-							<div className='flex items-center justify-between mb-6'>
-								<h2 className='text-xl font-black text-slate-900 flex items-center gap-2'>
-									<Activity size={22} className='text-indigo-600' />
-									Recent Marketplace Activity
-								</h2>
-							</div>
-							
-							<div className='grid gap-4'>
-								{listings.slice(0, 3).map((listing) => {
-									const statusCfg = getListingStatusBadge(listing.status);
-									const SIcon = statusCfg.icon;
-									return (
-										<Card key={listing._id} className='bg-white border-slate-200 shadow-sm hover:shadow-md transition-all group p-4'>
-											<div className='flex items-center gap-4'>
-												<div className='w-14 h-14 rounded-xl overflow-hidden shrink-0 border border-slate-100 shadow-sm'>
-													<img src={listing.thumbnail || "/deelzobanner.png"} alt='' className='w-full h-full object-cover group-hover:scale-110 transition-transform duration-500' />
-												</div>
-												<div className='flex-1 min-w-0'>
-													<div className='flex items-center justify-between mb-1'>
-														<h4 className='font-bold text-slate-900 truncate pr-4'>{listing.title}</h4>
-														<span className='text-sm font-black text-slate-900'>${listing.price.toLocaleString()}</span>
-													</div>
-													<div className='flex items-center gap-3'>
-														<div className={`flex items-center gap-1 text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md border ${statusCfg.bg}`}>
-															<SIcon size={10} className={statusCfg.iconColor} /> {listing.status}
-														</div>
-														<span className='text-xs text-slate-400 font-medium'>By {listing.seller?.name || "Anonymous"}</span>
-														<span className='text-[10px] text-slate-300'>•</span>
-														<span className='text-xs text-slate-400 font-medium'>{new Date(listing.createdAt).toLocaleDateString()}</span>
-													</div>
-												</div>
-											</div>
-										</Card>
-									);
-								})}
-								{listings.length === 0 && (
-									<div className='text-center py-10 bg-slate-50 rounded-3xl border-2 border-dashed border-slate-200'>
-										<Package size={40} className='mx-auto text-slate-300 mb-3' />
-										<p className='text-slate-500 font-bold'>No recent listings found</p>
-									</div>
-								)}
-								<Link href='/admin/listings'>
-									<Button variant='outline' className='w-full border-slate-200 text-slate-500 font-bold rounded-2xl hover:bg-slate-50 py-6'>
-										Access Full Marketplace Registry <ArrowRight size={16} className='ml-2' />
-									</Button>
-								</Link>
-							</div>
-						</div>
-
-						{/* Recent Transactions (Orders) */}
-						<div>
-							<h2 className='text-xl font-black text-slate-900 flex items-center gap-2 mb-6'>
-								<BarChart3 size={22} className='text-emerald-600' />
-								Latest Platform Transactions
-							</h2>
-							<div className='bg-white rounded-3xl border border-slate-200 shadow-xl shadow-slate-200/20 overflow-hidden'>
-								<table className='w-full text-left'>
-									<thead className='bg-slate-50 border-b border-slate-100'>
+			<div className='grid gap-6 lg:grid-cols-3'>
+				<div className='lg:col-span-2 space-y-6'>
+					{/* Recent listings */}
+					<Panel title='Recent listings' subtitle='Latest submissions to the marketplace' action={{ label: "View all", href: "/admin/listings" }} flush>
+						{listings.length === 0 ? (
+							<EmptyState icon={Package} title='No listings yet' text='New submissions will appear here.' />
+						) : (
+							<div className='overflow-x-auto'>
+								<table className='w-full text-sm'>
+									<thead className='bg-slate-50 text-xs uppercase tracking-wide text-slate-500'>
 										<tr>
-											<th className='px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest'>Identity</th>
-											<th className='px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest'>Amount</th>
-											<th className='px-6 py-4 text-[10px] font-black text-slate-400 uppercase tracking-widest'>Status</th>
+											<th className='px-5 py-3 text-left font-medium'>Listing</th>
+											<th className='px-5 py-3 text-left font-medium hidden md:table-cell'>Seller</th>
+											<th className='px-5 py-3 text-left font-medium'>Price</th>
+											<th className='px-5 py-3 text-left font-medium'>Status</th>
+											<th className='px-5 py-3 text-left font-medium hidden sm:table-cell'>Date</th>
 										</tr>
 									</thead>
-									<tbody className='divide-y divide-slate-50'>
-										{recentOrders.map((order) => (
-											<tr key={order._id} className='hover:bg-slate-50/50 transition-colors'>
-												<td className='px-6 py-4'>
-													<div className='flex flex-col'>
-														<span className='text-xs font-black text-slate-900'>#{order.orderId}</span>
-														<span className='text-[10px] text-slate-500 font-medium'>{order.user?.name || "Member"}</span>
+									<tbody className='divide-y divide-slate-100'>
+										{listings.slice(0, 6).map((l) => (
+											<tr key={l._id} className='hover:bg-slate-50/60'>
+												<td className='px-5 py-3'>
+													<div className='flex items-center gap-3 min-w-0'>
+														<img src={l.thumbnail || "/deelzobanner.png"} alt='' className='w-10 h-10 rounded-lg object-cover border border-slate-100 shrink-0' />
+														<div className='min-w-0'>
+															<p className='font-medium text-slate-900 truncate max-w-[220px]'>{l.title}</p>
+															<p className='text-xs text-slate-500'>{l.category}</p>
+														</div>
 													</div>
 												</td>
-												<td className='px-6 py-4'>
-													<span className='text-xs font-black text-slate-900'>{order.currency === 'USD' ? '$' : '₹'}{order.finalAmount.toLocaleString()}</span>
-												</td>
-												<td className='px-6 py-4'>
-													<span className={`px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider border ${
-														order.paymentStatus === 'completed' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 'bg-amber-50 text-amber-600 border-amber-100'
-													}`}>
-														{order.paymentStatus}
-													</span>
-												</td>
+												<td className='px-5 py-3 text-slate-600 hidden md:table-cell'>{l.seller?.name || "—"}</td>
+												<td className='px-5 py-3 font-medium text-slate-900'>${(l.price || 0).toLocaleString()}</td>
+												<td className='px-5 py-3'><StatusBadge status={l.status} /></td>
+												<td className='px-5 py-3 text-slate-500 hidden sm:table-cell'>{new Date(l.createdAt).toLocaleDateString()}</td>
 											</tr>
 										))}
 									</tbody>
 								</table>
-								{recentOrders.length === 0 && (
-									<div className='text-center py-10 text-slate-400 text-sm font-medium'>No transactions logged</div>
-								)}
 							</div>
-						</div>
-					</div>
+						)}
+					</Panel>
 
-					{/* Action Center (Sidebar of Main) */}
-					<div className='space-y-8'>
-						<div className='bg-linear-to-br from-indigo-600 to-violet-700 rounded-[2.5rem] p-8 text-white shadow-2xl relative overflow-hidden'>
-							<div className='absolute -top-10 -right-10 w-40 h-40 bg-white/10 rounded-full blur-3xl' />
-							<div className='relative z-10'>
-								<h3 className='text-xl font-black mb-2 flex items-center gap-2'>
-									<AlertCircle size={22} /> Critical Tasks
-								</h3>
-								<p className='text-indigo-100 text-sm font-medium mb-6 opacity-80'>You have {pendingItemsCount} items awaiting your final approval.</p>
-								
-								<div className='space-y-4'>
-									<div className='flex items-center justify-between p-4 bg-white/10 backdrop-blur-md rounded-2xl border border-white/10'>
-										<div className='flex items-center gap-3'>
-											<Package size={18} className='text-indigo-200' />
-											<span className='text-sm font-bold'>Pending Listings</span>
-										</div>
-										<span className='text-lg font-black'>{stats.pendingListings}</span>
-									</div>
-									<div className='flex items-center justify-between p-4 bg-white/10 backdrop-blur-md rounded-2xl border border-white/10'>
-										<div className='flex items-center gap-3'>
-											<Newspaper size={18} className='text-indigo-200' />
-											<span className='text-sm font-bold'>Blog Reviews</span>
-										</div>
-										<span className='text-lg font-black'>{stats.pendingBlogs}</span>
-									</div>
-								</div>
-
-								<Link href='/admin/listings?filter=pending'>
-									<Button className='w-full mt-8 bg-white text-indigo-600 hover:bg-slate-50 font-black rounded-2xl py-6 shadow-xl'>
-										START REVIEW <Zap size={16} className='ml-2' />
-									</Button>
-								</Link>
+					{/* Recent orders */}
+					<Panel title='Recent orders' subtitle='Latest platform transactions' action={{ label: "View all", href: "/admin/orders" }} flush>
+						{recentOrders.length === 0 ? (
+							<EmptyState icon={BarChart3} title='No transactions yet' />
+						) : (
+							<div className='overflow-x-auto'>
+								<table className='w-full text-sm'>
+									<thead className='bg-slate-50 text-xs uppercase tracking-wide text-slate-500'>
+										<tr>
+											<th className='px-5 py-3 text-left font-medium'>Order</th>
+											<th className='px-5 py-3 text-left font-medium hidden md:table-cell'>Item</th>
+											<th className='px-5 py-3 text-left font-medium'>Amount</th>
+											<th className='px-5 py-3 text-left font-medium'>Payment</th>
+											<th className='px-5 py-3 text-left font-medium hidden sm:table-cell'>Date</th>
+										</tr>
+									</thead>
+									<tbody className='divide-y divide-slate-100'>
+										{recentOrders.map((o) => (
+											<tr key={o._id} className='hover:bg-slate-50/60'>
+												<td className='px-5 py-3'>
+													<p className='font-medium text-slate-900'>#{o.orderId}</p>
+													<p className='text-xs text-slate-500'>{o.user?.name || "Member"}</p>
+												</td>
+												<td className='px-5 py-3 text-slate-600 hidden md:table-cell truncate max-w-[200px]'>{o.productSnapshot?.title || "—"}</td>
+												<td className='px-5 py-3 font-medium text-slate-900'>{money(o)}</td>
+												<td className='px-5 py-3'><StatusBadge status={o.paymentStatus} /></td>
+												<td className='px-5 py-3 text-slate-500 hidden sm:table-cell'>{new Date(o.createdAt).toLocaleDateString()}</td>
+											</tr>
+										))}
+									</tbody>
+								</table>
 							</div>
-						</div>
-
-						{/* Platform Efficiency */}
-						<Card className='bg-white border-slate-200 shadow-xl rounded-[2.5rem] p-8 overflow-hidden'>
-							<h3 className='text-lg font-black text-slate-900 mb-6 flex items-center gap-2'>
-								<TrendingUp size={20} className='text-rose-500' />
-								Activity Pulse
-							</h3>
-							
-							<div className='space-y-6'>
-								<div>
-									<div className='flex justify-between text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2'>
-										<span>Marketplace Liquidity</span>
-										<span className='text-emerald-600'>84% Optimal</span>
-									</div>
-									<div className='h-2 w-full bg-slate-100 rounded-full overflow-hidden'>
-										<div className='h-full bg-emerald-500 rounded-full w-[84%]' />
-									</div>
-								</div>
-								<div>
-									<div className='flex justify-between text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2'>
-										<span>Listing Approval Latency</span>
-										<span className='text-blue-600'>Fast</span>
-									</div>
-									<div className='h-2 w-full bg-slate-100 rounded-full overflow-hidden'>
-										<div className='h-full bg-blue-500 rounded-full w-[92%]' />
-									</div>
-								</div>
-								<div>
-									<div className='flex justify-between text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2'>
-										<span>Member Verification</span>
-										<span className='text-violet-600'>Trending Up</span>
-									</div>
-									<div className='h-2 w-full bg-slate-100 rounded-full overflow-hidden'>
-										<div className='h-full bg-violet-500 rounded-full w-[67%]' />
-									</div>
-								</div>
-							</div>
-
-							<div className='mt-8 pt-8 border-t border-slate-100 grid grid-cols-2 gap-4'>
-								<div className='p-4 bg-slate-50 rounded-2xl'>
-									<p className='text-[8px] font-black text-slate-400 uppercase tracking-widest mb-1'>Rejected</p>
-									<p className='text-xl font-black text-slate-900'>{stats.rejectedListings}</p>
-								</div>
-								<div className='p-4 bg-slate-50 rounded-2xl'>
-									<p className='text-[8px] font-black text-slate-400 uppercase tracking-widest mb-1'>Active Rate</p>
-									<p className='text-xl font-black text-slate-900'>
-										{stats.totalListings > 0 ? Math.round((stats.activeListings / stats.totalListings) * 100) : 0}%
-									</p>
-								</div>
-							</div>
-						</Card>
-					</div>
+						)}
+					</Panel>
 				</div>
-			</main>
-		</div>
+
+				<div className='space-y-6'>
+					{/* Order pipeline */}
+					<Panel title='Order pipeline' subtitle={`${orderTotal} orders total`}>
+						<div className='space-y-4'>
+							{[
+								{ label: "Pending", n: stats.orderStats.pending, c: "bg-amber-500" },
+								{ label: "Processing", n: stats.orderStats.processing, c: "bg-sky-500" },
+								{ label: "Completed", n: stats.orderStats.completed, c: "bg-emerald-500" },
+								{ label: "Cancelled", n: stats.orderStats.cancelled, c: "bg-rose-500" },
+							].map((r) => (
+								<div key={r.label}>
+									<div className='flex justify-between text-sm mb-1.5'>
+										<span className='text-slate-600'>{r.label}</span>
+										<span className='font-medium text-slate-900'>{r.n}</span>
+									</div>
+									<div className='h-1.5 rounded-full bg-slate-100 overflow-hidden'>
+										<div className={`h-full rounded-full ${r.c}`} style={{ width: `${orderTotal ? (r.n / orderTotal) * 100 : 0}%` }} />
+									</div>
+								</div>
+							))}
+						</div>
+					</Panel>
+
+					{/* Health */}
+					<Panel title='Marketplace health'>
+						<div className='space-y-4'>
+							<div>
+								<div className='flex justify-between text-sm mb-1.5'>
+									<span className='text-slate-600'>Listings live</span>
+									<span className='font-medium'>{approvalRate}%</span>
+								</div>
+								<div className='h-1.5 rounded-full bg-slate-100 overflow-hidden'><div className='h-full bg-orange-500 rounded-full' style={{ width: `${approvalRate}%` }} /></div>
+							</div>
+							<div>
+								<div className='flex justify-between text-sm mb-1.5'>
+									<span className='text-slate-600'>Verified users</span>
+									<span className='font-medium'>{verifiedRate}%</span>
+								</div>
+								<div className='h-1.5 rounded-full bg-slate-100 overflow-hidden'><div className='h-full bg-emerald-500 rounded-full' style={{ width: `${verifiedRate}%` }} /></div>
+							</div>
+						</div>
+					</Panel>
+
+					{/* Quick actions */}
+					<Panel title='Quick actions'>
+						<div className='grid grid-cols-2 gap-2'>
+							{[
+								{ l: "Review listings", h: "/admin/listings?filter=pending", i: Package },
+								{ l: "Manage orders", h: "/admin/orders", i: BarChart3 },
+								{ l: "Manage users", h: "/admin/users", i: Users },
+								{ l: "Write blog", h: "/admin/add-blog", i: Edit3 },
+							].map((a) => (
+								<Link key={a.l} href={a.h} className='flex flex-col items-start gap-2 rounded-lg border border-slate-200 p-3 text-sm font-medium text-slate-700 hover:border-orange-300 hover:bg-orange-50/50 transition'>
+									<a.i size={16} className='text-orange-600' />
+									{a.l}
+								</Link>
+							))}
+						</div>
+					</Panel>
+				</div>
+			</div>
+		</DashboardShell>
 	);
 }

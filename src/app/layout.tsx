@@ -12,7 +12,10 @@ import { WhatsAppButton } from "@/components/whatsapp-button";
 const geistSans = Geist({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-	metadataBase: new URL("https://www.deelzo.com/"),
+	metadataBase: new URL("https://www.deelzo.com"),
+	alternates: {
+		canonical: "/",
+	},
 	title: {
 		default: "Deelzo - Buy & Sell Digital Assets | Trusted Marketplace",
 		template: "%s | Deelzo.com",
@@ -55,7 +58,7 @@ export const metadata: Metadata = {
 		siteName: "Deelzo",
 		images: [
 			{
-				url: "/deelzobanner.png",
+				url: "/api/og?title=Buy+%26+Sell+Verified+Digital+Assets&badge=DEELZO+MARKETPLACE",
 				width: 1200,
 				height: 630,
 				alt: "Deelzo - Digital Assets Marketplace",
@@ -67,7 +70,7 @@ export const metadata: Metadata = {
 		title: "Deelzo - Buy & Sell Digital Assets",
 		description:
 			"The trusted marketplace for buying and selling digital assets. Discover verified digital properties with complete metrics.",
-		images: ["/deelzobanner.png"],
+		images: ["/api/og?title=Buy+%26+Sell+Verified+Digital+Assets&badge=DEELZO+MARKETPLACE"],
 		creator: "@Deelzo",
 		site: "@Deelzo",
 	},
@@ -92,6 +95,34 @@ export default function RootLayout({
 }) {
 	return (
 		<html lang='en' suppressHydrationWarning>
+			<Script
+				id='deelzo-structured-data'
+				type='application/ld+json'
+				dangerouslySetInnerHTML={{
+					__html: JSON.stringify({
+						"@context": "https://schema.org",
+						"@graph": [
+							{
+								"@type": "Organization",
+								name: "Deelzo",
+								url: "https://www.deelzo.com",
+								logo: "https://www.deelzo.com/plogo.png",
+								sameAs: ["https://www.deelzo.com"],
+							},
+							{
+								"@type": "WebSite",
+								name: "Deelzo",
+								url: "https://www.deelzo.com",
+								potentialAction: {
+									"@type": "SearchAction",
+									target: "https://www.deelzo.com/marketplace?search={search_term_string}",
+									"query-input": "required name=search_term_string",
+								},
+							},
+						],
+					}),
+				}}
+			/>
 			{/* Google Analytics Script */}
 			<Script
 				async

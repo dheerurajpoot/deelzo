@@ -2,11 +2,9 @@
 
 import { useState, useEffect, use } from "react";
 import Link from "next/link";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { CardHeader, CardTitle } from "@/components/ui/card";
 import {
 	Mail,
 	MessageCircle,
@@ -17,7 +15,6 @@ import {
 	Loader2,
 	CheckCircle,
 	Shield,
-	FileText,
 	Eye,
 	Phone,
 	AlertCircle,
@@ -25,16 +22,18 @@ import {
 	Save,
 	X,
 	BookOpen,
-	Search,
 	ArrowRight,
 	Calendar,
-	User,
+	MapPin,
+	Building2,
+	Share2,
+	ChevronRight,
+	Package,
 } from "lucide-react";
 import { userContext } from "@/context/userContext";
 import { toast } from "sonner";
-import Image from "next/image";
-import { Badge } from "@/components/ui/badge";
 import { userService } from "@/services/userService";
+import { listingService } from "@/services/listingService";
 import { blogService } from "@/services/blogService";
 
 export default function ProfilePage({
@@ -48,6 +47,7 @@ export default function ProfilePage({
 	const [listings, setListings] = useState<any[]>([]);
 	const [blogs, setBlogs] = useState<any[]>([]);
 	const [loading, setLoading] = useState(true);
+	const [listingTab, setListingTab] = useState("all");
 	const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
 	const [editFormData, setEditFormData] = useState({
 		name: "",
@@ -57,15 +57,24 @@ export default function ProfilePage({
 	});
 	const [saving, setSaving] = useState(false);
 
-	const isOwnProfile = currentUser && currentUser._id === id;
+	const isOwnProfile = Boolean(currentUser && currentUser._id === id);
 
 	const fetchUserProfile = async () => {
 		try {
-			const userData = await userService.getUser(id);
+			const [userData, sellerListingsRes] = await Promise.all([
+				userService.getUser(id),
+				listingService.getListings({ seller: id }),
+			]);
 			if (!userData) throw new Error("User not found");
 			setUser(userData);
-			setListings(userData.listings || []);
-			// Initialize edit form data
+
+			const fetchedListings = sellerListingsRes?.listings || [];
+			const embeddedListings = Array.isArray(userData.listings)
+				? userData.listings
+				: [];
+			const merged = fetchedListings.length > 0 ? fetchedListings : embeddedListings;
+			setListings(merged);
+
 			setEditFormData({
 				name: userData.name || "",
 				email: userData.email || "",
@@ -81,27 +90,24 @@ export default function ProfilePage({
 
 	const fetchBlogs = async () => {
 		try {
-            const allBlogs = await blogService.getBlogs();
-            const authorMatches = (b: any) =>
-                b.author === id ||
-                b.author?._id === id ||
-                (b.userId && b.userId === id);
+			const allBlogs = await blogService.getBlogs();
+			const authorMatches = (b: any) =>
+				b.author === id ||
+				b.author?._id === id ||
+				(b.userId && b.userId === id);
 
-            const isOwner =
-                currentUser &&
-                (currentUser._id === id ||
-                    (currentUser.role === "admin"));
+			const isOwner =
+				currentUser &&
+				(currentUser._id === id || currentUser.role === "admin");
 
-            const userBlogs = allBlogs.filter((b) => {
-                if (!authorMatches(b)) return false;
-                if (isOwner) return true;
-                return b.status === "published";
-            });
+			const userBlogs = allBlogs.filter((b: any) => {
+				if (!authorMatches(b)) return false;
+				if (isOwner) return true;
+				return b.status === "published";
+			});
 			setBlogs(userBlogs);
 		} catch (err) {
 			console.log(err);
-		} finally {
-			setLoading(false);
 		}
 	};
 
@@ -134,17 +140,14 @@ export default function ProfilePage({
 				bio: editFormData.bio,
 			});
 
-            // Update local state
-            setUser({ ...user, ...editFormData });
-            // Update localStorage if it's the current user
-            if (currentUser._id === id) {
-                const updatedUser = { ...currentUser, ...editFormData };
-                localStorage.setItem("user", JSON.stringify(updatedUser));
-            }
-            toast.success("Profile updated successfully!");
-            setIsEditDialogOpen(false);
-            // Refresh the page to show updated data
-            window.location.reload();
+			setUser({ ...user, ...editFormData });
+			if (currentUser._id === id) {
+				const updatedUser = { ...currentUser, ...editFormData };
+				localStorage.setItem("user", JSON.stringify(updatedUser));
+			}
+			toast.success("Profile updated successfully!");
+			setIsEditDialogOpen(false);
+			window.location.reload();
 		} catch (error: any) {
 			console.error("Failed to update profile:", error);
 			toast.error("Failed to update profile");
@@ -153,613 +156,495 @@ export default function ProfilePage({
 		}
 	};
 
+	const handleShare = () => {
+		try {
+			navigator.clipboard.writeText(window.location.href);
+			toast.success("Profile link copied to clipboard");
+		} catch {
+			toast.error("Failed to copy link");
+		}
+	};
+
 	if (loading) {
 		return (
-			<div className='flex items-center justify-center min-h-screen bg-linear-to-br from-slate-50 via-white to-slate-100'>
-				<Loader2 className='h-12 w-12 animate-spin text-sky-600' />
+			<div className='flex items-center justify-center min-h-[75vh] bg-[#fdf8f1]'>
+				<Loader2 className='h-10 w-10 animate-spin text-orange-500' />
 			</div>
 		);
 	}
 
 	if (!user) {
 		return (
-			<div className='min-h-screen bg-linear-to-br from-slate-50 via-white to-slate-100 flex items-center justify-center p-4'>
-				<Card className='bg-white border border-slate-200 shadow-lg max-w-md w-full'>
-					<CardContent className='p-8 text-center'>
-						<AlertCircle className='h-16 w-16 text-slate-400 mx-auto mb-4' />
-						<h1 className='text-2xl font-bold text-slate-900 mb-2'>
-							Profile Not Found
-						</h1>
-						<p className='text-slate-600 mb-6'>
-							The user profile you're looking for doesn't exist.
-						</p>
-						<Link href='/marketplace'>
-							<Button className='bg-linear-to-r from-sky-500 to-blue-500 hover:from-sky-600 hover:to-blue-600 text-white'>
-								Back to Marketplace
-							</Button>
-						</Link>
-					</CardContent>
-				</Card>
+			<div className='min-h-[75vh] bg-[#fdf8f1] flex items-center justify-center p-4'>
+				<div className='bg-white border border-slate-200 rounded-2xl shadow-sm max-w-md w-full p-8 text-center'>
+					<AlertCircle className='h-12 w-12 text-slate-300 mx-auto mb-3' />
+					<h1 className='text-xl font-bold text-slate-900 mb-1.5'>
+						Profile Not Found
+					</h1>
+					<p className='text-sm text-slate-500 mb-6'>
+						The user profile you&apos;re looking for doesn&apos;t exist.
+					</p>
+					<Link href='/marketplace'>
+						<Button className='bg-[#0b1220] hover:bg-slate-800 text-white rounded-xl'>
+							Back to Marketplace
+						</Button>
+					</Link>
+				</div>
 			</div>
 		);
 	}
 
-	const activeListings = listings.filter(
-		(l: any) => l.status === "active"
-	).length;
-	const soldListings = listings.filter(
-		(l: any) => l.status === "sold"
-	).length;
+	const activeListings = listings.filter((l: any) => l.status === "active").length;
+	const soldListings = listings.filter((l: any) => l.status === "sold").length;
+	const visibleListings = listings.filter((l: any) => {
+		if (!isOwnProfile && currentUser?.role !== "admin") {
+			if (l.status !== "active" && l.status !== "sold") return false;
+		}
+		if (listingTab === "all") return true;
+		return l.status === listingTab;
+	});
 
 	return (
-		<div className='min-h-screen bg-linear-to-br from-slate-50 via-white to-slate-100 py-6 md:py-8'>
-			<div className='max-w-7xl mx-auto px-4 md:px-6 lg:px-8'>
-				{/* Profile Header */}
-				<Card className='bg-white border p-0 border-slate-200 mb-6 md:mb-8 shadow-lg overflow-hidden'>
-					<div className='h-24 md:h-32 bg-linear-to-r from-sky-500 via-blue-500 to-cyan-500' />
-					<CardContent className='pt-0 pb-6 md:pb-8 px-4 md:px-8'>
-						<div className='flex flex-col md:flex-row gap-6 -mt-12 md:-mt-16'>
+		<div className='min-h-screen bg-[#fdf8f1] pb-16'>
+			{/* Dark Navy Profile Hero */}
+			<section className='relative overflow-hidden bg-[#0b1220] text-white border-b border-white/10'>
+				<div className='pointer-events-none absolute -top-24 right-0 w-96 h-96 rounded-full bg-orange-500/20 blur-3xl' />
+				<div className='relative max-w-7xl mx-auto px-4 md:px-8 py-7 md:py-10'>
+					{/* Breadcrumbs */}
+					<nav className='flex items-center gap-1.5 text-xs text-slate-400 mb-6'>
+						<Link href='/' className='hover:text-white transition-colors'>
+							Home
+						</Link>
+						<ChevronRight size={13} className='text-slate-600' />
+						<Link href='/marketplace' className='hover:text-white transition-colors'>
+							Marketplace
+						</Link>
+						<ChevronRight size={13} className='text-slate-600' />
+						<span className='text-slate-200 font-medium truncate'>
+							{user.name || "Seller Profile"}
+						</span>
+					</nav>
+
+					<div className='flex flex-col lg:flex-row lg:items-center justify-between gap-6'>
+						<div className='flex flex-col sm:flex-row sm:items-center gap-5 min-w-0'>
 							{/* Avatar */}
-							<div className='relative'>
-								<div className='w-24 h-24 md:w-32 md:h-32 rounded-full bg-linear-to-br from-sky-400 to-blue-500 flex items-center justify-center border-4 border-white shadow-xl'>
-									<span className='text-3xl md:text-4xl font-bold text-white'>
-										{user.name?.charAt(0).toUpperCase() ||
-											"U"}
-									</span>
+							<div className='relative w-20 h-20 sm:w-24 sm:h-24 shrink-0'>
+								<div className='w-full h-full rounded-2xl bg-orange-500 border-2 border-white/20 flex items-center justify-center overflow-hidden shadow-lg'>
+									{user.avatar ? (
+										<img
+											src={user.avatar}
+											alt={user.name || "User"}
+											className='w-full h-full object-cover'
+										/>
+									) : (
+										<span className='text-3xl font-bold text-white'>
+											{user.name?.charAt(0).toUpperCase() || "U"}
+										</span>
+									)}
 								</div>
 								{user.verified && (
-									<div className='absolute -bottom-1 -right-1 w-8 h-8 md:w-10 md:h-10 bg-emerald-500 rounded-full border-4 border-white flex items-center justify-center shadow-lg'>
-										<CheckCircle
-											size={16}
-											className='text-white'
-										/>
-									</div>
+									<span
+										title='Verified Account'
+										className='absolute -bottom-1.5 -right-1.5 w-7 h-7 bg-emerald-500 rounded-full border-2 border-[#0b1220] flex items-center justify-center'>
+										<CheckCircle size={13} className='text-white' />
+									</span>
 								)}
 							</div>
 
-							{/* User Info */}
-							<div className='flex-1 pt-2 md:pt-4'>
-								<div className='flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4'>
-									<div className='flex-1'>
-										<div className='flex items-center gap-3 mb-2 flex-wrap'>
-											<h1 className='text-2xl md:text-3xl font-bold text-slate-900'>
-												{user.name || "Unknown User"}
-											</h1>
-											{user.verified && (
-												<span className='inline-flex items-center gap-1 px-3 py-1 bg-emerald-100 text-emerald-700 rounded-full text-xs font-semibold border border-emerald-200'>
-													<CheckCircle size={14} />
-													Verified
-												</span>
-											)}
-											{user.role === "admin" && (
-												<span className='inline-flex items-center gap-1 px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-semibold border border-blue-200'>
-													<Shield size={14} />
-													Admin
-												</span>
-											)}
-										</div>
+							{/* Identity & Meta */}
+							<div className='min-w-0 space-y-2'>
+								<div className='flex flex-wrap items-center gap-2'>
+									<h1 className='text-2xl sm:text-3xl font-bold tracking-tight text-white'>
+										{user.name || "Unknown User"}
+									</h1>
+									{user.verified && (
+										<span className='inline-flex items-center gap-1 rounded-full bg-emerald-500/20 border border-emerald-500/30 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300'>
+											<CheckCircle size={11} /> Verified
+										</span>
+									)}
+									{user.role === "admin" && (
+										<span className='inline-flex items-center gap-1 rounded-full bg-orange-500/20 border border-orange-500/30 px-2.5 py-0.5 text-[11px] font-semibold text-orange-300'>
+											<Shield size={11} /> Admin
+										</span>
+									)}
+								</div>
 
-										{user.bio && (
-											<p className='text-slate-600 mb-4 text-sm md:text-base leading-relaxed'>
-												{user.bio}
-											</p>
-										)}
+								{user.bio && (
+									<p className='text-sm text-slate-300 max-w-2xl leading-relaxed'>
+										{user.bio}
+									</p>
+								)}
 
-										{/* Contact Info */}
-										<div className='flex flex-col sm:flex-row gap-4 mb-4'>
-											{user.email && (
-												<div className='flex items-center gap-2 text-slate-600 text-sm'>
-													<Mail
-														size={16}
-														className='text-slate-400'
-													/>
-													<span className='break-all'>
-														{user.email}
-													</span>
-												</div>
-											)}
-											{user.phone && (
-												<div className='flex items-center gap-2 text-slate-600 text-sm'>
-													<Phone
-														size={16}
-														className='text-slate-400'
-													/>
-													<span>{user.phone}</span>
-												</div>
-											)}
-										</div>
-
-										{/* Rating */}
-										<div className='flex items-center gap-2 mb-4'>
-											<div className='flex items-center gap-1'>
-												{[...Array(5)].map((_, i) => (
-													<Star
-														key={i}
-														size={18}
-														className={
-															i <
-															Math.floor(
-																user.rating || 0
-															)
-																? "fill-amber-400 text-amber-400"
-																: "text-slate-300"
-														}
-													/>
-												))}
-											</div>
-											<span className='text-slate-600 font-semibold'>
-												{(user.rating || 0).toFixed(1)}
-											</span>
-										</div>
-									</div>
-
-									{/* Contact Buttons */}
-									<div className='flex flex-col sm:flex-row lg:flex-col gap-2 w-full sm:w-auto lg:w-auto'>
-										{isOwnProfile && (
-											<Button
-												onClick={handleOpenEditDialog}
-												className='w-full cursor-pointer bg-linear-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white gap-2 shadow-lg shadow-purple-500/20 mb-2'>
-												<Edit2 size={18} />
-												Edit Profile
-											</Button>
-										)}
-										<a
-											href={`mailto:${user.email}`}
-											className='w-full sm:w-auto'>
-											<Button className='w-full cursor-pointer bg-linear-to-r from-sky-500 to-blue-500 hover:from-sky-600 hover:to-blue-600 text-white gap-2 shadow-lg shadow-sky-500/20'>
-												<Mail size={18} />
-												Email
-											</Button>
-										</a>
-										{user.phone && (
-											<a
-												href={`https://wa.me/${user.phone.replace(
-													/\D/g,
-													""
-												)}`}
-												target='_blank'
-												rel='noopener noreferrer'
-												className='w-full sm:w-auto'>
-												<Button className='w-full cursor-pointer bg-linear-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white gap-2 shadow-lg shadow-emerald-500/20'>
-													<MessageCircle size={18} />
-													WhatsApp
-												</Button>
-											</a>
-										)}
-									</div>
+								<div className='flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-slate-400 pt-1'>
+									<span className='inline-flex items-center gap-1 text-amber-400 font-semibold'>
+										<Star size={13} className='fill-amber-400' />
+										{(user.rating || 0).toFixed(1)} rating
+									</span>
+									{user.location && (
+										<span className='inline-flex items-center gap-1.5'>
+											<MapPin size={13} className='text-orange-400' />
+											{user.location}
+										</span>
+									)}
+									{user.company && (
+										<span className='inline-flex items-center gap-1.5'>
+											<Building2 size={13} className='text-slate-400' />
+											{user.company}
+										</span>
+									)}
+									{user.createdAt && (
+										<span className='inline-flex items-center gap-1.5'>
+											<Calendar size={13} className='text-slate-400' />
+											Joined {new Date(user.createdAt).toLocaleDateString()}
+										</span>
+									)}
 								</div>
 							</div>
 						</div>
-					</CardContent>
-				</Card>
 
-				{/* Stats Grid */}
-				<div className='grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mb-6 md:mb-8'>
-					<Card className='bg-linear-to-br from-white to-blue-50/30 border border-blue-100 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1'>
-						<CardContent className='p-4 md:p-6'>
-							<div className='flex items-center justify-between'>
-								<div className='flex-1 min-w-0'>
-									<p className='text-slate-600 text-xs md:text-sm font-medium mb-1'>
-										Total Listings
-									</p>
-									<p className='text-2xl md:text-3xl font-bold text-slate-900'>
-										{user.listings?.length || 0}
-									</p>
-								</div>
-								<div className='w-10 h-10 md:w-12 md:h-12 rounded-xl bg-linear-to-br from-blue-400 to-blue-600 flex items-center justify-center shadow-lg shadow-blue-500/20'>
-									<ShoppingBag
-										size={20}
-										className='text-white'
-									/>
-								</div>
-							</div>
-						</CardContent>
-					</Card>
+						{/* Action Buttons */}
+						<div className='flex flex-wrap items-center gap-2.5 shrink-0'>
+							{isOwnProfile && (
+								<Button
+									onClick={handleOpenEditDialog}
+									className='bg-orange-600 hover:bg-orange-700 text-white rounded-xl h-10 px-4 text-xs font-semibold gap-1.5 cursor-pointer'>
+									<Edit2 size={14} />
+									Edit Profile
+								</Button>
+							)}
+							{user.email && (
+								<a href={`mailto:${user.email}`}>
+									<Button
+										variant='outline'
+										className='bg-white/5 border-white/15 text-white hover:bg-white/10 hover:text-white rounded-xl h-10 px-4 text-xs font-semibold gap-1.5 cursor-pointer'>
+										<Mail size={14} />
+										Email
+									</Button>
+								</a>
+							)}
+							{user.phone && (
+								<a
+									href={`https://wa.me/${user.phone.replace(/\D/g, "")}`}
+									target='_blank'
+									rel='noopener noreferrer'>
+									<Button className='bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl h-10 px-4 text-xs font-semibold gap-1.5 cursor-pointer'>
+										<MessageCircle size={14} />
+										WhatsApp
+									</Button>
+								</a>
+							)}
+							<Button
+								variant='outline'
+								onClick={handleShare}
+								className='bg-white/5 border-white/15 text-white hover:bg-white/10 hover:text-white rounded-xl h-10 px-3.5 text-xs font-semibold gap-1.5 cursor-pointer'>
+								<Share2 size={14} />
+								Share
+							</Button>
+						</div>
+					</div>
+				</div>
+			</section>
 
-					<Card className='bg-linear-to-br from-white to-emerald-50/30 border border-emerald-100 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1'>
-						<CardContent className='p-4 md:p-6'>
-							<div className='flex items-center justify-between'>
-								<div className='flex-1 min-w-0'>
-									<p className='text-slate-600 text-xs md:text-sm font-medium mb-1'>
-										Total Blogs
-									</p>
-									<p className='text-2xl md:text-3xl font-bold text-emerald-600'>
-										{blogs?.length || 0}
-									</p>
+			<div className='max-w-7xl mx-auto px-4 md:px-8 py-8 space-y-10'>
+				{/* Stats Row */}
+				<div className='grid grid-cols-2 lg:grid-cols-4 gap-4'>
+					{[
+						{
+							label: "Total Listings",
+							value: listings.length,
+							icon: ShoppingBag,
+							tone: "bg-slate-100 text-slate-700",
+						},
+						{
+							label: "Active Listings",
+							value: activeListings,
+							icon: TrendingUp,
+							tone: "bg-emerald-50 text-emerald-600",
+						},
+						{
+							label: "Sold Assets",
+							value: soldListings,
+							icon: CheckCircle,
+							tone: "bg-orange-50 text-orange-600",
+						},
+						{
+							label: "Total Sales",
+							value: `$${(user.totalSales || 0).toLocaleString()}`,
+							icon: DollarSign,
+							tone: "bg-sky-50 text-sky-600",
+						},
+					].map((stat) => {
+						const Icon = stat.icon;
+						return (
+							<div
+								key={stat.label}
+								className='rounded-xl border border-slate-200 bg-white p-5 shadow-xs'>
+								<div className='flex items-start justify-between'>
+									<p className='text-xs font-medium text-slate-500'>{stat.label}</p>
+									<span
+										className={`w-9 h-9 rounded-lg flex items-center justify-center ${stat.tone}`}>
+										<Icon size={17} />
+									</span>
 								</div>
-								<div className='w-10 h-10 md:w-12 md:h-12 rounded-xl bg-linear-to-br from-emerald-400 to-emerald-600 flex items-center justify-center shadow-lg shadow-emerald-500/20'>
-									<BookOpen
-										size={20}
-										className='text-white'
-									/>
-								</div>
+								<p className='mt-2.5 text-2xl font-bold text-[#0b1220]'>
+									{stat.value}
+								</p>
 							</div>
-						</CardContent>
-					</Card>
-
-					<Card className='bg-linear-to-br from-white to-cyan-50/30 border border-cyan-100 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1'>
-						<CardContent className='p-4 md:p-6'>
-							<div className='flex items-center justify-between'>
-								<div className='flex-1 min-w-0'>
-									<p className='text-slate-600 text-xs md:text-sm font-medium mb-1'>
-										Active
-									</p>
-									<p className='text-2xl md:text-3xl font-bold text-cyan-600'>
-										{activeListings}
-									</p>
-								</div>
-								<div className='w-10 h-10 md:w-12 md:h-12 rounded-xl bg-linear-to-br from-cyan-400 to-cyan-600 flex items-center justify-center shadow-lg shadow-cyan-500/20'>
-									<CheckCircle
-										size={20}
-										className='text-white'
-									/>
-								</div>
-							</div>
-						</CardContent>
-					</Card>
-
-					<Card className='bg-linear-to-br from-white to-amber-50/30 border border-amber-100 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1'>
-						<CardContent className='p-4 md:p-6'>
-							<div className='flex items-center justify-between'>
-								<div className='flex-1 min-w-0'>
-									<p className='text-slate-600 text-xs md:text-sm font-medium mb-1'>
-										Total Sales
-									</p>
-									<p className='text-xl md:text-2xl font-bold text-amber-600 truncate'>
-										$
-										{(
-											user.totalSales || 0
-										).toLocaleString()}
-									</p>
-								</div>
-								<div className='w-10 h-10 md:w-12 md:h-12 rounded-xl bg-linear-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-lg shadow-amber-500/20'>
-									<DollarSign
-										size={20}
-										className='text-white'
-									/>
-								</div>
-							</div>
-						</CardContent>
-					</Card>
+						);
+					})}
 				</div>
 
 				{/* Listings Section */}
-				<div>
-					<div className='flex items-center justify-between mb-4 md:mb-6'>
-						<h2 className='text-2xl md:text-3xl font-bold text-slate-900'>
-							Active Listings
-						</h2>
-						<span className='px-3 py-1 bg-slate-100 text-slate-700 rounded-full text-sm font-semibold'>
-							{listings.length}
-						</span>
-					</div>
-					{listings.length > 0 ? (
-						<div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6'>
-							{listings.map((listing: any) => (
-								<Link
-									key={listing._id}
-									href={`/listing/${
-										listing.slug || listing._id
+				<section className='space-y-5'>
+					<div className='flex flex-col sm:flex-row sm:items-center justify-between gap-3'>
+						<div>
+							<p className='text-xs font-semibold uppercase tracking-widest text-orange-600 mb-0.5'>
+								Seller Portfolio
+							</p>
+							<h2 className='text-xl md:text-2xl font-bold text-[#0b1220]'>
+								Marketplace Listings ({visibleListings.length})
+							</h2>
+						</div>
+
+						<div className='flex flex-wrap gap-1.5'>
+							{(isOwnProfile
+								? ["all", "active", "sold", "pending", "draft"]
+								: ["all", "active", "sold"]
+							).map((tab) => (
+								<button
+									key={tab}
+									type='button'
+									onClick={() => setListingTab(tab)}
+									className={`rounded-lg px-3 py-1.5 text-xs font-medium capitalize transition cursor-pointer ${
+										listingTab === tab
+											? "bg-[#0b1220] text-white"
+											: "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
 									}`}>
-									<Card className='bg-white p-0 border border-slate-200 hover:border-sky-500 transition-all duration-300 cursor-pointer h-full shadow-lg hover:shadow-xl hover:-translate-y-1 overflow-hidden group'>
-										{listing.thumbnail && (
-											<div className='relative w-full h-48 bg-slate-100 overflow-hidden'>
-												<img
-													src={
-														listing.thumbnail ||
-														"/placeholder.svg"
-													}
-													alt={listing.title}
-													className='w-full h-full object-cover group-hover:scale-110 transition-transform duration-500'
-												/>
-												<div className='absolute top-2 right-2'>
-													<span
-														className={`px-2 py-1 rounded-full text-xs font-semibold backdrop-blur-sm shadow-lg ${
-															listing.status ===
-															"sold"
-																? "bg-rose-500/90 text-white"
-																: listing.status ===
-																  "active"
-																? "bg-emerald-500/90 text-white"
-																: "bg-amber-500/90 text-white"
-														}`}>
-														{listing.status}
+									{tab}
+								</button>
+							))}
+						</div>
+					</div>
+
+					{visibleListings.length > 0 ? (
+						<div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5'>
+							{visibleListings.map((listing: any) => {
+								const img = listing.thumbnail || listing.images?.[0];
+								const sold = listing.status === "sold";
+								return (
+									<Link
+										key={listing._id}
+										href={`/marketplace/${listing.slug || listing._id}`}
+										className='group'>
+										<article className='h-full flex flex-col rounded-xl border border-slate-200 bg-white overflow-hidden shadow-xs transition-all hover:shadow-lg hover:border-orange-300 hover:-translate-y-0.5'>
+											<div className='relative h-44 bg-slate-100 overflow-hidden'>
+												{img ? (
+													<img
+														src={img}
+														alt={listing.title}
+														className='w-full h-full object-cover group-hover:scale-105 transition-transform duration-500'
+													/>
+												) : (
+													<div className='w-full h-full flex items-center justify-center'>
+														<Package className='text-slate-300' size={36} />
+													</div>
+												)}
+												<span
+													className={`absolute top-3 right-3 rounded-full text-[10px] font-semibold px-2.5 py-0.5 capitalize text-white ${
+														sold
+															? "bg-rose-500"
+															: listing.status === "active"
+															? "bg-emerald-500"
+															: "bg-amber-500"
+													}`}>
+													{listing.status}
+												</span>
+											</div>
+
+											<div className='p-4 flex-1 flex flex-col'>
+												<p className='text-[11px] font-semibold uppercase tracking-wide text-orange-600'>
+													{listing.category}
+												</p>
+												<h3 className='mt-1 font-semibold text-slate-900 text-base line-clamp-2 group-hover:text-orange-600 transition-colors'>
+													{listing.title}
+												</h3>
+												<div className='mt-auto pt-4 mt-4 border-t border-slate-100 flex items-center justify-between'>
+													<div>
+														<p className='text-[10px] text-slate-500'>Price</p>
+														<p className='text-lg font-bold text-slate-900'>
+															${Number(listing.price || 0).toLocaleString()}
+														</p>
+													</div>
+													<span className='inline-flex items-center gap-1 text-xs text-slate-500'>
+														<Eye size={13} /> {listing.views || 0} views
 													</span>
 												</div>
+											</div>
+										</article>
+									</Link>
+								);
+							})}
+						</div>
+					) : (
+						<div className='rounded-xl border border-dashed border-slate-300 bg-white py-12 text-center'>
+							<ShoppingBag size={36} className='mx-auto text-slate-300 mb-2' />
+							<p className='text-sm font-semibold text-slate-700'>
+								No listings in this category
+							</p>
+						</div>
+					)}
+				</section>
+
+				{/* Published Blogs Section */}
+				{blogs.length > 0 && (
+					<section className='space-y-5 pt-4 border-t border-slate-200/80'>
+						<div>
+							<p className='text-xs font-semibold uppercase tracking-widest text-orange-600 mb-0.5'>
+								Insights &amp; Guides
+							</p>
+							<h2 className='text-xl md:text-2xl font-bold text-[#0b1220]'>
+								Published Articles ({blogs.length})
+							</h2>
+						</div>
+
+						<div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5'>
+							{blogs.map((blog: any) => (
+								<Link
+									key={blog._id}
+									href={`/blogs/${blog.slug || blog._id}`}
+									className='group'>
+									<article className='h-full flex flex-col rounded-xl border border-slate-200 bg-white overflow-hidden shadow-xs transition-all hover:shadow-lg hover:border-orange-300 hover:-translate-y-0.5'>
+										{blog.image && (
+											<div className='h-40 bg-slate-100 overflow-hidden'>
+												<img
+													src={blog.image}
+													alt={blog.title}
+													className='w-full h-full object-cover group-hover:scale-105 transition-transform duration-500'
+												/>
 											</div>
 										)}
-										<CardContent className='p-4 md:p-6'>
-											<h3 className='font-bold text-slate-900 mb-2 line-clamp-2 group-hover:text-sky-600 transition-colors text-base md:text-lg'>
-												{listing.title}
-											</h3>
-											<p className='text-slate-600 text-sm mb-3'>
-												{listing.category}
-											</p>
-											<div className='flex justify-between items-center pt-3 border-t border-slate-200'>
-												<div className='flex items-baseline gap-1'>
-													<DollarSign
-														size={18}
-														className='text-emerald-600'
-													/>
-													<span className='text-xl md:text-2xl font-bold text-emerald-600'>
-														{listing.price?.toLocaleString() ||
-															"0"}
-													</span>
-												</div>
-												<div className='flex items-center gap-1 text-xs text-slate-500'>
-													<Eye size={14} />
-													<span>
-														{listing.views || 0}
-													</span>
-												</div>
+										<div className='p-4 flex-1 flex flex-col'>
+											<div className='flex items-center justify-between gap-2 text-[11px] text-slate-500 mb-1.5'>
+												<span className='font-semibold uppercase text-orange-600'>
+													{blog.category || "Article"}
+												</span>
+												<span>{new Date(blog.createdAt).toLocaleDateString()}</span>
 											</div>
-										</CardContent>
-									</Card>
+											<h3 className='font-semibold text-slate-900 text-base line-clamp-2 group-hover:text-orange-600 transition-colors'>
+												{blog.title}
+											</h3>
+											<p className='mt-1.5 text-xs text-slate-500 line-clamp-2'>
+												{blog.seo?.metaDescription ||
+													blog.content?.replace(/<[^>]*>?/gm, "").slice(0, 120)}
+											</p>
+											<span className='mt-auto pt-3 inline-flex items-center gap-1 text-xs font-semibold text-orange-600'>
+												Read article <ArrowRight size={13} />
+											</span>
+										</div>
+									</article>
 								</Link>
 							))}
 						</div>
-					) : (
-						<Card className='bg-white border border-slate-200 shadow-lg'>
-							<CardContent className='p-12 md:p-16 text-center'>
-								<FileText className='h-16 w-16 text-slate-300 mx-auto mb-4' />
-								<p className='text-slate-600 text-lg font-medium mb-2'>
-									No listings available
-								</p>
-								<p className='text-slate-500 text-sm'>
-									This user hasn't created any listings yet.
-								</p>
-							</CardContent>
-						</Card>
-					)}
-				</div>
-				{/* Blogs Section */}
-				<div>
-					<div className='flex items-center justify-between mt-8'>
-						<h2 className='text-2xl md:text-3xl font-bold text-slate-900'>
-							Active Blogs
-						</h2>
-						<span className='px-3 py-1 bg-slate-100 text-slate-700 rounded-full text-sm font-semibold'>
-							{blogs.length}
-						</span>
-					</div>
-					<div className='container mx-auto px-4 mt-4'>
-						{loading ? (
-							<div className='flex justify-center py-20'>
-								<Loader2 className='animate-spin w-8 h-8 text-purple-600' />
-							</div>
-						) : blogs.length > 0 ? (
-							<div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8'>
-								{blogs.map((blog: any) => (
-									<Link
-										href={`/blogs/${blog.slug || blog._id}`}
-										key={blog._id}
-										className='group'>
-										<Card className='p-0 h-full overflow-hidden hover:shadow-xl transition-shadow border-0 shadow-md flex flex-col bg-white'>
-											<div className='relative h-48 w-full overflow-hidden bg-slate-200'>
-												{blog.image ? (
-													<Image
-														src={blog.image}
-														alt={blog.title}
-														fill
-														className='object-cover transition-transform duration-500 group-hover:scale-110'
-													/>
-												) : (
-													<div className='flex items-center justify-center h-full text-slate-400'>
-														No Image
-													</div>
-												)}
-												<div className='absolute top-4 left-4'>
-													<Badge className='bg-white/90 text-slate-900 hover:bg-white shadow-sm backdrop-blur-sm'>
-														{blog.category ||
-															"General"}
-													</Badge>
-												</div>
-											</div>
-											<CardContent className='p-6 flex-1 flex flex-col'>
-												<div className='flex items-center gap-4 text-xs text-slate-500 mb-3'>
-													<span className='flex items-center gap-1'>
-														<Calendar size={14} />
-														{new Date(
-															blog.createdAt
-														).toLocaleDateString()}
-													</span>
-													<span className='flex items-center gap-1'>
-														<User size={14} />
-														{blog.author?.name ||
-															"Admin"}
-													</span>
-												</div>
-												<h3 className='text-xl font-bold text-slate-900 mb-3 line-clamp-2 group-hover:text-purple-600 transition-colors'>
-													{blog.title}
-												</h3>
-												<p className='text-slate-600 mb-4 line-clamp-3 text-sm flex-1'>
-													{blog.seo
-														?.metaDescription ||
-														(blog.content
-															? blog.content
-																	.replace(
-																		/<[^>]*>/g,
-																		""
-																	)
-																	.substring(
-																		0,
-																		150
-																	) + "..."
-															: "No content")}
-												</p>
-												<div className='flex items-center text-purple-600 font-medium text-sm mt-auto group/btn'>
-													Read More{" "}
-													<ArrowRight
-														size={16}
-														className='ml-1 group-hover/btn:translate-x-1 transition-transform'
-													/>
-												</div>
-											</CardContent>
-										</Card>
-									</Link>
-								))}
-							</div>
-						) : (
-							<div className='text-center py-20'>
-								<div className='inline-flex items-center justify-center w-16 h-16 rounded-full bg-slate-100 mb-4'>
-									<Search className='w-8 h-8 text-slate-400' />
-								</div>
-								<h3 className='text-2xl font-bold text-slate-900 mb-2'>
-									No blogs found
-								</h3>
-								<p className='text-slate-600'>
-									Try adjusting your search or category
-									filter.
-								</p>
-							</div>
-						)}
-					</div>
-				</div>
+					</section>
+				)}
 			</div>
 
-			{/* Edit Profile Dialog */}
+			{/* Edit Profile Modal */}
 			{isEditDialogOpen && (
-				<div className='fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm'>
-					<Card className='bg-white border border-slate-200 shadow-2xl max-w-[500px] w-full max-h-[90vh] overflow-y-auto'>
-						<CardHeader className='border-b border-slate-200'>
-							<div className='flex items-center justify-between'>
-								<CardTitle className='text-2xl font-bold text-slate-900 flex items-center gap-2'>
-									<Edit2
-										size={24}
-										className='text-purple-600'
-									/>
-									Edit Profile
-								</CardTitle>
+				<div
+					className='fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4'
+					onClick={() => setIsEditDialogOpen(false)}>
+					<div
+						className='w-full max-w-lg rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden'
+						onClick={(e) => e.stopPropagation()}>
+						<div className='flex items-center justify-between bg-[#0b1220] text-white px-6 py-4'>
+							<div className='flex items-center gap-2'>
+								<Edit2 size={16} className='text-orange-400' />
+								<h2 className='text-base font-semibold'>Edit Profile</h2>
+							</div>
+							<button
+								type='button'
+								onClick={() => setIsEditDialogOpen(false)}
+								className='text-slate-400 hover:text-white cursor-pointer'>
+								<X size={18} />
+							</button>
+						</div>
+
+						<div className='p-6 space-y-4'>
+							<div>
+								<Label htmlFor='name' className='text-xs font-semibold text-slate-700'>
+									Name
+								</Label>
+								<Input
+									id='name'
+									value={editFormData.name}
+									onChange={(e) =>
+										setEditFormData({ ...editFormData, name: e.target.value })
+									}
+									className='mt-1.5 h-10 border-slate-200'
+								/>
+							</div>
+							<div>
+								<Label htmlFor='email' className='text-xs font-semibold text-slate-700'>
+									Email
+								</Label>
+								<Input
+									id='email'
+									type='email'
+									value={editFormData.email}
+									onChange={(e) =>
+										setEditFormData({ ...editFormData, email: e.target.value })
+									}
+									className='mt-1.5 h-10 border-slate-200'
+								/>
+							</div>
+							<div>
+								<Label htmlFor='phone' className='text-xs font-semibold text-slate-700'>
+									Phone
+								</Label>
+								<Input
+									id='phone'
+									value={editFormData.phone}
+									onChange={(e) =>
+										setEditFormData({ ...editFormData, phone: e.target.value })
+									}
+									className='mt-1.5 h-10 border-slate-200'
+								/>
+							</div>
+							<div>
+								<Label htmlFor='bio' className='text-xs font-semibold text-slate-700'>
+									Bio
+								</Label>
+								<textarea
+									id='bio'
+									rows={3}
+									value={editFormData.bio}
+									onChange={(e) =>
+										setEditFormData({ ...editFormData, bio: e.target.value })
+									}
+									className='mt-1.5 w-full rounded-lg border border-slate-200 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500'
+								/>
+							</div>
+							<div className='flex justify-end gap-2 pt-2'>
 								<Button
-									variant='ghost'
-									size='icon'
-									onClick={() => setIsEditDialogOpen(false)}
+									variant='outline'
+									onClick={() => setIsEditDialogOpen(false)}>
+									Cancel
+								</Button>
+								<Button
+									onClick={handleSaveProfile}
 									disabled={saving}
-									className='text-slate-500 hover:text-slate-900'>
-									<X size={20} />
+									className='bg-orange-600 hover:bg-orange-700 text-white gap-1.5 cursor-pointer'>
+									{saving ? (
+										<Loader2 size={15} className='animate-spin' />
+									) : (
+										<Save size={15} />
+									)}
+									Save Changes
 								</Button>
 							</div>
-							<p className='text-slate-600 text-sm mt-2'>
-								Update your profile information below
-							</p>
-						</CardHeader>
-						<CardContent className='p-6'>
-							<div className='space-y-4'>
-								<div>
-									<Label
-										htmlFor='edit-name'
-										className='text-slate-700 font-semibold text-sm mb-2 block'>
-										Full Name
-									</Label>
-									<Input
-										id='edit-name'
-										value={editFormData.name}
-										onChange={(e) =>
-											setEditFormData({
-												...editFormData,
-												name: e.target.value,
-											})
-										}
-										className='h-11 bg-white border-slate-200 text-slate-900 focus:border-purple-500 focus:ring-purple-500/20'
-										placeholder='Enter your full name'
-									/>
-								</div>
-
-								<div>
-									<Label
-										htmlFor='edit-email'
-										className='text-slate-700 font-semibold text-sm mb-2 block'>
-										Email Address
-									</Label>
-									<Input
-										id='edit-email'
-										type='email'
-										value={editFormData.email}
-										onChange={(e) =>
-											setEditFormData({
-												...editFormData,
-												email: e.target.value,
-											})
-										}
-										className='h-11 bg-white border-slate-200 text-slate-900 focus:border-purple-500 focus:ring-purple-500/20'
-										placeholder='Enter your email'
-									/>
-								</div>
-
-								<div>
-									<Label
-										htmlFor='edit-phone'
-										className='text-slate-700 font-semibold text-sm mb-2 block'>
-										Phone Number
-									</Label>
-									<Input
-										id='edit-phone'
-										value={editFormData.phone}
-										onChange={(e) =>
-											setEditFormData({
-												...editFormData,
-												phone: e.target.value,
-											})
-										}
-										className='h-11 bg-white border-slate-200 text-slate-900 focus:border-purple-500 focus:ring-purple-500/20'
-										placeholder='Enter your phone number'
-									/>
-								</div>
-
-								<div>
-									<Label
-										htmlFor='edit-bio'
-										className='text-slate-700 font-semibold text-sm mb-2 block'>
-										Bio
-									</Label>
-									<textarea
-										id='edit-bio'
-										value={editFormData.bio}
-										onChange={(e) =>
-											setEditFormData({
-												...editFormData,
-												bio: e.target.value,
-											})
-										}
-										rows={4}
-										className='w-full p-3 rounded-lg bg-white border border-slate-200 text-slate-900 placeholder:text-slate-400 focus:border-purple-500 focus:ring-purple-500/20 resize-none'
-										placeholder='Tell us about yourself...'
-									/>
-								</div>
-
-								<div className='flex gap-3 pt-4'>
-									<Button
-										onClick={handleSaveProfile}
-										disabled={saving}
-										className='flex-1 bg-linear-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white gap-2 shadow-lg shadow-purple-500/20'>
-										{saving ? (
-											<>
-												<Loader2
-													size={18}
-													className='animate-spin'
-												/>
-												Saving...
-											</>
-										) : (
-											<>
-												<Save size={18} />
-												Save Changes
-											</>
-										)}
-									</Button>
-									<Button
-										variant='outline'
-										onClick={() =>
-											setIsEditDialogOpen(false)
-										}
-										disabled={saving}
-										className='border-slate-200 text-slate-700 hover:bg-slate-100'>
-										<X size={18} />
-									</Button>
-								</div>
-							</div>
-						</CardContent>
-					</Card>
+						</div>
+					</div>
 				</div>
 			)}
 		</div>

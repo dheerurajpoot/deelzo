@@ -1,29 +1,42 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import {
-	Loader2,
 	Plus,
-	Image as ImageIcon,
 	Pencil,
 	Trash2,
 	FileText,
 	Calendar,
-	User,
 	CheckCircle,
 	Clock,
-	XCircle,
 	Search,
+	Eye,
+	ExternalLink,
+	X,
 } from "lucide-react";
 import { userContext } from "@/context/userContext";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import AdminSidebar from "@/components/admin-sidebar";
 import { blogService } from "@/services/blogService";
+import {
+	DashboardShell,
+	StatCard,
+	StatusBadge,
+	EmptyState,
+	TableCard,
+	thCls,
+	tdCls,
+} from "@/components/dashboard-ui";
+
+const STATUS_TABS = [
+	{ key: "all", label: "All" },
+	{ key: "published", label: "Published" },
+	{ key: "pending", label: "Pending" },
+	{ key: "draft", label: "Draft" },
+	{ key: "rejected", label: "Rejected" },
+] as const;
 
 export default function UserBlogsPage() {
 	const { user } = userContext();
@@ -123,37 +136,8 @@ export default function UserBlogsPage() {
 		}
 	};
 
-	const getStatusVariant = (status: string) => {
-		switch (status) {
-			case "published":
-				return "bg-emerald-100 text-emerald-800 border-emerald-200";
-			case "rejected":
-				return "bg-rose-100 text-rose-800 border-rose-200";
-			case "draft":
-				return "bg-amber-100 text-amber-800 border-amber-200";
-			case "pending":
-				return "bg-blue-100 text-blue-800 border-blue-200";
-			default:
-				return "bg-slate-100 text-slate-800 border-slate-200";
-		}
-	};
-
-	const getStatusIcon = (status: string) => {
-		switch (status) {
-			case "published":
-				return <CheckCircle size={16} className='text-emerald-600' />;
-			case "rejected":
-				return <XCircle size={16} className='text-rose-600' />;
-			case "draft":
-				return <FileText size={16} className='text-amber-600' />;
-			case "pending":
-				return <Clock size={16} className='text-blue-600' />;
-			default:
-				return <FileText size={16} className='text-slate-600' />;
-		}
-	};
-
 	const formatDate = (dateString: string) => {
+		if (!dateString) return "N/A";
 		return new Date(dateString).toLocaleDateString("en-US", {
 			year: "numeric",
 			month: "short",
@@ -161,226 +145,250 @@ export default function UserBlogsPage() {
 		});
 	};
 
+	const getExcerpt = (blog: any) => {
+		const raw =
+			blog.seo?.metaDescription ||
+			(blog.content || "").replace(/<[^>]*>?/gm, "");
+		return raw.length > 75 ? `${raw.substring(0, 75)}...` : raw;
+	};
+
+	const totalCount = blogs.length;
+	const publishedCount = blogs.filter((b) => b.status === "published").length;
+	const pendingCount = blogs.filter((b) => b.status === "pending").length;
+	const totalViews = blogs.reduce(
+		(sum, b) => sum + (Number(b.views) || 0),
+		0,
+	);
+
+	const statusCounts: Record<string, number> = {
+		all: totalCount,
+		published: publishedCount,
+		pending: pendingCount,
+		draft: blogs.filter((b) => b.status === "draft").length,
+		rejected: blogs.filter((b) => b.status === "rejected").length,
+	};
+
 	return (
-		<div className='min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-100'>
-			<AdminSidebar role='user' />
-			<div className='md:ml-64 px-4 sm:px-6 lg:px-8 py-8'>
-				{/* Header Section */}
-				<div className='mb-8'>
-					<div className='flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6'>
-						<div>
-							<h1 className='text-3xl font-bold text-slate-900 flex items-center gap-3'>
-								<FileText
-									className='text-orange-500'
-									size={32}
-								/>
-								My Blogs
-							</h1>
-							<p className='text-slate-600 mt-2'>
-								Manage your stories and drafts
-							</p>
-						</div>
-						<Link href='/dashboard/add-blog'>
-							<Button className='bg-gradient-to-r from-orange-500 to-rose-500 hover:from-orange-600 hover:to-rose-600 text-white px-6 py-3 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 font-medium'>
-								<Plus size={16} className='mr-2' /> New Blog
-							</Button>
-						</Link>
+		<DashboardShell
+			role='user'
+			title='My Blogs'
+			breadcrumb={["Dashboard", "My Blogs"]}
+			description='Manage your stories, drafts, and publication status'
+			actions={
+				<Link href='/dashboard/add-blog'>
+					<Button className='bg-orange-500 hover:bg-orange-600 text-white rounded-lg px-4 py-2 text-sm font-medium shadow-sm transition-colors'>
+						<Plus size={16} className='mr-1.5' />
+						New Blog
+					</Button>
+				</Link>
+			}>
+			{/* Stat Cards */}
+			<div className='grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6'>
+				<StatCard
+					label='Total Blogs'
+					value={totalCount}
+					icon={FileText}
+					tone='indigo'
+					hint='All authored posts'
+				/>
+				<StatCard
+					label='Published'
+					value={publishedCount}
+					icon={CheckCircle}
+					tone='emerald'
+					hint='Live on marketplace'
+				/>
+				<StatCard
+					label='Pending Review'
+					value={pendingCount}
+					icon={Clock}
+					tone='amber'
+					hint='Awaiting approval'
+				/>
+				<StatCard
+					label='Total Views'
+					value={totalViews.toLocaleString()}
+					icon={Eye}
+					tone='sky'
+					hint='Across all articles'
+				/>
+			</div>
+
+			{/* Search & Status Tabs Toolbar */}
+			<div className='rounded-xl border border-slate-200 bg-white p-4 shadow-sm mb-5'>
+				<div className='flex flex-col lg:flex-row lg:items-center justify-between gap-4'>
+					{/* Status Tabs */}
+					<div className='flex flex-wrap items-center gap-1.5'>
+						{STATUS_TABS.map((tab) => {
+							const active = filterStatus === tab.key;
+							return (
+								<button
+									key={tab.key}
+									type='button'
+									onClick={() => setFilterStatus(tab.key)}
+									className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+										active
+											? "bg-orange-500 text-white shadow-sm"
+											: "bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+									}`}>
+									<span>{tab.label}</span>
+									<span
+										className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+											active
+												? "bg-white/20 text-white"
+												: "bg-slate-200/80 text-slate-600"
+										}`}>
+										{statusCounts[tab.key] ?? 0}
+									</span>
+								</button>
+							);
+						})}
 					</div>
 
-					{/* Filters and Search */}
-					<div className='bg-white rounded-2xl shadow-sm border border-slate-200 p-6 mb-6'>
-						<div className='flex flex-col md:flex-row gap-4'>
-							<div className='relative flex-1'>
-								<Search
-									className='absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400'
-									size={20}
-								/>
-								<input
-									type='text'
-									placeholder='Search blogs...'
-									value={searchTerm}
-									onChange={(e) =>
-										setSearchTerm(e.target.value)
-									}
-									className='w-full pl-10 pr-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all'
-								/>
-							</div>
-							<div className='w-full md:w-48'>
-								<select
-									value={filterStatus}
-									onChange={(e) =>
-										setFilterStatus(e.target.value)
-									}
-									className='w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-orange-500 focus:border-transparent bg-white transition-all'>
-									<option value='all'>All Status</option>
-									<option value='published'>Published</option>
-									<option value='draft'>Draft</option>
-									<option value='pending'>Pending</option>
-									<option value='rejected'>Rejected</option>
-								</select>
-							</div>
-						</div>
+					{/* Search Input */}
+					<div className='relative w-full lg:w-72'>
+						<Search
+							size={16}
+							className='absolute left-3 top-1/2 -translate-y-1/2 text-slate-400'
+						/>
+						<input
+							type='text'
+							placeholder='Search blogs by title or content...'
+							value={searchTerm}
+							onChange={(e) => setSearchTerm(e.target.value)}
+							className='w-full rounded-lg border border-slate-200 bg-slate-50/60 pl-9 pr-8 py-2 text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 transition-all'
+						/>
+						{searchTerm && (
+							<button
+								type='button'
+								onClick={() => setSearchTerm("")}
+								className='absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600'
+								aria-label='Clear search'>
+								<X size={14} />
+							</button>
+						)}
 					</div>
 				</div>
+			</div>
 
-				{/* Main Content - Responsive Layout */}
-				<div className='space-y-6'>
-					{/* Desktop Table View */}
-					<div className='hidden lg:block bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden'>
-						{loading ? (
-							<div className='p-6'>
-								<div className='space-y-4'>
-									{[...Array(5)].map((_, index) => (
-										<div
-											key={index}
-											className='flex items-center gap-4 p-4 border border-slate-200 rounded-xl animate-pulse'>
-											<div className='w-16 h-16 bg-slate-200 rounded-lg' />
-											<div className='flex-1 space-y-2'>
-												<div className='h-5 w-1/3 bg-slate-200 rounded' />
-												<div className='h-4 w-2/3 bg-slate-200 rounded' />
-											</div>
-											<div className='h-8 w-24 bg-slate-200 rounded' />
-										</div>
-									))}
+			{/* Loading Skeleton */}
+			{loading ? (
+				<TableCard>
+					<div className='divide-y divide-slate-100 p-4 space-y-3'>
+						{[...Array(5)].map((_, idx) => (
+							<div
+								key={idx}
+								className='flex items-center justify-between gap-4 pt-3 first:pt-0 animate-pulse'>
+								<div className='flex items-center gap-3 flex-1 min-w-0'>
+									<div className='w-12 h-12 rounded-lg bg-slate-200 shrink-0' />
+									<div className='space-y-2 flex-1'>
+										<div className='h-4 w-48 bg-slate-200 rounded' />
+										<div className='h-3 w-72 max-w-full bg-slate-100 rounded' />
+									</div>
 								</div>
+								<div className='hidden md:block h-5 w-20 bg-slate-100 rounded-full' />
+								<div className='hidden md:block h-5 w-20 bg-slate-100 rounded-full' />
+								<div className='hidden md:block h-8 w-28 bg-slate-100 rounded-lg' />
 							</div>
-						) : filteredBlogs.length > 0 ? (
+						))}
+					</div>
+				</TableCard>
+			) : filteredBlogs.length === 0 ? (
+				<TableCard>
+					<EmptyState
+						icon={FileText}
+						title='No blogs found'
+						text={
+							searchTerm || filterStatus !== "all"
+								? "Try adjusting your search query or status filter."
+								: "Get started by writing your first blog post."
+						}
+					/>
+					{!searchTerm && filterStatus === "all" && (
+						<div className='pb-10 flex justify-center'>
+							<Button
+								onClick={() =>
+									router.push("/dashboard/add-blog")
+								}
+								className='bg-orange-500 hover:bg-orange-600 text-white rounded-lg px-4 py-2 text-sm font-medium'>
+								<Plus size={16} className='mr-1.5' />
+								Create Your First Blog
+							</Button>
+						</div>
+					)}
+				</TableCard>
+			) : (
+				<>
+					{/* Desktop Dense Table */}
+					<div className='hidden md:block'>
+						<TableCard>
 							<div className='overflow-x-auto'>
 								<table className='w-full'>
-									<thead className='bg-slate-50 border-b border-slate-200'>
+									<thead className='border-b border-slate-200'>
 										<tr>
-											<th className='text-left py-4 px-6 text-sm font-semibold text-slate-700 uppercase tracking-wider'>
-												Blog
+											<th className={thCls}>Blog</th>
+											<th className={thCls}>Category</th>
+											<th className={thCls}>Status</th>
+											<th className={thCls}>
+												Views / Date
 											</th>
-											<th className='text-left py-4 px-6 text-sm font-semibold text-slate-700 uppercase tracking-wider'>
-												Status
-											</th>
-											<th className='text-left py-4 px-6 text-sm font-semibold text-slate-700 uppercase tracking-wider'>
-												Author
-											</th>
-											<th className='text-left py-4 px-6 text-sm font-semibold text-slate-700 uppercase tracking-wider'>
-												Date
-											</th>
-											<th className='text-left py-4 px-6 text-sm font-semibold text-slate-700 uppercase tracking-wider'>
+											<th
+												className={`${thCls} text-right`}>
 												Actions
 											</th>
 										</tr>
 									</thead>
-									<tbody className='divide-y divide-slate-200'>
+									<tbody className='divide-y divide-slate-100'>
 										{filteredBlogs.map((blog: any) => (
 											<tr
 												key={blog._id}
-												className='hover:bg-slate-50 transition-colors'>
-												{/* Blog Info */}
-												<td className='py-4 px-6'>
-													<div className='flex items-center gap-4'>
-														<div className='flex-shrink-0'>
-															{blog.image ? (
-																<img
-																	src={
-																		blog.image
-																	}
-																	alt={
-																		blog.title
-																	}
-																	className='w-16 h-16 rounded-lg object-cover border border-slate-200'
+												className='hover:bg-slate-50/70 transition-colors'>
+												{/* Thumbnail + Title */}
+												<td className={tdCls}>
+													<div className='flex items-center gap-3'>
+														{blog.image ? (
+															<img
+																src={blog.image}
+																alt={blog.title}
+																className='w-12 h-12 rounded-lg object-cover border border-slate-200 shrink-0'
+															/>
+														) : (
+															<div className='w-12 h-12 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0'>
+																<FileText
+																	className='text-slate-400'
+																	size={18}
 																/>
-															) : (
-																<div className='w-16 h-16 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center'>
-																	<FileText
-																		className='text-slate-400'
-																		size={
-																			20
-																		}
-																	/>
-																</div>
-															)}
-														</div>
-														<div className='min-w-0 flex-1'>
-															<p className='text-sm font-medium text-slate-900 truncate max-w-xs'>
+															</div>
+														)}
+														<div className='min-w-0 max-w-xs lg:max-w-sm'>
+															<p className='font-medium text-slate-900 truncate'>
 																{blog.title}
 															</p>
-															<p className='text-sm text-slate-500 truncate max-w-xs'>
-																{blog.seo
-																	?.metaDescription ||
-																	blog.content
-																		.replace(
-																			/<[^>]*>?/gm,
-																			"",
-																		)
-																		.substring(
-																			0,
-																			60,
-																		)}
-																{blog.content.replace(
-																	/<[^>]*>?/gm,
-																	"",
-																).length > 60
-																	? "..."
-																	: ""}
+															<p className='text-xs text-slate-500 truncate mt-0.5'>
+																{getExcerpt(
+																	blog,
+																)}
 															</p>
-															<div className='flex items-center gap-2 mt-1 text-xs text-slate-400'>
-																<Calendar
-																	size={12}
-																/>
-																<span>
-																	Created{" "}
-																	{formatDate(
-																		blog.createdAt,
-																	)}
-																</span>
-															</div>
 														</div>
 													</div>
 												</td>
 
-												{/* Status */}
-												<td className='py-4 px-6'>
-													<div className='flex items-center gap-2'>
-														{getStatusIcon(
-															blog.status,
-														)}
-														<Badge
-															className={`capitalize px-3 py-1 font-medium border ${getStatusVariant(blog.status)}`}>
-															{blog.status}
-														</Badge>
-													</div>
+												{/* Category */}
+												<td className={tdCls}>
+													<span className='inline-flex items-center rounded-md bg-slate-100 px-2 py-1 text-xs font-medium text-slate-700 capitalize'>
+														{blog.category ||
+															"General"}
+													</span>
 												</td>
 
-												{/* Author */}
-												<td className='py-4 px-6'>
+												{/* Status + Inline Status Selector */}
+												<td className={tdCls}>
 													<div className='flex items-center gap-2'>
-														<User
-															size={16}
-															className='text-slate-400'
+														<StatusBadge
+															status={blog.status}
 														/>
-														<span className='text-sm font-medium text-slate-700'>
-															{user?.name ||
-																"Unknown"}
-														</span>
-													</div>
-												</td>
-
-												{/* Date */}
-												<td className='py-4 px-6'>
-													<div className='flex items-center gap-2'>
-														<Calendar
-															size={16}
-															className='text-slate-400'
-														/>
-														<span className='text-sm text-slate-600'>
-															{formatDate(
-																blog.createdAt,
-															)}
-														</span>
-													</div>
-												</td>
-
-												{/* Actions */}
-												<td className='py-4 px-6'>
-													<div className='flex flex-col gap-2 min-w-[140px]'>
-														{/* Status Update Dropdown */}
 														<select
+															aria-label={`Change status for ${blog.title}`}
 															value={blog.status}
 															onChange={(e) =>
 																updateBlogStatus(
@@ -392,51 +400,100 @@ export default function UserBlogsPage() {
 																		| "rejected",
 																)
 															}
-															className='text-sm border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-orange-500 focus:border-transparent'>
+															className='text-xs border border-slate-200 rounded-md px-2 py-1 bg-white text-slate-600 focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-500'>
 															<option value='draft'>
-																Set as Draft
+																Draft
 															</option>
 															<option value='published'>
-																Set as Published
+																Published
 															</option>
 															<option value='rejected'>
-																Set as Rejected
+																Rejected
 															</option>
 														</select>
+													</div>
+												</td>
 
-														{/* Action Buttons */}
-														<div className='flex gap-2'>
-															<Link
-																href={`/dashboard/add-blog?id=${blog._id}`}>
-																<Button
-																	variant='outline'
-																	size='sm'
-																	className='border-slate-300 text-slate-700 hover:bg-slate-50 hover:border-slate-400'>
-																	<Pencil
-																		size={
-																			14
-																		}
-																		className='mr-1'
-																	/>
-																	Edit
-																</Button>
-															</Link>
+												{/* Views / Date */}
+												<td className={tdCls}>
+													<div className='text-xs space-y-1'>
+														<div className='flex items-center gap-1.5 font-medium text-slate-700'>
+															<Eye
+																size={13}
+																className='text-slate-400'
+															/>
+															<span>
+																{(
+																	Number(
+																		blog.views,
+																	) || 0
+																).toLocaleString()}{" "}
+																views
+															</span>
+														</div>
+														<div className='flex items-center gap-1.5 text-slate-500'>
+															<Calendar
+																size={12}
+																className='text-slate-400'
+															/>
+															<span>
+																{formatDate(
+																	blog.createdAt,
+																)}
+															</span>
+														</div>
+													</div>
+												</td>
+
+												{/* Actions */}
+												<td
+													className={`${tdCls} text-right`}>
+													<div className='inline-flex items-center justify-end gap-1.5'>
+														<Link
+															href={`/blogs/${blog.slug || blog._id}`}
+															target='_blank'
+															title='View blog'>
 															<Button
 																variant='outline'
 																size='sm'
-																className='border-slate-300 text-slate-700 hover:bg-slate-50 hover:border-slate-400'
-																onClick={() =>
-																	handleDelete(
-																		blog._id,
-																	)
-																}>
-																<Trash2
-																	size={14}
+																className='h-8 px-2.5 border-slate-200 text-slate-600 hover:text-orange-600 hover:border-orange-200 hover:bg-orange-50'>
+																<ExternalLink
+																	size={13}
 																	className='mr-1'
 																/>
-																Delete
+																View
 															</Button>
-														</div>
+														</Link>
+														<Link
+															href={`/dashboard/add-blog?id=${blog._id}`}
+															title='Edit blog'>
+															<Button
+																variant='outline'
+																size='sm'
+																className='h-8 px-2.5 border-slate-200 text-slate-700 hover:bg-slate-50'>
+																<Pencil
+																	size={13}
+																	className='mr-1'
+																/>
+																Edit
+															</Button>
+														</Link>
+														<Button
+															variant='outline'
+															size='sm'
+															title='Delete blog'
+															onClick={() =>
+																handleDelete(
+																	blog._id,
+																)
+															}
+															className='h-8 px-2.5 border-slate-200 text-rose-600 hover:bg-rose-50 hover:border-rose-200'>
+															<Trash2
+																size={13}
+																className='mr-1'
+															/>
+															Delete
+														</Button>
 													</div>
 												</td>
 											</tr>
@@ -444,240 +501,131 @@ export default function UserBlogsPage() {
 									</tbody>
 								</table>
 							</div>
-						) : (
-							<div className='text-center py-16'>
-								<div className='mx-auto w-24 h-24 bg-slate-100 rounded-full flex items-center justify-center mb-6'>
-									<FileText className='h-12 w-12 text-slate-400' />
-								</div>
-								<h3 className='text-xl font-semibold text-slate-900 mb-2'>
-									No blogs found
-								</h3>
-								<p className='text-slate-600 max-w-md mx-auto mb-8'>
-									{searchTerm || filterStatus !== "all"
-										? "Try adjusting your search or filter criteria"
-										: "Get started by creating your first blog post"}
-								</p>
-								{!searchTerm && filterStatus === "all" && (
-									<Button
-										onClick={() =>
-											router.push("/dashboard/add-blog")
-										}
-										className='bg-gradient-to-r from-orange-500 to-rose-500 hover:from-orange-600 hover:to-rose-600 text-white px-6 py-3 rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 font-medium'>
-										Create Your First Blog
-									</Button>
-								)}
-							</div>
-						)}
+						</TableCard>
 					</div>
 
 					{/* Mobile Card View */}
-					<div className='lg:hidden mb-16 space-y-4'>
-						{loading ? (
-							<div className='space-y-4'>
-								{[...Array(3)].map((_, index) => (
-									<div
-										key={index}
-										className='bg-white rounded-2xl shadow-sm border border-slate-200 p-5 animate-pulse'>
-										<div className='flex gap-4'>
-											<div className='w-16 h-16 bg-slate-200 rounded-lg' />
-											<div className='flex-1 space-y-3'>
-												<div className='h-5 w-3/4 bg-slate-200 rounded' />
-												<div className='h-4 w-full bg-slate-200 rounded' />
-												<div className='h-4 w-1/2 bg-slate-200 rounded' />
-												<div className='flex justify-between pt-3'>
-													<div className='h-8 w-20 bg-slate-200 rounded' />
-													<div className='h-8 w-16 bg-slate-200 rounded' />
-												</div>
-											</div>
+					<div className='md:hidden space-y-3'>
+						{filteredBlogs.map((blog: any) => (
+							<div
+								key={blog._id}
+								className='rounded-xl border border-slate-200 bg-white p-4 shadow-sm space-y-3'>
+								<div className='flex items-start gap-3'>
+									{blog.image ? (
+										<img
+											src={blog.image}
+											alt={blog.title}
+											className='w-14 h-14 rounded-lg object-cover border border-slate-200 shrink-0'
+										/>
+									) : (
+										<div className='w-14 h-14 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0'>
+											<FileText
+												className='text-slate-400'
+												size={18}
+											/>
 										</div>
-									</div>
-								))}
-							</div>
-						) : filteredBlogs.length > 0 ? (
-							filteredBlogs.map((blog: any) => (
-								<div
-									key={blog._id}
-									className='bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden hover:shadow-md transition-all duration-300'>
-									{/* Card Header */}
-									<div className='p-5 pb-3'>
-										<div className='flex gap-4'>
-											{/* Image */}
-											<div className='flex-shrink-0'>
-												{blog.image ? (
-													<img
-														src={blog.image}
-														alt={blog.title}
-														className='w-16 h-16 rounded-lg object-cover border border-slate-200'
-													/>
-												) : (
-													<div className='w-16 h-16 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center'>
-														<FileText
-															className='text-slate-400'
-															size={20}
-														/>
-													</div>
-												)}
-											</div>
-
-											{/* Content */}
-											<div className='flex-1 min-w-0'>
-												<div className='flex items-start justify-between gap-2'>
-													<div className='flex-1 min-w-0'>
-														<h3 className='text-lg font-semibold text-slate-900 truncate'>
-															{blog.title}
-														</h3>
-														<p className='text-sm text-slate-600 mt-1 line-clamp-2'>
-															{blog.seo
-																?.metaDescription ||
-																blog.content.replace(
-																	/<[^>]*>?/gm,
-																	"",
-																)}
-														</p>
-													</div>
-													<div className='flex-shrink-0'>
-														<Badge
-															className={`capitalize px-2 py-1 text-xs font-medium border ${getStatusVariant(blog.status)}`}>
-															{blog.status}
-														</Badge>
-													</div>
-												</div>
-
-												<div className='flex items-center gap-4 mt-3 text-sm text-slate-500'>
-													<div className='flex items-center gap-1'>
-														<User
-															size={14}
-															className='text-slate-400'
-														/>
-														<span className='capitalize'>
-															{user?.name ||
-																"Unknown"}
-														</span>
-													</div>
-												</div>
-											</div>
+									)}
+									<div className='min-w-0 flex-1'>
+										<div className='flex items-start justify-between gap-2'>
+											<h3 className='text-sm font-semibold text-slate-900 line-clamp-1'>
+												{blog.title}
+											</h3>
+											<StatusBadge status={blog.status} />
 										</div>
-									</div>
-
-									{/* Stats Bar */}
-									<div className='px-5 py-3 bg-slate-50 border-t border-slate-100'>
-										<div className='flex items-center justify-between text-sm'>
-											<div className='flex items-center gap-4'>
-												<div className='flex items-center gap-1 text-slate-600'>
-													<Calendar
-														size={14}
-														className='text-slate-400'
-													/>
-													<span>
-														{formatDate(
-															blog.createdAt,
-														)}
-													</span>
-												</div>
-											</div>
-											<div className='text-slate-500 text-xs'>
-												<Calendar
-													size={12}
-													className='inline mr-1'
-												/>
+										<p className='text-xs text-slate-500 line-clamp-2 mt-1'>
+											{getExcerpt(blog)}
+										</p>
+										<div className='flex flex-wrap items-center gap-3 mt-2 text-xs text-slate-500'>
+											<span className='rounded bg-slate-100 px-1.5 py-0.5 font-medium text-slate-700 capitalize'>
+												{blog.category || "General"}
+											</span>
+											<span className='inline-flex items-center gap-1'>
+												<Eye size={12} />
+												{(
+													Number(blog.views) || 0
+												).toLocaleString()}
+											</span>
+											<span className='inline-flex items-center gap-1'>
+												<Calendar size={12} />
 												{formatDate(blog.createdAt)}
-											</div>
-										</div>
-									</div>
-
-									{/* Actions */}
-									<div className='p-5 pt-4 border-t border-slate-100'>
-										<div className='space-y-3'>
-											{/* Status Update */}
-											<div>
-												<label className='block text-xs font-medium text-slate-700 mb-2'>
-													Update Status
-												</label>
-												<select
-													value={blog.status}
-													onChange={(e) =>
-														updateBlogStatus(
-															blog._id,
-															e.target.value as
-																| "draft"
-																| "published"
-																| "rejected",
-														)
-													}
-													className='w-full text-sm border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-orange-500 focus:border-transparent'>
-													<option value='draft'>
-														Set as Draft
-													</option>
-													<option value='published'>
-														Set as Published
-													</option>
-													<option value='rejected'>
-														Set as Rejected
-													</option>
-												</select>
-											</div>
-
-											{/* Action Buttons */}
-											<div className='flex gap-2'>
-												<Link
-													href={`/dashboard/add-blog?id=${blog._id}`}
-													className='flex-1'>
-													<Button
-														variant='outline'
-														size='sm'
-														className='w-full border-slate-300 text-slate-700 hover:bg-slate-50 hover:border-slate-400'>
-														<Pencil
-															size={14}
-															className='mr-1'
-														/>
-														Edit
-													</Button>
-												</Link>
-												<Button
-													variant='outline'
-													size='sm'
-													className='w-full border-slate-300 text-slate-700 hover:bg-slate-50 hover:border-slate-400'
-													onClick={() =>
-														handleDelete(blog._id)
-													}>
-													<Trash2
-														size={14}
-														className='mr-1'
-													/>
-													Delete
-												</Button>
-											</div>
+											</span>
 										</div>
 									</div>
 								</div>
-							))
-						) : (
-							<div className='text-center py-12'>
-								<div className='mx-auto w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mb-4'>
-									<FileText className='h-10 w-10 text-slate-400' />
-								</div>
-								<h3 className='text-lg font-semibold text-slate-900 mb-2'>
-									No blogs found
-								</h3>
-								<p className='text-slate-600 mb-6'>
-									{searchTerm || filterStatus !== "all"
-										? "Try adjusting your search or filter criteria"
-										: "Get started by creating your first blog post"}
-								</p>
-								{!searchTerm && filterStatus === "all" && (
-									<Button
-										onClick={() =>
-											router.push("/dashboard/add-blog")
+
+								<div className='pt-3 border-t border-slate-100 flex flex-col gap-2'>
+									<select
+										aria-label={`Change status for ${blog.title}`}
+										value={blog.status}
+										onChange={(e) =>
+											updateBlogStatus(
+												blog._id,
+												e.target.value as
+													| "draft"
+													| "published"
+													| "rejected",
+											)
 										}
-										className='bg-gradient-to-r from-orange-500 to-rose-500 hover:from-orange-600 hover:to-rose-600 text-white px-5 py-2.5 rounded-xl shadow-md hover:shadow-lg transition-all duration-300 font-medium text-sm'>
-										Create Blog
-									</Button>
-								)}
+										className='w-full text-xs border border-slate-200 rounded-lg px-2.5 py-2 bg-slate-50 text-slate-700 focus:border-orange-500 focus:outline-none'>
+										<option value='draft'>
+											Set as Draft
+										</option>
+										<option value='published'>
+											Set as Published
+										</option>
+										<option value='rejected'>
+											Set as Rejected
+										</option>
+									</select>
+
+									<div className='grid grid-cols-3 gap-2'>
+										<Link
+											href={`/blogs/${blog.slug || blog._id}`}
+											target='_blank'>
+											<Button
+												variant='outline'
+												size='sm'
+												className='w-full h-8 text-xs border-slate-200 text-slate-700'>
+												<ExternalLink
+													size={12}
+													className='mr-1'
+												/>
+												View
+											</Button>
+										</Link>
+										<Link
+											href={`/dashboard/add-blog?id=${blog._id}`}>
+											<Button
+												variant='outline'
+												size='sm'
+												className='w-full h-8 text-xs border-slate-200 text-slate-700'>
+												<Pencil
+													size={12}
+													className='mr-1'
+												/>
+												Edit
+											</Button>
+										</Link>
+										<Button
+											variant='outline'
+											size='sm'
+											onClick={() =>
+												handleDelete(blog._id)
+											}
+											className='w-full h-8 text-xs border-slate-200 text-rose-600 hover:bg-rose-50'>
+											<Trash2
+												size={12}
+												className='mr-1'
+											/>
+											Delete
+										</Button>
+									</div>
+								</div>
 							</div>
-						)}
+						))}
 					</div>
-				</div>
-			</div>
-		</div>
+				</>
+			)}
+		</DashboardShell>
 	);
 }

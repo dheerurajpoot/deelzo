@@ -2,7 +2,17 @@ import { notFound } from "next/navigation";
 import { listingService } from "@/services/listingService";
 import { bidService } from "@/services/bidService";
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import {
+	ChevronRight,
+	Star,
+	Eye,
+	Calendar,
+	MapPin,
+	ShieldCheck,
+	ArrowLeft,
+	ArrowRight,
+	TrendingUp,
+} from "lucide-react";
 import {
 	ListingGalleryWrapper,
 	ListingSidebar,
@@ -10,20 +20,12 @@ import {
 	ListingInfo,
 } from "@/components/listing-view";
 
-// Helper to fetch listing
 async function getListing(slug: string) {
-    // 1. Fetch listing from RTDB
-	let listing = await listingService.getListing(slug);
-
+	const listing = await listingService.getListing(slug);
 	if (!listing) return null;
 
-
-	// 3. Fetch bids manually (Join)
 	const bids = await bidService.getListingBids(listing._id);
-    
-    // Add bids to listing object
 	listing.bids = bids;
-
 	return listing;
 }
 
@@ -36,16 +38,27 @@ export async function generateMetadata({
 	const listing = await getListing(slug);
 
 	if (!listing) {
-		return {
-			title: "Listing Not Found",
-		};
+		return { title: "Listing Not Found" };
 	}
 
+	const desc =
+		listing.description?.substring(0, 160) ||
+		"Check out this verified digital asset on Deelzo.com";
+	const ogParams = new URLSearchParams({
+		title: listing.title || "Digital Asset",
+		subtitle: desc.slice(0, 130),
+		badge: listing.category || "Marketplace",
+		price: listing.price ? `$${Number(listing.price).toLocaleString()}` : "",
+		meta:
+			listing.metrics?.monthlyRevenue != null
+				? `Rev: $${Number(listing.metrics.monthlyRevenue).toLocaleString()}/mo • Escrow Protected`
+				: "Verified Listing • Escrow Protected",
+	});
+	const ogImage = `/api/og?${ogParams.toString()}`;
+
 	return {
-		title: `${listing.title}`,
-		description:
-			listing.description?.substring(0, 160) ||
-			"Check out this listing on Deelzo.com",
+		title: `${listing.title} | Deelzo Marketplace`,
+		description: desc,
 		alternates: {
 			canonical: `${process.env.NEXT_PUBLIC_APP_URL}/marketplace/${
 				listing.slug || listing._id
@@ -53,8 +66,14 @@ export async function generateMetadata({
 		},
 		openGraph: {
 			title: listing.title,
-			description: listing.description?.substring(0, 160),
-			images: listing.thumbnail ? [listing.thumbnail] : [],
+			description: desc,
+			images: [{ url: ogImage, width: 1200, height: 630, alt: listing.title }],
+		},
+		twitter: {
+			card: "summary_large_image",
+			title: listing.title,
+			description: desc,
+			images: [ogImage],
 		},
 	};
 }
@@ -71,67 +90,260 @@ export default async function ListingPage({
 		notFound();
 	}
 
-	// Increment views (fire and forget)
+	// Non-blocking view increment so SSR TTFB stays fast
+	listingService
+		.updateListing(listing._id, { views: (listing.views || 0) + 1 })
+		.catch((e) => console.error("Failed to increment views", e));
+
+	// Fetch latest active listings (excluding current listing)
+	let latestListings: any[] = [];
 	try {
-		await listingService.updateListing(listing._id, { views: (listing.views || 0) + 1 });
+		const res = await listingService.getListings({
+			status: "active",
+			limit: 8,
+		});
+		latestListings = (res.listings || [])
+			.filter((item: any) => item._id !== listing._id)
+			.slice(0, 4);
 	} catch (e) {
-		console.error("Failed to increment views", e);
+		console.error("Failed to fetch latest listings", e);
 	}
 
-	const breadcrumbs = [
-		{ label: "Home", href: "/" },
-		{ label: "Marketplace", href: "/marketplace" },
-		{
-			label:
-				listing.title.length > 25
-					? listing.title.slice(0, 25) + "..."
-					: listing.title,
-			href: `/marketplace/${listing.slug || listing._id}`,
-		},
-	];
+	const sold = listing.status === "sold";
+	const multiple =
+		listing.metrics?.monthlyRevenue > 0 && listing.price
+			? (listing.price / (listing.metrics.monthlyRevenue * 12)).toFixed(1)
+			: null;
 
 	return (
-		<div className='min-h-screen bg-linear-to-br from-slate-50 via-white to-slate-100 pb-24 md:pb-8'>
-			<div className='max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-4 md:py-6'>
-				{/* Header / Breadcrumbs */}
-				<div className='flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6'>
-					<nav className='flex items-center text-sm text-slate-600 gap-1 md:gap-2 flex-wrap'>
-						{breadcrumbs.map((crumb, index) => (
-							<div
-								key={crumb.href}
-								className='flex items-center gap-1 md:gap-2'>
-								<Link
-									href={crumb.href}
-									className='hover:text-sky-600 transition-colors'>
-									{crumb.label}
-								</Link>
-								{index < breadcrumbs.length - 1 && (
-									<ChevronRight
-										size={14}
-										className='text-slate-400'
-									/>
-								)}
-							</div>
-						))}
-					</nav>
-				</div>
+		<div className='min-h-screen bg-[#fdf8f1] pb-24 md:pb-12'>
+			{/* Dark Navy Hero Header */}
+			<section className='bg-[#0b1220] text-white border-b border-white/10'>
+				<div className='max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-8'>
+					{/* Breadcrumbs */}
+					<div className='flex flex-wrap items-center justify-between gap-3 mb-4'>
+						<nav className='flex items-center text-xs md:text-sm text-slate-400 gap-1.5 flex-wrap'>
+							<Link href='/' className='hover:text-white transition-colors'>
+								Home
+							</Link>
+							<ChevronRight size={14} className='text-slate-600' />
+							<Link
+								href='/marketplace'
+								className='hover:text-white transition-colors'>
+								Marketplace
+							</Link>
+							<ChevronRight size={14} className='text-slate-600' />
+							<span className='text-slate-200 font-medium truncate max-w-[220px] sm:max-w-md'>
+								{listing.title}
+							</span>
+						</nav>
+						<Link
+							href='/marketplace'
+							className='inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg px-3 py-1.5 transition-colors'>
+							<ArrowLeft size={13} />
+							Back to Marketplace
+						</Link>
+					</div>
 
+					{/* Title & Badges */}
+					<div className='flex flex-wrap items-center gap-2 mb-3'>
+						{listing.category && (
+							<span className='rounded-md bg-white/10 border border-white/10 px-2.5 py-1 text-xs font-medium text-sky-300'>
+								{listing.category}
+							</span>
+						)}
+						<span
+							className={`rounded-md px-2.5 py-1 text-xs font-semibold capitalize ${
+								sold
+									? "bg-rose-500/20 text-rose-300 border border-rose-500/30"
+									: "bg-emerald-500/20 text-emerald-300 border border-emerald-500/30"
+							}`}>
+							{sold ? "Sold" : "Available"}
+						</span>
+						{listing.featured && (
+							<span className='inline-flex items-center gap-1 rounded-md bg-orange-500/20 text-orange-300 border border-orange-500/30 px-2.5 py-1 text-xs font-semibold'>
+								<Star size={11} fill='currentColor' />
+								Featured
+							</span>
+						)}
+						{multiple && (
+							<span className='rounded-md bg-white/5 border border-white/10 px-2.5 py-1 text-xs font-medium text-slate-300'>
+								{multiple}x Annual Revenue
+							</span>
+						)}
+					</div>
+
+					<h1 className='text-2xl md:text-4xl font-semibold tracking-tight text-white max-w-4xl'>
+						{listing.title}
+					</h1>
+
+					{/* Quick Meta Strip */}
+					<div className='mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs md:text-sm text-slate-400'>
+						{listing.metrics?.country && (
+							<span className='inline-flex items-center gap-1.5'>
+								<MapPin size={14} className='text-orange-400' />
+								{listing.metrics.country}
+							</span>
+						)}
+						<span className='inline-flex items-center gap-1.5'>
+							<Eye size={14} className='text-sky-400' />
+							{(listing.views || 0).toLocaleString()} views
+						</span>
+						{listing.createdAt && (
+							<span className='inline-flex items-center gap-1.5'>
+								<Calendar size={14} className='text-slate-400' />
+								Listed {new Date(listing.createdAt).toLocaleDateString()}
+							</span>
+						)}
+						<span className='inline-flex items-center gap-1.5 text-emerald-400'>
+							<ShieldCheck size={14} />
+							Escrow Protected
+						</span>
+					</div>
+				</div>
+			</section>
+
+			{/* Main Body */}
+			<div className='max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-6 md:py-8'>
 				<div className='grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8'>
 					{/* Main Content */}
-					<div className='lg:col-span-2 space-y-6'>
+					<div className='lg:col-span-2 space-y-6 min-w-0'>
 						<ListingGalleryWrapper listing={listing}>
 							<ListingMobilePrice listing={listing} />
 							<ListingInfo listing={listing} />
 						</ListingGalleryWrapper>
 					</div>
 
-					{/* Sidebar */}
+					{/* Sticky Sidebar */}
 					<div className='lg:col-span-1'>
 						<div className='sticky top-24'>
 							<ListingSidebar listing={listing} />
 						</div>
 					</div>
 				</div>
+
+				{/* Latest Listings Section */}
+				{latestListings.length > 0 && (
+					<section className='mt-14 pt-10 border-t border-slate-200/80'>
+						<div className='flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6'>
+							<div>
+								<p className='text-xs font-semibold uppercase tracking-widest text-orange-600 mb-1'>
+									Fresh on Deelzo
+								</p>
+								<h2 className='text-2xl font-semibold tracking-tight text-slate-900'>
+									Latest Listings
+								</h2>
+								<p className='text-sm text-slate-500 mt-0.5'>
+									Explore recently listed verified digital assets on the marketplace.
+								</p>
+							</div>
+							<Link
+								href='/marketplace'
+								className='inline-flex items-center gap-1.5 text-sm font-semibold text-orange-600 hover:text-orange-700 shrink-0'>
+								Browse all listings
+								<ArrowRight size={15} />
+							</Link>
+						</div>
+
+						<div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5'>
+							{latestListings.map((item: any) => {
+								const img = item.thumbnail || item.images?.[0];
+								const m = item.metrics || {};
+								const itemMultiple =
+									m.monthlyRevenue > 0 && item.price
+										? (item.price / (m.monthlyRevenue * 12)).toFixed(1)
+										: null;
+								return (
+									<Link
+										key={item._id}
+										href={`/marketplace/${item.slug || item._id}`}
+										className='group'>
+										<article className='h-full flex flex-col rounded-xl border border-slate-200 bg-white overflow-hidden shadow-sm transition-all duration-300 hover:shadow-lg hover:border-orange-300 hover:-translate-y-0.5'>
+											<div className='relative h-40 bg-slate-100 overflow-hidden'>
+												{img ? (
+													<img
+														src={img}
+														alt={item.title}
+														className='w-full h-full object-cover transition-transform duration-500 group-hover:scale-105'
+													/>
+												) : (
+													<div className='w-full h-full flex items-center justify-center'>
+														<TrendingUp className='text-slate-300' size={32} />
+													</div>
+												)}
+												{item.featured && (
+													<span className='absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-orange-500 text-white text-[10px] font-semibold px-2 py-0.5 shadow'>
+														<Star size={9} fill='currentColor' />
+														Featured
+													</span>
+												)}
+												<span className='absolute top-2.5 right-2.5 rounded-full bg-emerald-500/95 text-white text-[10px] font-semibold px-2 py-0.5 capitalize shadow'>
+													Available
+												</span>
+											</div>
+
+											<div className='p-4 flex-1 flex flex-col'>
+												<p className='text-[11px] font-semibold uppercase tracking-wide text-orange-600'>
+													{item.category}
+												</p>
+												<h3 className='mt-1 font-semibold text-slate-900 text-sm line-clamp-2 leading-snug group-hover:text-orange-600 transition-colors'>
+													{item.title}
+												</h3>
+
+												<div className='mt-3 grid grid-cols-2 gap-2 text-center'>
+													<div className='rounded-lg bg-slate-50 py-1.5 px-2 border border-slate-100'>
+														<p className='text-[10px] text-slate-500'>Rev / mo</p>
+														<p className='text-xs font-semibold text-slate-900 truncate'>
+															{m.monthlyRevenue != null
+																? `$${Number(m.monthlyRevenue).toLocaleString()}`
+																: "—"}
+														</p>
+													</div>
+													<div className='rounded-lg bg-slate-50 py-1.5 px-2 border border-slate-100'>
+														<p className='text-[10px] text-slate-500'>
+															{m.monthlyTraffic ? "Traffic / mo" : "Followers"}
+														</p>
+														<p className='text-xs font-semibold text-slate-900 truncate'>
+															{m.monthlyTraffic
+																? Number(m.monthlyTraffic).toLocaleString()
+																: m.followers
+																? Number(m.followers).toLocaleString()
+																: "—"}
+														</p>
+													</div>
+												</div>
+
+												<div className='mt-auto pt-3.5 mt-3.5 border-t border-slate-100 flex items-end justify-between'>
+													<div>
+														<p className='text-[10px] text-slate-500'>Asking price</p>
+														<p className='text-lg font-semibold text-slate-900'>
+															${Number(item.price || 0).toLocaleString()}
+														</p>
+														{itemMultiple && (
+															<p className='text-[10px] text-slate-500'>
+																{itemMultiple}x annual rev
+															</p>
+														)}
+													</div>
+													<div className='flex flex-col items-end gap-0.5 text-[11px] text-slate-500'>
+														{m.country && (
+															<span className='inline-flex items-center gap-1'>
+																<MapPin size={10} /> {m.country}
+															</span>
+														)}
+														<span className='inline-flex items-center gap-1'>
+															<Eye size={10} /> {item.views || 0}
+														</span>
+													</div>
+												</div>
+											</div>
+										</article>
+									</Link>
+								);
+							})}
+						</div>
+					</section>
+				)}
 			</div>
 		</div>
 	);

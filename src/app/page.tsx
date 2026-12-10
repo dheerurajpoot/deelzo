@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,10 +12,6 @@ import {
 	ArrowRight,
 	DollarSign,
 	Star,
-	MessageCircle,
-	Facebook,
-	Mail,
-	Phone,
 	Sparkles,
 	ArrowUpRight,
 	Code,
@@ -22,1448 +19,967 @@ import {
 	Wrench,
 	Monitor,
 	Search,
-	Palette,
 	Rocket,
+	CheckCircle2,
+	Store,
+	Eye,
+	MapPin,
+	MessageCircle,
+	Globe,
+	Youtube,
+	Smartphone,
+	Calculator,
+	ChevronDown,
+	Quote,
+	Lock,
 } from "lucide-react";
-import { EMAIL, PHONE } from "@/lib/constant";
+import { listingService } from "@/services/listingService";
+import { productService } from "@/services/productService";
+import { PHONE } from "@/lib/constant";
+
+const PIPELINE_NODES = [
+	{
+		id: "01",
+		tag: "NODE 01 · MARKETPLACE",
+		title: "Verified Digital Assets",
+		short: "Websites, Channels & SaaS",
+		subtitle: "Browse revenue-generating online businesses with transparent analytics.",
+		href: "/marketplace",
+		cta: "Explore Marketplace",
+		icon: Store,
+		metrics: [
+			{ label: "Active Categories", value: "13+ Niches" },
+			{ label: "Due Diligence", value: "Verified Metrics" },
+			{ label: "Platform Fee", value: "Only 5%" },
+		],
+		bullets: [
+			"AdSense websites, YouTube channels & SaaS apps",
+			"Monthly revenue, traffic & age verified upfront",
+			"Direct bidding & seller WhatsApp negotiation",
+		],
+	},
+	{
+		id: "02",
+		tag: "NODE 02 · DIGITAL SHOP",
+		title: "Production Scripts & Tools",
+		short: "Instant Code Delivery",
+		subtitle: "Launch faster with tested Next.js scripts, SEO tools & automation bots.",
+		href: "/shop",
+		cta: "Browse Digital Shop",
+		icon: Code,
+		metrics: [
+			{ label: "Delivery", value: "Instant Download" },
+			{ label: "License", value: "Lifetime Access" },
+			{ label: "Payments", value: "PayU & Binance" },
+		],
+		bullets: [
+			"Clean, documented source code ready to deploy",
+			"AdSense tools, SEO utilities & automation scripts",
+			"Instant invoice & download in your dashboard",
+		],
+	},
+	{
+		id: "03",
+		tag: "NODE 03 · SERVICES",
+		title: "AdSense & Custom Dev",
+		short: "Done-For-You Growth",
+		subtitle: "Work with our engineering team for custom web apps & AdSense readiness.",
+		href: "/services",
+		cta: "View Services",
+		icon: Wrench,
+		metrics: [
+			{ label: "Turnaround", value: "Fast Delivery" },
+			{ label: "Support", value: "1-on-1 Guidance" },
+			{ label: "Stack", value: "Next.js & Modern Web" },
+		],
+		bullets: [
+			"Google AdSense approval optimization & audits",
+			"Full-stack web development & UI/UX redesigns",
+			"Safe asset migration & handover assistance",
+		],
+	},
+	{
+		id: "04",
+		tag: "NODE 04 · ESCROW",
+		title: "Secure Asset Handover",
+		short: "Protected Transfers",
+		subtitle: "Every acquisition is backed by structured verification and admin support.",
+		href: "/guide",
+		cta: "How It Works",
+		icon: Shield,
+		metrics: [
+			{ label: "Escrow Desk", value: "Admin Assisted" },
+			{ label: "Security", value: "256-bit SSL" },
+			{ label: "Community", value: "10,000+ Members" },
+		],
+		bullets: [
+			"Guided domain, code & account ownership transfer",
+			"Direct admin mediation on WhatsApp & email",
+			"Zero hidden charges — transparent 5% fee",
+		],
+	},
+];
 
 export default function Home() {
-	const features = [
-		{
-			icon: Shield,
-			title: "Quality Guaranteed",
-			description:
-				"Every script and tool is tested and documented. Instant delivery after purchase.",
-		},
-		{
-			icon: Zap,
-			title: "Instant Access",
-			description:
-				"Download immediately after payment. No waiting, no hassle.",
-		},
-		{
-			icon: TrendingUp,
-			title: "Ready for Growth",
-			description:
-				"Code scripts, SEO tools, and automation to scale your online business.",
-		},
-		{
-			icon: Users,
-			title: "Expert Support",
-			description:
-				"Need help? We offer support and custom development when you need it.",
-		},
-	];
+	const [activeNode, setActiveNode] = useState(0);
+	const [featuredListings, setFeaturedListings] = useState<any[]>([]);
+	const [popularProducts, setPopularProducts] = useState<any[]>([]);
+	const [calcMonthlyRev, setCalcMonthlyRev] = useState(500);
+	const [openFaq, setOpenFaq] = useState<number | null>(0);
+
+	useEffect(() => {
+		const loadPreview = async () => {
+			try {
+				const [lRes, pRes] = await Promise.all([
+					listingService.getListings({ status: "active", limit: 4 }),
+					productService.getProducts({ status: "active", limit: 4 }),
+				]);
+				setFeaturedListings((lRes.listings || []).slice(0, 4));
+				setPopularProducts((pRes.products || []).slice(0, 4));
+			} catch (e) {
+				console.error("Home preview fetch error:", e);
+			}
+		};
+		loadPreview();
+	}, []);
+
+	const currentNode = PIPELINE_NODES[activeNode];
 
 	return (
-		<div className='min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-100'>
-			<style jsx global>{`
-				@keyframes float {
-					0%,
-					100% {
-						transform: translateY(0px);
-					}
-					50% {
-						transform: translateY(-10px);
-					}
-				}
-			`}</style>
+		<div className='min-h-screen bg-[#fdf8f1] text-slate-900'>
+			{/* Hero Section with Grid Background */}
+			<section
+				className='relative overflow-hidden border-b border-slate-200/70'
+				style={{
+					backgroundImage:
+						"linear-gradient(to right, rgba(15, 23, 42, 0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(15, 23, 42, 0.045) 1px, transparent 1px)",
+					backgroundSize: "44px 44px",
+				}}>
+				{/* Soft Warm Radial Glow */}
+				<div className='pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[780px] h-[420px] rounded-full bg-orange-400/15 blur-3xl' />
 
-			{/* Hero Section */}
-			<section className='relative overflow-hidden'>
-				{/* Animated Background Elements */}
-				<div className='absolute inset-0 overflow-hidden pointer-events-none'>
-					<div className='absolute top-20 left-10 w-72 h-72 bg-gradient-to-br from-orange-200/40 to-rose-200/40 rounded-full blur-3xl animate-pulse' />
-					<div
-						className='absolute bottom-20 right-10 w-96 h-96 bg-gradient-to-br from-sky-200/40 to-cyan-200/40 rounded-full blur-3xl animate-pulse'
-						style={{ animationDelay: "1s" }}
-					/>
-					<div className='absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-gradient-to-br from-amber-100/20 to-orange-100/20 rounded-full blur-3xl' />
-
-					{/* Floating dots pattern */}
-					<div className='absolute inset-0 opacity-30'>
-						{[...Array(20)].map((_, i) => (
-							<div
-								suppressHydrationWarning
-								key={i}
-								className='absolute w-2 h-2 bg-orange-400/40 rounded-full animate-bounce'
-								style={{
-									left: `${Math.random() * 100}%`,
-									top: `${Math.random() * 100}%`,
-									animationDelay: `${Math.random() * 2}s`,
-									animationDuration: `${3 + Math.random() * 2}s`,
-								}}
-							/>
-						))}
-					</div>
-				</div>
-
-				<div className='relative max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-16 md:py-24 lg:py-32'>
-					<div className='grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center'>
-						{/* Left Content */}
-						<div className='text-center lg:text-left relative z-10'>
-							{/* Badge */}
-							<div className='inline-flex items-center gap-2 px-4 py-2 bg-white rounded-full border border-orange-200 shadow-lg shadow-orange-500/10 mb-6'>
-								<Sparkles
-									size={16}
-									className='text-orange-500'
-								/>
-								<span className='text-xs font-bold text-orange-600 uppercase tracking-wider'>
-									Premium Digital Products & Services
-								</span>
-							</div>
-
-							{/* Main Heading */}
-							<h1 className='text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold text-slate-900 mb-6 leading-[1.1]'>
-								Supercharge Your
-								<span className='block text-transparent bg-clip-text bg-gradient-to-r from-orange-500 to-rose-500'>
-									Digital Journey
-								</span>
-							</h1>
-
-							{/* Description */}
-							<p className='text-lg md:text-xl text-slate-600 mb-8 leading-relaxed max-w-xl mx-auto lg:mx-0'>
-								Discover premium code scripts, tools,
-								automation, and web development services to
-								accelerate your online success. Shop
-								ready-to-use solutions or get custom work done.
-							</p>
-
-							{/* CTA Buttons */}
-							<div className='flex gap-4 justify-center lg:justify-start mb-10'>
-								<Link href='/shop'>
-									<Button className='bg-gradient-to-r from-orange-500 to-rose-500 hover:from-orange-600 hover:to-rose-600 text-white px-8 py-6 text-base font-semibold shadow-xl shadow-orange-500/25 transition-all duration-300 hover:scale-105 hover:shadow-2xl hover:shadow-orange-500/30 rounded-xl'>
-										Explore Shop
-									</Button>
-								</Link>
-								{/* <Link href='/marketplace'>
-									<Button
-										variant='outline'
-										className='border-2 border-slate-200 cursor-pointer text-slate-700 hover:bg-white hover:border-orange-300 px-8 py-6 text-base font-semibold transition-all duration-300 hover:scale-105 rounded-xl group'>
-										Browse Marketplace
-										<ArrowRight
-											size={18}
-											className='ml-2 group-hover:translate-x-1 transition-transform'
-										/>
-									</Button>
-								</Link> */}
-								<Link href='/contact'>
-									<Button
-										variant='outline'
-										className='border-2 border-slate-200 cursor-pointer text-slate-700 hover:bg-white hover:border-orange-300 px-8 py-6 text-base font-semibold transition-all duration-300 hover:scale-105 rounded-xl group'>
-										Get a Quote
-										<ArrowRight
-											size={18}
-											className='ml-2 group-hover:translate-x-1 transition-transform'
-										/>
-									</Button>
-								</Link>
-							</div>
-
-							{/* Social Proof */}
-							<div className='flex items-center gap-4 justify-center lg:justify-start'>
-								{/* Avatar Stack */}
-								<div className='flex -space-x-3'>
-									{[0, 1, 2].map((i) => (
-										<div
-											key={i}
-											className='w-10 h-10 rounded-full border-2 border-white bg-gradient-to-br from-orange-100 to-rose-100 flex items-center justify-center overflow-hidden shadow-md'>
-											<span className='text-sm font-bold text-orange-600'>
-												{String.fromCharCode(65 + i)}
-											</span>
-										</div>
-									))}
-								</div>
-								<div>
-									<div className='flex items-center gap-1'>
-										<Star
-											size={16}
-											className='text-amber-400 fill-amber-400'
-										/>
-										<span className='font-bold text-slate-900'>
-											4.9
-										</span>
-									</div>
-									<p className='text-xs text-slate-500'>
-										(2,500+ reviews)
-									</p>
-								</div>
-							</div>
-						</div>
-
-						{/* Right Content - Hero Visual */}
-						<div className='relative lg:h-[600px] flex items-center justify-center'>
-							{/* Main Image Container */}
-							<div className='relative w-full max-w-lg'>
-								{/* Background Card */}
-								<div className='absolute inset-0 bg-gradient-to-br from-orange-100/50 to-rose-100/50 rounded-3xl transform rotate-3 scale-105' />
-
-								{/* Main Image */}
-								<div className='relative bg-white rounded-3xl shadow-2xl shadow-orange-500/10 overflow-hidden border border-slate-100'>
-									<video
-										src='/main.mp4'
-										height={500}
-										width={500}
-										autoPlay
-										muted
-										loop
-										className='w-full h-auto object-cover'
-									/>
-								</div>
-
-								{/* Floating Stats Card - Scripts & Tools */}
-								<div
-									className='absolute -left-4 md:-left-8 top-1/4 bg-white rounded-2xl shadow-xl shadow-slate-200/50 p-4 border border-slate-100'
-									style={{
-										animation:
-											"float 3s ease-in-out infinite",
-									}}>
-									<div className='flex items-center gap-2 mb-2'>
-										<Code
-											size={16}
-											className='text-emerald-500'
-										/>
-										<span className='text-xs font-medium text-slate-600'>
-											Scripts &amp; Tools
-										</span>
-										<span className='text-xs font-bold text-emerald-500 flex items-center gap-0.5'>
-											<ArrowUpRight size={10} />
-											Ready to use
-										</span>
-									</div>
-									<p className='text-2xl font-bold text-slate-900'>
-										100+
-									</p>
-									<p className='text-xs text-slate-400'>
-										Digital products
-									</p>
-								</div>
-
-								{/* Floating Stats Card - Instant Delivery */}
-								<div
-									className='absolute -right-2 md:-right-4 bottom-1/4 bg-white rounded-2xl shadow-xl shadow-slate-200/50 p-4 border border-slate-100'
-									style={{
-										animation:
-											"float 3s ease-in-out infinite",
-										animationDelay: "0.5s",
-									}}>
-									<div className='flex items-center gap-2 mb-3'>
-										<Zap
-											size={16}
-											className='text-orange-500'
-										/>
-										<span className='text-xs font-medium text-slate-600'>
-											Instant Delivery
-										</span>
-										<span className='text-xs font-bold text-emerald-500 flex items-center gap-0.5'>
-											<ArrowUpRight size={10} />
-											24/7
-										</span>
-									</div>
-									{/* Circular Progress */}
-									<div className='relative w-20 h-20 mx-auto'>
-										<svg className='w-full h-full transform -rotate-90'>
-											<circle
-												cx='40'
-												cy='40'
-												r='32'
-												stroke='#f1f5f9'
-												strokeWidth='8'
-												fill='none'
-											/>
-											<circle
-												cx='40'
-												cy='40'
-												r='32'
-												stroke='url(#gradient)'
-												strokeWidth='8'
-												fill='none'
-												strokeLinecap='round'
-												strokeDasharray={`${0.95 * 2 * Math.PI * 32} ${2 * Math.PI * 32}`}
-												className='transition-all duration-1000'
-											/>
-											<defs>
-												<linearGradient
-													id='gradient'
-													x1='0%'
-													y1='0%'
-													x2='100%'
-													y2='0%'>
-													<stop
-														offset='0%'
-														stopColor='#f97316'
-													/>
-													<stop
-														offset='100%'
-														stopColor='#f43f5e'
-													/>
-												</linearGradient>
-											</defs>
-										</svg>
-										<div className='absolute inset-0 flex items-center justify-center'>
-											<span className='text-lg font-bold text-slate-900'>
-												95%
-											</span>
-										</div>
-									</div>
-								</div>
-
-								{/* Shop Badge */}
-								<div
-									className='absolute -right-2 top-8 bg-gradient-to-r from-rose-500 to-orange-500 text-white px-4 py-2 rounded-full shadow-lg shadow-rose-500/25'
-									style={{
-										animation:
-											"float 3s ease-in-out infinite",
-										animationDelay: "1s",
-									}}>
-									<div className='flex items-center gap-2'>
-										<ShoppingCart size={14} />
-										<span className='text-sm font-semibold'>
-											Shop Now
-										</span>
-									</div>
-								</div>
-
-								{/* Side Icons Panel */}
-								<div className='absolute -right-12 top-1/2 -translate-y-1/2 hidden xl:flex flex-col gap-3'>
-									{[Code, Package, Wrench, Zap].map(
-										(Icon, i) => (
-											<div
-												key={i}
-												className='w-10 h-10 bg-white rounded-xl shadow-lg shadow-slate-200/50 flex items-center justify-center border border-slate-100 hover:scale-110 transition-transform cursor-pointer'
-												style={{
-													animationDelay: `${i * 0.1}s`,
-												}}>
-												<Icon
-													size={18}
-													className='text-slate-400'
-												/>
-											</div>
-										),
-									)}
-								</div>
-							</div>
+				<div className='relative max-w-7xl mx-auto px-4 md:px-6 lg:px-8 pt-10 pb-14 md:pt-16 md:pb-20'>
+					{/* Top Pill Badge */}
+					<div className='flex justify-center mb-6'>
+						<div className='inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/90 backdrop-blur-xs px-4 py-1.5 text-xs font-medium text-slate-700 shadow-xs'>
+							<Sparkles size={13} className='text-orange-500' />
+							<span>Verified Digital Assets</span>
+							<span className='text-slate-300'>•</span>
+							<span className='text-orange-600 font-semibold'>5% Low Fee</span>
+							<span className='text-slate-300'>•</span>
+							<span>Instant Delivery</span>
 						</div>
 					</div>
-				</div>
-			</section>
 
-			{/* What We Offer - Shop Categories */}
-			<section className='relative py-16 md:py-24 bg-white'>
-				<div className='absolute inset-0 bg-gradient-to-b from-slate-50/80 to-transparent pointer-events-none' />
-				<div className='relative max-w-7xl mx-auto px-4 md:px-6 lg:px-8'>
-					<div className='text-center mb-12 md:mb-16'>
-						<div className='inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-orange-50 to-rose-50 rounded-full border border-orange-200 mb-6'>
-							<ShoppingCart
-								size={16}
-								className='text-orange-500'
-							/>
-							<span className='text-sm font-semibold text-orange-700'>
-								Our Shop
+					{/* Centered Hero Headline */}
+					<div className='text-center max-w-4xl mx-auto'>
+						<h1 className='text-3xl sm:text-5xl md:text-6xl font-bold tracking-tight text-[#0b1220] leading-[1.1]'>
+							Buy &amp; Sell Verified
+							<br className='hidden sm:block' /> Digital Assets on{" "}
+							<span className='text-orange-500 underline decoration-orange-400/60 underline-offset-8'>
+								Deelzo
 							</span>
-						</div>
-						<h2 className='text-3xl md:text-4xl lg:text-5xl font-bold text-slate-900 mb-4'>
-							What We{" "}
-							<span className='text-transparent bg-clip-text bg-gradient-to-r from-orange-500 to-rose-500'>
-								Offer
-							</span>
-						</h2>
-						<p className='text-slate-600 text-lg max-w-2xl mx-auto'>
-							Premium digital products to supercharge your
-							projects — from code scripts and tools to automation
-							and SEO.
+						</h1>
+
+						<p className='mt-5 text-sm sm:text-base md:text-lg text-slate-600 max-w-2xl mx-auto leading-relaxed'>
+							Discover revenue-generating websites, YouTube channels, SaaS apps, and
+							production-ready code scripts — backed by transparent metrics and escrow-safe handover.
 						</p>
-					</div>
-					<div className='grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 md:gap-6'>
-						{[
-							{
-								label: "Code Scripts",
-								icon: Code,
-								href: "/shop?category=script",
-								gradient: "from-blue-500 to-indigo-500",
-								bg: "from-blue-50 to-indigo-50",
-							},
-							{
-								label: "Tools & Software",
-								icon: Wrench,
-								href: "/shop?category=tool",
-								gradient: "from-emerald-500 to-teal-500",
-								bg: "from-emerald-50 to-teal-50",
-							},
-							{
-								label: "Automation",
-								icon: Zap,
-								href: "/shop?category=automation",
-								gradient: "from-amber-500 to-orange-500",
-								bg: "from-amber-50 to-orange-50",
-							},
-							{
-								label: "SEO",
-								icon: Search,
-								href: "/shop?category=seo",
-								gradient: "from-violet-500 to-purple-500",
-								bg: "from-violet-50 to-purple-50",
-							},
-							{
-								label: "Google AdSense",
-								icon: DollarSign,
-								href: "/shop?category=adsense",
-								gradient: "from-rose-500 to-pink-500",
-								bg: "from-rose-50 to-pink-50",
-							},
-							{
-								label: "View All",
-								icon: Package,
-								href: "/shop",
-								gradient: "from-slate-600 to-slate-800",
-								bg: "from-slate-50 to-slate-100",
-							},
-						].map((item, i) => {
-							const Icon = item.icon;
-							return (
-								<Link key={i} href={item.href}>
-									<div
-										className={`group relative rounded-2xl border border-slate-200 bg-gradient-to-br ${item.bg} p-6 transition-all duration-300 hover:shadow-xl hover:-translate-y-2 hover:border-transparent overflow-hidden`}>
-										<div
-											className={`absolute inset-0 bg-gradient-to-r ${item.gradient} opacity-0 group-hover:opacity-5 transition-opacity`}
-										/>
-										<div
-											className={`relative w-12 h-12 rounded-xl bg-gradient-to-r ${item.gradient} flex items-center justify-center mb-4 shadow-lg group-hover:scale-110 transition-transform`}>
-											<Icon
-												size={24}
-												className='text-white'
-											/>
-										</div>
-										<h3 className='relative font-semibold text-slate-900 text-sm md:text-base'>
-											{item.label}
-										</h3>
-										<span className='relative inline-flex items-center gap-1 text-xs font-medium text-slate-500 mt-2 group-hover:text-orange-600 transition-colors'>
-											Shop <ArrowRight size={12} />
-										</span>
-									</div>
-								</Link>
-							);
-						})}
-					</div>
-					<div className='text-center mt-10'>
-						<Link href='/shop'>
-							<Button className='bg-gradient-to-r from-orange-500 to-rose-500 hover:from-orange-600 hover:to-rose-600 text-white px-8 py-6 rounded-xl shadow-lg shadow-orange-500/25'>
-								Explore Full Shop
-								<ArrowRight size={18} className='ml-2' />
-							</Button>
-						</Link>
-					</div>
-				</div>
-			</section>
 
-			{/* Combined About, Features & Testimonials Section */}
-			<section className='relative overflow-hidden bg-gradient-to-br from-slate-50 via-white to-slate-100'>
-				{/* Top wave transition from Featured Listings */}
-				<div className='absolute top-0 left-0 right-0 h-24 bg-gradient-to-b from-white to-transparent' />
-
-				{/* Unified flowing background decorations */}
-				<div className='absolute top-20 right-0 w-[700px] h-[700px] bg-gradient-to-br from-orange-200/25 to-rose-200/25 rounded-full blur-3xl animate-pulse' />
-				<div
-					className='absolute top-1/4 left-0 w-[500px] h-[500px] bg-gradient-to-br from-sky-200/25 to-blue-200/25 rounded-full blur-3xl animate-pulse'
-					style={{ animationDelay: "0.5s" }}
-				/>
-				<div
-					className='absolute top-1/2 right-1/4 w-[600px] h-[600px] bg-gradient-to-br from-emerald-200/20 to-teal-200/20 rounded-full blur-3xl animate-pulse'
-					style={{ animationDelay: "1s" }}
-				/>
-				<div
-					className='absolute bottom-1/4 left-1/3 w-[500px] h-[500px] bg-gradient-to-br from-violet-200/20 to-purple-200/20 rounded-full blur-3xl animate-pulse'
-					style={{ animationDelay: "1.5s" }}
-				/>
-
-				{/* Floating elements throughout entire section */}
-				<div
-					className='absolute top-40 left-20 w-20 h-20 bg-gradient-to-br from-orange-400/15 to-rose-400/15 rounded-2xl rotate-12 animate-bounce'
-					style={{ animationDuration: "4s" }}
-				/>
-				<div
-					className='absolute top-1/3 right-32 w-16 h-16 bg-gradient-to-br from-sky-400/15 to-blue-400/15 rounded-full animate-bounce'
-					style={{ animationDuration: "5s", animationDelay: "0.5s" }}
-				/>
-				<div
-					className='absolute top-2/3 left-32 w-24 h-24 bg-gradient-to-br from-emerald-400/15 to-teal-400/15 rounded-xl -rotate-12 animate-bounce'
-					style={{ animationDuration: "6s", animationDelay: "1s" }}
-				/>
-				<div
-					className='absolute bottom-40 right-20 w-16 h-16 bg-gradient-to-br from-violet-400/15 to-purple-400/15 rounded-full animate-bounce'
-					style={{
-						animationDuration: "4.5s",
-						animationDelay: "1.5s",
-					}}
-				/>
-
-				<div className='relative max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-20 md:py-28'>
-					{/* PART 1: About Content */}
-					<div className='grid lg:grid-cols-2 gap-12 lg:gap-20 items-center mb-24 md:mb-32'>
-						{/* Left Content */}
-						<div className='space-y-8'>
-							<div className='inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-orange-50 to-rose-50 rounded-full border border-orange-200 hover:shadow-lg hover:shadow-orange-500/10 transition-all duration-300'>
-								<Sparkles
-									size={16}
-									className='text-orange-500'
-								/>
-								<span className='text-sm font-semibold text-orange-700'>
-									About Us
-								</span>
-							</div>
-
-							<h2 className='text-4xl md:text-5xl font-bold text-slate-900 leading-tight'>
-								The Most Trusted
-								<span className='block text-transparent bg-clip-text bg-gradient-to-r from-orange-500 to-rose-500'>
-									Digital Shop & Marketplace
-								</span>
-							</h2>
-
-							<p className='text-lg text-slate-600 leading-relaxed'>
-								Deelzo is your one-stop for{" "}
-								<span className='font-semibold text-slate-900'>
-									digital products and assets
-								</span>
-								. Shop ready-to-use code scripts, tools, and
-								automation — or buy and sell websites and
-								digital properties on our marketplace. Founded
-								by{" "}
-								<span className='font-semibold text-slate-900'>
-									AdSense Guru (Amit Singh)
-								</span>{" "}
-								with over 4 years of experience in digital
-								marketing and web development.
-							</p>
-
-							{/* Stats */}
-							<div className='grid grid-cols-3 gap-6 py-6 border-y border-slate-200/80'>
-								{[
-									{
-										value: "4+",
-										label: "Years Experience",
-										gradient: "from-orange-500 to-rose-500",
-									},
-									{
-										value: "2.5K+",
-										label: "Happy Clients",
-										gradient: "from-sky-500 to-blue-500",
-									},
-									{
-										value: "98%",
-										label: "Success Rate",
-										gradient:
-											"from-emerald-500 to-teal-500",
-									},
-								].map((stat, i) => (
-									<div
-										key={i}
-										className={`text-center group cursor-pointer ${i === 1 ? "border-x border-slate-200/80" : ""}`}>
-										<p
-											className={`text-3xl md:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r ${stat.gradient} group-hover:scale-110 transition-transform duration-300`}>
-											{stat.value}
-										</p>
-										<p className='text-sm text-slate-500 mt-1 group-hover:text-slate-700 transition-colors'>
-											{stat.label}
-										</p>
-									</div>
-								))}
-							</div>
-
-							{/* Contact Info */}
-							<div className='flex flex-wrap gap-6'>
-								<div className='flex items-center gap-3 px-4 py-3 bg-white/80 backdrop-blur-sm rounded-xl border border-slate-200 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300 cursor-pointer group'>
-									<div className='w-10 h-10 rounded-lg bg-gradient-to-br from-orange-100 to-rose-100 flex items-center justify-center group-hover:scale-110 transition-transform'>
-										<Mail
-											size={18}
-											className='text-orange-600'
-										/>
-									</div>
-									<div>
-										<p className='text-xs text-slate-500'>
-											Email
-										</p>
-										<p className='text-sm font-semibold text-slate-900'>
-											{EMAIL}
-										</p>
-									</div>
-								</div>
-								<div className='flex items-center gap-3 px-4 py-3 bg-white/80 backdrop-blur-sm rounded-xl border border-slate-200 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-300 cursor-pointer group'>
-									<div className='w-10 h-10 rounded-lg bg-gradient-to-br from-sky-100 to-blue-100 flex items-center justify-center group-hover:scale-110 transition-transform'>
-										<MessageCircle
-											size={18}
-											className='text-sky-600'
-										/>
-									</div>
-									<div>
-										<p className='text-xs text-slate-500'>
-											WhatsApp
-										</p>
-										<p className='text-sm font-semibold text-slate-900'>
-											{PHONE}
-										</p>
-									</div>
-								</div>
-							</div>
-
-							<div className='flex flex-wrap gap-4'>
-								<Link href='/about' className='inline-flex'>
-									<Button className='bg-gradient-to-r from-orange-500 to-rose-500 hover:from-orange-600 hover:to-rose-600 text-white px-8 py-6 text-base font-semibold shadow-lg shadow-orange-500/25 transition-all duration-300 hover:scale-105 rounded-xl group'>
-										Learn More
-										<ArrowRight
-											size={18}
-											className='ml-2 group-hover:translate-x-1 transition-transform'
-										/>
-									</Button>
-								</Link>
-								<Link
-									href='https://www.facebook.com/adsenseguruteam'
-									target='_blank'
-									rel='noopener noreferrer'
-									className='inline-flex'>
-									<Button
-										variant='outline'
-										className='border-2 border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300 px-8 py-6 text-base font-semibold transition-all duration-300 rounded-xl group hover:scale-105'>
-										<Facebook
-											size={18}
-											className='mr-2 text-blue-600 group-hover:scale-110 transition-transform'
-										/>
-										Follow Us
-									</Button>
-								</Link>
-							</div>
+						{/* CTA Buttons */}
+						<div className='mt-7 flex flex-wrap items-center justify-center gap-3'>
+							<Link href='/marketplace'>
+								<Button className='bg-blue-600 hover:bg-blue-700 text-white rounded-full px-7 h-11 text-sm font-semibold shadow-md shadow-blue-600/20 gap-2 cursor-pointer'>
+									Explore Marketplace
+									<ArrowRight size={16} />
+								</Button>
+							</Link>
+							<Link href='/shop'>
+								<Button
+									variant='outline'
+									className='bg-white hover:bg-slate-50 border-slate-200 text-slate-800 rounded-full px-6 h-11 text-sm font-semibold gap-2 shadow-xs cursor-pointer'>
+									<ShoppingCart size={15} className='text-orange-600' />
+									Browse Digital Shop
+								</Button>
+							</Link>
 						</div>
 
-						{/* Right Content - Community Card */}
-						<div className='relative'>
-							{/* Decorative elements */}
-							<div className='absolute -top-4 -right-4 w-24 h-24 bg-gradient-to-br from-orange-400 to-rose-400 rounded-2xl opacity-20 rotate-12 animate-pulse' />
-							<div
-								className='absolute -bottom-4 -left-4 w-32 h-32 bg-gradient-to-br from-sky-400 to-blue-400 rounded-full opacity-20 animate-pulse'
-								style={{ animationDelay: "0.5s" }}
-							/>
+						{/* Checkmark Trust Strip */}
+						<div className='mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-slate-600 font-medium'>
+							{[
+								"Verified Revenue & Traffic",
+								"Escrow Assisted Handover",
+								"Instant Script Downloads",
+								"PayU & Binance Pay",
+							].map((item) => (
+								<span key={item} className='inline-flex items-center gap-1.5'>
+									<CheckCircle2 size={14} className='text-emerald-600' />
+									{item}
+								</span>
+							))}
+						</div>
 
-							<div className='relative bg-white/90 backdrop-blur-sm rounded-3xl border border-slate-200 shadow-2xl shadow-slate-200/50 p-8 md:p-10 hover:shadow-orange-500/10 transition-shadow duration-500'>
-								<div className='flex items-center gap-3 mb-8'>
-									<div className='w-12 h-12 rounded-xl bg-gradient-to-br from-orange-500 to-rose-500 flex items-center justify-center shadow-lg shadow-orange-500/25'>
-										<Users
-											size={24}
-											className='text-white'
-										/>
-									</div>
-									<div>
-										<h3 className='text-2xl font-bold text-slate-900'>
-											Join Our Community
-										</h3>
-										<p className='text-sm text-slate-500'>
-											Connect with 10,000+ members
-										</p>
-									</div>
-								</div>
+						{/* Live Engine / Platform Ticker */}
+						<div className='mt-7 flex justify-center'>
+							<div className='inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs shadow-xs'>
+								<span className='inline-flex items-center gap-1.5 font-bold text-emerald-700 uppercase tracking-wider text-[10px]'>
+									<span className='w-2 h-2 rounded-full bg-emerald-500 animate-pulse' />
+									Live Platform
+								</span>
+								<span className='text-slate-600'>
+									10,000+ entrepreneurs trading verified digital assets &amp; tools
+								</span>
+								<span className='rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700'>
+									Verified
+								</span>
+								<span className='rounded-md bg-orange-50 px-2 py-0.5 text-[10px] font-semibold text-orange-700'>
+									Escrow Safe
+								</span>
+							</div>
+						</div>
+					</div>
 
-								<div className='space-y-4'>
-									<a
-										href='https://chat.whatsapp.com/BDahUf9nbFk7tY3ry27bIZ'
-										target='_blank'
-										rel='noopener noreferrer'
-										className='group flex items-center gap-4 p-4 bg-gradient-to-r from-green-50 to-emerald-50 hover:from-green-100 hover:to-emerald-100 rounded-xl border border-green-200 transition-all duration-300 hover:shadow-lg hover:-translate-y-1'>
-										<div className='w-12 h-12 rounded-xl bg-green-500 flex items-center justify-center shadow-lg shadow-green-500/25 group-hover:scale-110 transition-transform'>
-											<MessageCircle
-												size={24}
-												className='text-white'
+					{/* Interactive 4-Node Pipeline Strip (Matches Reference Screenshot) */}
+					<div className='mt-10 max-w-5xl mx-auto'>
+						<div className='grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3'>
+							{PIPELINE_NODES.map((node, idx) => {
+								const Icon = node.icon;
+								const active = activeNode === idx;
+								return (
+									<button
+										key={node.id}
+										type='button'
+										onClick={() => setActiveNode(idx)}
+										className={`text-left rounded-xl border p-3.5 transition-all cursor-pointer ${
+											active
+												? "bg-white border-orange-500 ring-2 ring-orange-500/15 shadow-md"
+												: "bg-white/80 border-slate-200 hover:bg-white hover:border-slate-300"
+										}`}>
+										<div className='flex items-center justify-between mb-2'>
+											<span className='text-[10px] font-bold uppercase tracking-wider text-slate-400'>
+												NODE {node.id}
+											</span>
+											<span
+												className={`w-2 h-2 rounded-full ${
+													active ? "bg-orange-500" : "bg-slate-300"
+												}`}
 											/>
 										</div>
-										<div className='flex-1'>
-											<p className='font-semibold text-slate-900'>
-												WhatsApp Group
-											</p>
-											<p className='text-sm text-slate-500'>
-												Daily updates & discussions
-											</p>
-										</div>
-										<ArrowRight
-											size={18}
-											className='text-green-600 group-hover:translate-x-1 transition-transform'
-										/>
-									</a>
-
-									<a
-										href='https://www.facebook.com/groups/adsenseguruteam'
-										target='_blank'
-										rel='noopener noreferrer'
-										className='group flex items-center gap-4 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 hover:from-blue-100 hover:to-indigo-100 rounded-xl border border-blue-200 transition-all duration-300 hover:shadow-lg hover:-translate-y-1'>
-										<div className='w-12 h-12 rounded-xl bg-blue-600 flex items-center justify-center shadow-lg shadow-blue-500/25 group-hover:scale-110 transition-transform'>
-											<Facebook
-												size={24}
-												className='text-white'
-											/>
-										</div>
-										<div className='flex-1'>
-											<p className='font-semibold text-slate-900'>
-												Facebook Group
-											</p>
-											<p className='text-sm text-slate-500'>
-												Community support & tips
-											</p>
-										</div>
-										<ArrowRight
-											size={18}
-											className='text-blue-600 group-hover:translate-x-1 transition-transform'
-										/>
-									</a>
-
-									<a
-										href={`https://wa.me/${PHONE}`}
-										target='_blank'
-										rel='noopener noreferrer'
-										className='group flex items-center gap-4 p-4 bg-gradient-to-r from-cyan-50 to-sky-50 hover:from-cyan-100 hover:to-sky-100 rounded-xl border border-cyan-200 transition-all duration-300 hover:shadow-lg hover:-translate-y-1'>
-										<div className='w-12 h-12 rounded-xl bg-cyan-500 flex items-center justify-center shadow-lg shadow-cyan-500/25 group-hover:scale-110 transition-transform'>
-											<Phone
-												size={24}
-												className='text-white'
-											/>
-										</div>
-										<div className='flex-1'>
-											<p className='font-semibold text-slate-900'>
-												Direct Support
-											</p>
-											<p className='text-sm text-slate-500'>
-												24/7 personal assistance
-											</p>
-										</div>
-										<ArrowRight
-											size={18}
-											className='text-cyan-600 group-hover:translate-x-1 transition-transform'
-										/>
-									</a>
-								</div>
-
-								{/* Trust badges */}
-								<div className='mt-8 pt-6 border-t border-slate-100'>
-									<p className='text-xs text-slate-400 text-center mb-4'>
-										Trusted by digital entrepreneurs
-										worldwide
-									</p>
-									<div className='flex justify-center gap-4'>
-										{[Shield, Zap, Star].map((Icon, i) => (
+										<div className='flex items-center gap-2.5'>
 											<div
-												key={i}
-												className='w-10 h-10 rounded-lg bg-slate-50 flex items-center justify-center hover:bg-slate-100 hover:scale-110 transition-all cursor-pointer'>
-												<Icon
-													size={18}
-													className='text-slate-400'
+												className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
+													active
+														? "bg-orange-50 text-orange-600"
+														: "bg-slate-100 text-slate-500"
+												}`}>
+												<Icon size={16} />
+											</div>
+											<div className='min-w-0'>
+												<p className='text-xs sm:text-sm font-semibold text-slate-900 truncate'>
+													{node.title}
+												</p>
+												<p className='text-[11px] text-slate-500 truncate'>
+													{node.short}
+												</p>
+											</div>
+										</div>
+									</button>
+								);
+							})}
+						</div>
+
+						{/* Interactive Preview Console */}
+						<div className='mt-4 rounded-2xl border border-slate-200 bg-white shadow-lg overflow-hidden'>
+							<div className='flex items-center justify-between px-5 py-3 border-b border-slate-100 bg-slate-50/70'>
+								<div className='flex items-center gap-2 text-xs'>
+									<span className='w-2 h-2 rounded-full bg-emerald-500' />
+									<span className='font-semibold text-slate-800'>
+										Deelzo Ecosystem
+									</span>
+									<span className='text-slate-400 hidden sm:inline'>
+										{currentNode.tag}
+									</span>
+								</div>
+								<Link
+									href={currentNode.href}
+									className='inline-flex items-center gap-1 text-xs font-semibold text-orange-600 hover:text-orange-700'>
+									{currentNode.cta} <ArrowUpRight size={13} />
+								</Link>
+							</div>
+
+							<div className='grid md:grid-cols-12 gap-6 p-5 sm:p-7 items-center'>
+								<div className='md:col-span-6 space-y-4'>
+									<span className='inline-block rounded-md bg-orange-50 border border-orange-200/70 px-2.5 py-1 text-[11px] font-semibold text-orange-700'>
+										{currentNode.tag}
+									</span>
+									<h2 className='text-xl sm:text-2xl font-bold text-[#0b1220]'>
+										{currentNode.title}
+									</h2>
+									<p className='text-sm text-slate-600 leading-relaxed'>
+										{currentNode.subtitle}
+									</p>
+									<ul className='space-y-2'>
+										{currentNode.bullets.map((b) => (
+											<li
+												key={b}
+												className='flex items-start gap-2 text-xs sm:text-sm text-slate-700'>
+												<CheckCircle2
+													size={15}
+													className='text-emerald-600 shrink-0 mt-0.5'
 												/>
+												<span>{b}</span>
+											</li>
+										))}
+									</ul>
+								</div>
+
+								{/* Right Dark Telemetry Card */}
+								<div className='md:col-span-6 rounded-xl bg-[#0b1220] text-white p-5 border border-white/10 shadow-inner'>
+									<div className='flex items-center justify-between pb-3 mb-4 border-b border-white/10'>
+										<div className='flex items-center gap-1.5'>
+											<span className='w-2.5 h-2.5 rounded-full bg-rose-500' />
+											<span className='w-2.5 h-2.5 rounded-full bg-amber-400' />
+											<span className='w-2.5 h-2.5 rounded-full bg-emerald-500' />
+											<span className='ml-2 font-mono text-[11px] text-slate-400'>
+												deelzo://node-{currentNode.id}
+											</span>
+										</div>
+										<span className='rounded bg-emerald-500/20 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-semibold text-emerald-300'>
+											VERIFIED
+										</span>
+									</div>
+
+									<div className='grid grid-cols-3 gap-2.5 mb-4'>
+										{currentNode.metrics.map((m) => (
+											<div
+												key={m.label}
+												className='rounded-lg bg-white/5 border border-white/10 p-2.5'>
+												<p className='text-[10px] text-slate-400 truncate'>
+													{m.label}
+												</p>
+												<p className='text-xs sm:text-sm font-semibold text-white mt-0.5 truncate'>
+													{m.value}
+												</p>
 											</div>
 										))}
 									</div>
+
+									<div className='flex items-center justify-between rounded-lg bg-white/5 border border-white/10 px-3.5 py-2.5 text-xs'>
+										<span className='text-slate-300'>Ready to get started?</span>
+										<Link
+											href={currentNode.href}
+											className='inline-flex items-center gap-1 font-semibold text-orange-400 hover:text-orange-300'>
+											Open {currentNode.cta.split(" ")[1] || "Now"}{" "}
+											<ArrowRight size={13} />
+										</Link>
+									</div>
 								</div>
 							</div>
 						</div>
 					</div>
+				</div>
+			</section>
 
-					{/* Visual connector - About to Features */}
-					<div className='flex items-center justify-center mb-20 md:mb-24'>
-						<div className='flex items-center gap-6'>
-							<div className='h-px w-32 bg-gradient-to-r from-transparent via-orange-300 to-orange-300' />
-							<div className='w-14 h-14 rounded-full bg-gradient-to-br from-orange-500 to-rose-500 flex items-center justify-center shadow-lg shadow-orange-500/25 animate-pulse'>
-								<ArrowRight
-									size={24}
-									className='text-white rotate-90'
-								/>
-							</div>
-							<div className='h-px w-32 bg-gradient-to-l from-transparent via-emerald-300 to-emerald-300' />
+			{/* Live Marketplace Listings Preview */}
+			{featuredListings.length > 0 && (
+				<section className='max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-14'>
+					<div className='flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-7'>
+						<div>
+							<p className='text-xs font-semibold uppercase tracking-widest text-orange-600 mb-1'>
+								Verified Marketplace
+							</p>
+							<h2 className='text-2xl md:text-3xl font-bold text-[#0b1220]'>
+								Latest Digital Assets
+							</h2>
 						</div>
+						<Link
+							href='/marketplace'
+							className='inline-flex items-center gap-1.5 text-sm font-semibold text-orange-600 hover:text-orange-700'>
+							View all listings <ArrowRight size={15} />
+						</Link>
 					</div>
 
-					{/* PART 2: Why Choose Us (Features) */}
-					<div className='text-center mb-16 md:mb-20'>
-						<div className='inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-emerald-50 to-teal-50 rounded-full border border-emerald-200 mb-6 hover:shadow-lg hover:shadow-emerald-500/10 transition-all duration-300'>
-							<Sparkles size={16} className='text-emerald-500' />
-							<span className='text-sm font-semibold text-emerald-700'>
-								Why Shop With Us
-							</span>
-						</div>
-						<h2 className='text-4xl md:text-5xl lg:text-6xl font-bold text-slate-900 mb-6'>
-							Built for{" "}
-							<span className='text-transparent bg-clip-text bg-gradient-to-r from-emerald-500 to-teal-500'>
-								Success
-							</span>
-						</h2>
-						<p className='text-slate-600 text-lg md:text-xl max-w-2xl mx-auto leading-relaxed'>
-							Quality products, instant delivery, and support when
-							you need it — so you can focus on growing.
-						</p>
-					</div>
-
-					<div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8'>
-						{features.map((feature, index) => {
-							const Icon = feature.icon;
-							const gradients = [
-								"from-emerald-500 to-teal-500",
-								"from-orange-500 to-rose-500",
-								"from-sky-500 to-blue-500",
-								"from-violet-500 to-purple-500",
-							];
-							const bgGradients = [
-								"from-emerald-50 to-teal-50",
-								"from-orange-50 to-rose-50",
-								"from-sky-50 to-blue-50",
-								"from-violet-50 to-purple-50",
-							];
-							const borderColors = [
-								"group-hover:border-emerald-300",
-								"group-hover:border-orange-300",
-								"group-hover:border-sky-300",
-								"group-hover:border-violet-300",
-							];
-							const shadowColors = [
-								"group-hover:shadow-emerald-500/20",
-								"group-hover:shadow-orange-500/20",
-								"group-hover:shadow-sky-500/20",
-								"group-hover:shadow-violet-500/20",
-							];
-
+					<div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5'>
+						{featuredListings.map((item: any) => {
+							const img = item.thumbnail || item.images?.[0];
+							const m = item.metrics || {};
 							return (
-								<div
-									key={index}
-									className={`group relative bg-white border border-slate-200 ${borderColors[index]} rounded-2xl p-8 transition-all duration-500 hover:shadow-2xl ${shadowColors[index]} hover:-translate-y-3 overflow-hidden`}>
-									{/* Top gradient bar */}
-									<div
-										className={`absolute top-0 left-0 right-0 h-1 bg-gradient-to-r ${gradients[index]} transform origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-500`}
-									/>
-
-									{/* Background glow on hover */}
-									<div
-										className={`absolute inset-0 bg-gradient-to-br ${bgGradients[index]} opacity-0 group-hover:opacity-50 transition-opacity duration-500`}
-									/>
-
-									{/* Icon */}
-									<div
-										className={`relative w-16 h-16 rounded-2xl bg-gradient-to-br ${gradients[index]} flex items-center justify-center mb-6 shadow-lg group-hover:scale-110 transition-transform duration-500`}>
-										<Icon
-											size={32}
-											className='text-white'
-										/>
-									</div>
-
-									{/* Content */}
-									<h3 className='relative text-xl font-bold text-slate-900 mb-3 group-hover:text-transparent group-hover:bg-clip-text group-hover:bg-gradient-to-r group-hover:from-slate-900 group-hover:to-slate-600 transition-all duration-300'>
-										{feature.title}
-									</h3>
-									<p className='relative text-slate-600 leading-relaxed group-hover:text-slate-700 transition-colors duration-300'>
-										{feature.description}
-									</p>
-
-									{/* Arrow indicator */}
-									<div className='absolute bottom-6 right-6 w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 group-hover:translate-x-0 translate-x-2 group-hover:bg-gradient-to-br group-hover:from-slate-200 group-hover:to-slate-300'>
-										<ArrowRight
-											size={18}
-											className='text-slate-600'
-										/>
-									</div>
-
-									{/* Decorative corner */}
-									<div
-										className={`absolute -bottom-8 -right-8 w-24 h-24 bg-gradient-to-br ${gradients[index]} opacity-0 group-hover:opacity-10 rounded-full blur-2xl transition-opacity duration-500`}
-									/>
-								</div>
+								<Link
+									key={item._id}
+									href={`/marketplace/${item.slug || item._id}`}
+									className='group'>
+									<article className='h-full flex flex-col rounded-xl border border-slate-200 bg-white overflow-hidden shadow-sm transition-all hover:shadow-lg hover:border-orange-300 hover:-translate-y-0.5'>
+										<div className='relative h-40 bg-slate-100 overflow-hidden'>
+											{img ? (
+												<img
+													src={img}
+													alt={item.title}
+													className='w-full h-full object-cover group-hover:scale-105 transition-transform duration-500'
+												/>
+											) : (
+												<div className='w-full h-full flex items-center justify-center'>
+													<TrendingUp className='text-slate-300' size={32} />
+												</div>
+											)}
+											<span className='absolute top-2.5 right-2.5 rounded-full bg-emerald-500 text-white text-[10px] font-semibold px-2 py-0.5'>
+												Available
+											</span>
+										</div>
+										<div className='p-4 flex-1 flex flex-col'>
+											<p className='text-[11px] font-semibold uppercase tracking-wide text-orange-600'>
+												{item.category}
+											</p>
+											<h3 className='mt-1 font-semibold text-slate-900 text-sm line-clamp-2 group-hover:text-orange-600 transition-colors'>
+												{item.title}
+											</h3>
+											<div className='mt-auto pt-3.5 mt-3.5 border-t border-slate-100 flex items-center justify-between'>
+												<div>
+													<p className='text-[10px] text-slate-500'>Asking</p>
+													<p className='text-base font-bold text-slate-900'>
+														${Number(item.price || 0).toLocaleString()}
+													</p>
+												</div>
+												<div className='text-right text-[11px] text-slate-500 space-y-0.5'>
+													{m.country && (
+														<p className='inline-flex items-center gap-1'>
+															<MapPin size={10} /> {m.country}
+														</p>
+													)}
+													<p className='flex items-center justify-end gap-1'>
+														<Eye size={10} /> {item.views || 0}
+													</p>
+												</div>
+											</div>
+										</div>
+									</article>
+								</Link>
 							);
 						})}
 					</div>
+				</section>
+			)}
 
-					{/* Bottom stats */}
-					<div className='mt-16 md:mt-20 grid grid-cols-2 md:grid-cols-4 gap-8 mb-20'>
-						{[
-							{
-								value: "$10K+",
-								label: "Products Sold",
-								gradient: "from-emerald-500 to-teal-500",
-							},
-							{
-								value: "10k+",
-								label: "Active Users",
-								gradient: "from-orange-500 to-rose-500",
-							},
-							{
-								value: "99.9%",
-								label: "Uptime",
-								gradient: "from-sky-500 to-blue-500",
-							},
-							{
-								value: "24/7",
-								label: "Support",
-								gradient: "from-violet-500 to-purple-500",
-							},
-						].map((stat, i) => (
-							<div
-								key={i}
-								className='group text-center p-4 rounded-2xl hover:bg-white/90 hover:shadow-lg transition-all duration-300 cursor-pointer backdrop-blur-sm'>
-								<p
-									className={`text-3xl md:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r ${stat.gradient} group-hover:scale-110 transition-transform duration-300`}>
-									{stat.value}
-								</p>
-								<p className='text-slate-500 text-sm mt-1 group-hover:text-slate-700 transition-colors'>
-									{stat.label}
-								</p>
-							</div>
+			{/* Popular Digital Products Preview */}
+			{popularProducts.length > 0 && (
+				<section className='max-w-7xl mx-auto px-4 md:px-6 lg:px-8 pb-14'>
+					<div className='flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-7'>
+						<div>
+							<p className='text-xs font-semibold uppercase tracking-widest text-orange-600 mb-1'>
+								Digital Store
+							</p>
+							<h2 className='text-2xl md:text-3xl font-bold text-[#0b1220]'>
+								Popular Scripts &amp; Tools
+							</h2>
+						</div>
+						<Link
+							href='/shop'
+							className='inline-flex items-center gap-1.5 text-sm font-semibold text-orange-600 hover:text-orange-700'>
+							Explore shop <ArrowRight size={15} />
+						</Link>
+					</div>
+
+					<div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5'>
+						{popularProducts.map((product: any) => (
+							<Link key={product._id} href={`/shop/${product.slug}`} className='group'>
+								<article className='h-full flex flex-col rounded-xl border border-slate-200 bg-white overflow-hidden shadow-sm transition-all hover:shadow-lg hover:border-orange-300 hover:-translate-y-0.5'>
+									<div className='relative h-40 bg-slate-100 overflow-hidden'>
+										{product.thumbnail ? (
+											<img
+												src={product.thumbnail}
+												alt={product.title}
+												className='w-full h-full object-cover group-hover:scale-105 transition-transform duration-500'
+											/>
+										) : (
+											<div className='w-full h-full flex items-center justify-center'>
+												<Package className='text-slate-300' size={32} />
+											</div>
+										)}
+									</div>
+									<div className='p-4 flex-1 flex flex-col'>
+										<p className='text-[11px] font-semibold uppercase tracking-wide text-orange-600'>
+											{product.category}
+										</p>
+										<h3 className='mt-1 font-semibold text-slate-900 text-sm line-clamp-2 group-hover:text-orange-600 transition-colors'>
+											{product.title}
+										</h3>
+										<div className='mt-auto pt-3.5 mt-3.5 border-t border-slate-100 flex items-center justify-between'>
+											<span className='text-base font-bold text-slate-900'>
+												{product.currency} {Number(product.price || 0).toLocaleString()}
+											</span>
+											<span className='inline-flex items-center gap-1 text-xs text-slate-500'>
+												<Star size={12} className='text-amber-400 fill-amber-400' />
+												{product.rating?.average?.toFixed(1) || "0.0"}
+											</span>
+										</div>
+									</div>
+								</article>
+							</Link>
 						))}
 					</div>
+				</section>
+			)}
 
-					{/* PART 2.5: Services We Provide */}
-					<div className='text-center mb-16 md:mb-20'>
-						<div className='inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-violet-50 to-purple-50 rounded-full border border-violet-200 mb-6 hover:shadow-lg hover:shadow-violet-500/10 transition-all duration-300'>
-							<Rocket size={16} className='text-violet-500' />
-							<span className='text-sm font-semibold text-violet-700'>
-								Custom Services
-							</span>
-						</div>
-						<h2 className='text-4xl md:text-5xl lg:text-6xl font-bold text-slate-900 mb-6'>
-							Services We{" "}
-							<span className='text-transparent bg-clip-text bg-gradient-to-r from-violet-500 to-purple-500'>
-								Provide
-							</span>
-						</h2>
-						<p className='text-slate-600 text-lg md:text-xl max-w-2xl mx-auto leading-relaxed'>
-							Need something custom? We build websites, scripts,
-							and growth solutions with clean code and beautiful
-							design.
+			{/* Bento Grid: Categories & Services */}
+			<section className='bg-white border-y border-slate-200/80 py-14'>
+				<div className='max-w-7xl mx-auto px-4 md:px-6 lg:px-8'>
+					<div className='text-center max-w-2xl mx-auto mb-10'>
+						<p className='text-xs font-semibold uppercase tracking-widest text-orange-600 mb-2'>
+							Everything You Need
 						</p>
+						<h2 className='text-2xl md:text-4xl font-bold text-[#0b1220]'>
+							Built for Digital Creators &amp; Investors
+						</h2>
 					</div>
-					<div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 md:gap-8 mb-20'>
+
+					<div className='grid sm:grid-cols-2 lg:grid-cols-4 gap-5'>
 						{[
 							{
 								icon: Monitor,
-								title: "Web Development",
-								description:
-									"Full-stack websites and web apps — React, Next.js, Node. Fast, responsive, and built to scale.",
-								gradient: "from-sky-500 to-blue-500",
-								bg: "from-sky-50 to-blue-50",
-								border: "group-hover:border-sky-300",
-								shadow: "group-hover:shadow-sky-500/20",
+								title: "Asset Marketplace",
+								desc: "Buy & sell AdSense websites, YouTube channels, SaaS & apps with verified metrics.",
+								href: "/marketplace",
 							},
 							{
 								icon: Code,
-								title: "Custom Scripts & Automation",
-								description:
-									"Bespoke scripts, bots, and automation tailored to your workflow. Save time and reduce errors.",
-								gradient: "from-emerald-500 to-teal-500",
-								bg: "from-emerald-50 to-teal-50",
-								border: "group-hover:border-emerald-300",
-								shadow: "group-hover:shadow-emerald-500/20",
+								title: "Code Scripts",
+								desc: "Production-ready Next.js, React, PHP & automation scripts with instant download.",
+								href: "/shop?category=script",
 							},
 							{
 								icon: Search,
-								title: "SEO & Content",
-								description:
-									"On-page SEO, technical audits, and content strategy to grow your organic traffic and rankings.",
-								gradient: "from-amber-500 to-orange-500",
-								bg: "from-amber-50 to-orange-50",
-								border: "group-hover:border-amber-300",
-								shadow: "group-hover:shadow-amber-500/20",
+								title: "AdSense & SEO",
+								desc: "Professional AdSense approval audits, SEO tools, and monetization guidance.",
+								href: "/services/adsense-approval",
 							},
 							{
-								icon: Palette,
-								title: "UI/UX & Branding",
-								description:
-									"Beautiful interfaces and consistent branding that convert. Modern, accessible, and pixel-perfect.",
-								gradient: "from-rose-500 to-pink-500",
-								bg: "from-rose-50 to-pink-50",
-								border: "group-hover:border-rose-300",
-								shadow: "group-hover:shadow-rose-500/20",
+								icon: Rocket,
+								title: "Custom Development",
+								desc: "Bespoke web applications, landing pages, and full-stack engineering.",
+								href: "/services/web-development",
 							},
-						].map((service, i) => {
-							const Icon = service.icon;
+						].map((card) => {
+							const Icon = card.icon;
 							return (
-								<div
-									key={i}
-									className={`group relative bg-white border border-slate-200 ${service.border} rounded-2xl p-8 transition-all duration-500 hover:shadow-2xl ${service.shadow} hover:-translate-y-3 overflow-hidden`}>
-									<div
-										className={`absolute top-0 left-0 right-0 h-1 bg-gradient-to-r ${service.gradient} transform origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-500`}
-									/>
-									<div
-										className={`absolute inset-0 bg-gradient-to-br ${service.bg} opacity-0 group-hover:opacity-40 transition-opacity duration-500`}
-									/>
-									<div
-										className={`relative w-16 h-16 rounded-2xl bg-gradient-to-br ${service.gradient} flex items-center justify-center mb-6 shadow-lg group-hover:scale-110 group-hover:rotate-3 transition-all duration-500`}>
-										<Icon
-											size={32}
-											className='text-white'
-										/>
+								<Link
+									key={card.title}
+									href={card.href}
+									className='group rounded-2xl border border-slate-200 bg-[#fdf8f1]/50 p-6 transition-all hover:bg-white hover:border-orange-300 hover:shadow-md'>
+									<div className='w-10 h-10 rounded-xl bg-[#0b1220] text-orange-400 flex items-center justify-center mb-4'>
+										<Icon size={18} />
 									</div>
-									<h3 className='relative text-xl font-bold text-slate-900 mb-3'>
-										{service.title}
+									<h3 className='font-bold text-slate-900 mb-2 group-hover:text-orange-600 transition-colors'>
+										{card.title}
 									</h3>
-									<p className='relative text-slate-600 leading-relaxed text-sm md:text-base'>
-										{service.description}
+									<p className='text-sm text-slate-600 leading-relaxed mb-4'>
+										{card.desc}
 									</p>
-									<Link
-										href='/contact'
-										className='relative inline-flex items-center gap-2 mt-4 text-sm font-semibold text-slate-700 group-hover:text-transparent group-hover:bg-clip-text group-hover:bg-gradient-to-r group-hover:from-slate-900 group-hover:to-slate-600 transition-all'>
-										Get a quote{" "}
-										<ArrowRight
-											size={16}
-											className='group-hover:translate-x-1 transition-transform'
-										/>
-									</Link>
-									<div
-										className={`absolute -bottom-8 -right-8 w-24 h-24 bg-gradient-to-br ${service.gradient} opacity-0 group-hover:opacity-10 rounded-full blur-2xl transition-opacity duration-500`}
-									/>
-								</div>
+									<span className='inline-flex items-center gap-1 text-xs font-semibold text-orange-600'>
+										Explore <ArrowRight size={13} />
+									</span>
+								</Link>
 							);
 						})}
 					</div>
-					<div className='text-center mb-4'>
-						<Link href='/contact'>
-							<Button
-								variant='outline'
-								className='border-2 border-violet-200 text-violet-700 hover:bg-violet-50 hover:border-violet-300 px-8 py-6 rounded-xl font-semibold'>
-								View All Services & Contact
-								<ArrowRight size={18} className='ml-2' />
+				</div>
+			</section>
+
+			{/* Why Deelzo Trust Grid */}
+			<section className='max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-14'>
+				<div className='grid sm:grid-cols-2 lg:grid-cols-4 gap-5'>
+					{[
+						{
+							icon: Shield,
+							title: "Escrow Protection",
+							desc: "Admin-assisted handovers keep both buyers and sellers safe.",
+						},
+						{
+							icon: Zap,
+							title: "Instant Delivery",
+							desc: "Digital products & invoices unlock immediately after checkout.",
+						},
+						{
+							icon: DollarSign,
+							title: "Low 5% Fee",
+							desc: "Keep 95% of your asset sale value with transparent pricing.",
+						},
+						{
+							icon: Users,
+							title: "10,000+ Members",
+							desc: "Active community of founders, developers, and digital buyers.",
+						},
+					].map((f) => {
+						const Icon = f.icon;
+						return (
+							<div
+								key={f.title}
+								className='rounded-xl border border-slate-200 bg-white p-5 shadow-xs'>
+								<div className='w-9 h-9 rounded-lg bg-orange-50 text-orange-600 flex items-center justify-center mb-3'>
+									<Icon size={17} />
+								</div>
+								<h3 className='font-semibold text-slate-900 text-sm mb-1'>
+									{f.title}
+								</h3>
+								<p className='text-xs text-slate-500 leading-relaxed'>{f.desc}</p>
+							</div>
+						);
+					})}
+				</div>
+			</section>
+
+			{/* Asset Categories Directory */}
+			<section className='max-w-7xl mx-auto px-4 md:px-6 lg:px-8 pb-14'>
+				<div className='rounded-2xl border border-slate-200 bg-white p-6 md:p-8 shadow-xs'>
+					<div className='flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6'>
+						<div>
+							<p className='text-xs font-semibold uppercase tracking-widest text-orange-600 mb-1'>
+								Browse by Asset Type
+							</p>
+							<h2 className='text-xl md:text-2xl font-bold text-[#0b1220]'>
+								Popular Categories on Deelzo
+							</h2>
+						</div>
+						<Link
+							href='/marketplace'
+							className='text-xs font-semibold text-orange-600 hover:text-orange-700 inline-flex items-center gap-1'>
+							All 13+ categories <ArrowRight size={13} />
+						</Link>
+					</div>
+
+					<div className='grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3'>
+						{[
+							{ label: "Websites", icon: Globe, href: "/marketplace" },
+							{ label: "YouTube Channels", icon: Youtube, href: "/marketplace" },
+							{ label: "AdSense Sites", icon: DollarSign, href: "/marketplace" },
+							{ label: "SaaS & Apps", icon: Smartphone, href: "/marketplace" },
+							{ label: "Code Scripts", icon: Code, href: "/shop" },
+							{ label: "SEO & Tools", icon: Wrench, href: "/shop" },
+						].map((cat) => {
+							const Icon = cat.icon;
+							return (
+								<Link
+									key={cat.label}
+									href={cat.href}
+									className='group flex flex-col items-center justify-center gap-2 rounded-xl border border-slate-200 bg-[#fdf8f1]/50 p-4 text-center transition hover:bg-white hover:border-orange-300 hover:shadow-sm'>
+									<div className='w-9 h-9 rounded-lg bg-[#0b1220] text-orange-400 flex items-center justify-center group-hover:scale-105 transition-transform'>
+										<Icon size={16} />
+									</div>
+									<span className='text-xs font-semibold text-slate-800 group-hover:text-orange-600 transition-colors'>
+										{cat.label}
+									</span>
+								</Link>
+							);
+						})}
+					</div>
+				</div>
+			</section>
+
+			{/* How Deelzo Works (3-Step Process) */}
+			<section className='bg-white border-y border-slate-200/80 py-14'>
+				<div className='max-w-7xl mx-auto px-4 md:px-6 lg:px-8'>
+					<div className='text-center max-w-2xl mx-auto mb-10'>
+						<p className='text-xs font-semibold uppercase tracking-widest text-orange-600 mb-2'>
+							Simple &amp; Transparent
+						</p>
+						<h2 className='text-2xl md:text-4xl font-bold text-[#0b1220]'>
+							How Buying &amp; Selling Works
+						</h2>
+						<p className='text-sm text-slate-600 mt-2'>
+							Go from listing discovery to verified asset ownership in three structured steps.
+						</p>
+					</div>
+
+					<div className='grid md:grid-cols-3 gap-6'>
+						{[
+							{
+								step: "01",
+								title: "List or Discover",
+								desc: "Sellers submit revenue, traffic & asset proof. Buyers filter verified websites, channels, SaaS, and scripts.",
+							},
+							{
+								step: "02",
+								title: "Inspect & Negotiate",
+								desc: "Review live analytics, place an offer directly on the listing, or message the seller & admin team.",
+							},
+							{
+								step: "03",
+								title: "Escrow & Handover",
+								desc: "Complete payment via PayU or Binance Pay. Our team assists with safe domain, account, and code transfer.",
+							},
+						].map((item) => (
+							<div
+								key={item.step}
+								className='relative rounded-2xl border border-slate-200 bg-[#fdf8f1]/50 p-6'>
+								<span className='inline-flex items-center justify-center rounded-lg bg-[#0b1220] text-orange-400 text-xs font-bold px-2.5 py-1 mb-4'>
+									STEP {item.step}
+								</span>
+								<h3 className='text-lg font-bold text-[#0b1220] mb-2'>
+									{item.title}
+								</h3>
+								<p className='text-sm text-slate-600 leading-relaxed'>
+									{item.desc}
+								</p>
+							</div>
+						))}
+					</div>
+				</div>
+			</section>
+
+			{/* Interactive Asset Valuation & Fee Savings Calculator */}
+			<section className='max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-14'>
+				<div className='rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden grid lg:grid-cols-12'>
+					<div className='lg:col-span-6 p-6 md:p-9 space-y-6'>
+						<div>
+							<span className='inline-flex items-center gap-1.5 rounded-md bg-orange-50 border border-orange-200/70 px-2.5 py-1 text-[11px] font-semibold text-orange-700 mb-3'>
+								<Calculator size={13} />
+								Valuation &amp; Fee Calculator
+							</span>
+							<h2 className='text-2xl md:text-3xl font-bold text-[#0b1220]'>
+								Estimate Your Asset Value &amp; Fee Savings
+							</h2>
+							<p className='text-sm text-slate-600 mt-2'>
+								Slide your monthly net profit to preview typical 24x–30x market valuation
+								and see how much more you keep with Deelzo&apos;s flat 5% fee.
+							</p>
+						</div>
+
+						<div className='space-y-3 rounded-xl bg-[#fdf8f1] border border-slate-200 p-4'>
+							<div className='flex items-center justify-between text-sm'>
+								<span className='font-medium text-slate-700'>Monthly Net Revenue</span>
+								<span className='text-lg font-bold text-[#0b1220]'>
+									${calcMonthlyRev.toLocaleString()}/mo
+								</span>
+							</div>
+							<input
+								type='range'
+								min={100}
+								max={10000}
+								step={100}
+								value={calcMonthlyRev}
+								onChange={(e) => setCalcMonthlyRev(Number(e.target.value))}
+								className='w-full accent-orange-600 cursor-pointer'
+							/>
+							<div className='flex justify-between text-[11px] text-slate-400'>
+								<span>$100/mo</span>
+								<span>$5,000/mo</span>
+								<span>$10,000/mo</span>
+							</div>
+						</div>
+
+						<Link href='/dashboard/create-listing' className='inline-block'>
+							<Button className='bg-orange-600 hover:bg-orange-700 text-white rounded-full px-6 h-10 text-sm font-semibold gap-2 cursor-pointer'>
+								List Your Asset Now <ArrowRight size={14} />
 							</Button>
 						</Link>
 					</div>
 
-					{/* Visual connector - Features to How It Works */}
-					<div className='flex items-center justify-center mb-20 md:mb-24'>
-						<div className='flex items-center gap-6'>
-							<div className='h-px w-32 bg-gradient-to-r from-transparent via-emerald-300 to-emerald-300' />
-							<div className='w-14 h-14 rounded-full bg-gradient-to-br from-emerald-500 to-teal-500 flex items-center justify-center shadow-lg shadow-emerald-500/25 animate-pulse'>
-								<ArrowRight
-									size={24}
-									className='text-white rotate-90'
-								/>
+					<div className='lg:col-span-6 bg-[#0b1220] text-white p-6 md:p-9 flex flex-col justify-between'>
+						<div className='space-y-4'>
+							<div className='flex items-center justify-between border-b border-white/10 pb-3'>
+								<span className='text-xs font-semibold uppercase tracking-wider text-slate-400'>
+									Estimated Sale Valuation (24x–30x)
+								</span>
+								<span className='rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-semibold text-emerald-300'>
+									LIVE ESTIMATE
+								</span>
 							</div>
-							<div className='h-px w-32 bg-gradient-to-l from-transparent via-sky-300 to-sky-300' />
-						</div>
-					</div>
 
-					{/* PART 3: How It Works */}
-					<div className='text-center mb-16 md:mb-20'>
-						<div className='inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-sky-50 to-blue-50 rounded-full border border-sky-200 mb-6 hover:shadow-lg hover:shadow-sky-500/10 transition-all duration-300'>
-							<Sparkles size={16} className='text-sky-500' />
-							<span className='text-sm font-semibold text-sky-700'>
-								Simple Process
-							</span>
-						</div>
-						<h2 className='text-4xl md:text-5xl font-bold text-slate-900 mb-4'>
-							How It{" "}
-							<span className='text-transparent bg-clip-text bg-gradient-to-r from-sky-500 to-blue-500'>
-								Works
-							</span>
-						</h2>
-						<p className='text-slate-600 text-lg max-w-2xl mx-auto'>
-							Get started in minutes with our simple 3-step
-							process
-						</p>
-					</div>
+							<p className='text-3xl md:text-4xl font-bold tracking-tight text-white'>
+								${(calcMonthlyRev * 24).toLocaleString()} – $
+								{(calcMonthlyRev * 30).toLocaleString()}
+							</p>
 
-					<div className='grid md:grid-cols-3 gap-8 md:gap-12'>
-						{[
-							{
-								step: "01",
-								title: "Browse Shop or Marketplace",
-								description:
-									"Explore our digital products — scripts, tools, automation — or browse marketplace listings for websites and assets.",
-								icon: ShoppingCart,
-								color: "from-orange-500 to-rose-500",
-								bgGradient: "from-orange-50 to-rose-50",
-								borderColor: "group-hover:border-orange-300",
-							},
-							{
-								step: "02",
-								title: "Connect & Get Quote",
-								description:
-									"Need something custom? Message us for a quote. For products, add to cart and checkout. We're here to help.",
-								icon: MessageCircle,
-								color: "from-sky-500 to-blue-500",
-								bgGradient: "from-sky-50 to-blue-50",
-								borderColor: "group-hover:border-sky-300",
-							},
-							{
-								step: "03",
-								title: "Instant Access or Secure Handover",
-								description:
-									"Digital products: instant download. Custom work: we deliver on time. Marketplace: secure escrow and transfer.",
-								icon: Shield,
-								color: "from-emerald-500 to-teal-500",
-								bgGradient: "from-emerald-50 to-teal-50",
-								borderColor: "group-hover:border-emerald-300",
-							},
-						].map((item, index) => {
-							const Icon = item.icon;
-							return (
-								<div key={index} className='relative group'>
-									{/* Connector line with animated gradient */}
-									{index < 2 && (
-										<div className='hidden md:block absolute top-16 left-full w-full h-1 bg-slate-200 rounded-full overflow-hidden'>
-											<div className='absolute inset-0 bg-gradient-to-r from-orange-400 via-sky-400 to-emerald-400 transform -translate-x-full group-hover:translate-x-0 transition-transform duration-1000' />
-										</div>
-									)}
-
-									<div
-										className={`relative bg-white rounded-2xl border border-slate-200 ${item.borderColor} p-8 transition-all duration-500 hover:shadow-2xl hover:-translate-y-3 overflow-hidden`}>
-										{/* Top gradient bar */}
-										<div
-											className={`absolute top-0 left-0 right-0 h-1 bg-gradient-to-r ${item.color} transform origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-500`}
-										/>
-
-										{/* Background glow on hover */}
-										<div
-											className={`absolute inset-0 bg-gradient-to-br ${item.bgGradient} opacity-0 group-hover:opacity-50 transition-opacity duration-500`}
-										/>
-
-										{/* Step number with pulse animation */}
-										<div
-											className={`relative w-14 h-14 rounded-xl bg-gradient-to-br ${item.color} flex items-center justify-center shadow-lg mb-6 group-hover:scale-110 transition-transform duration-300`}>
-											<span className='text-white font-bold text-lg'>
-												{item.step}
-											</span>
-											<div
-												className={`absolute inset-0 rounded-xl bg-gradient-to-br ${item.color} animate-ping opacity-20`}
-											/>
-										</div>
-
-										<div className='relative'>
-											<div
-												className={`w-14 h-14 rounded-xl bg-gradient-to-br ${item.color} opacity-10 flex items-center justify-center mb-4 group-hover:opacity-20 transition-opacity`}>
-												<Icon
-													size={28}
-													className={`text-transparent bg-clip-text bg-gradient-to-br ${item.color}`}
-												/>
-											</div>
-											<h3 className='text-xl font-bold text-slate-900 mb-3 group-hover:text-transparent group-hover:bg-clip-text group-hover:bg-gradient-to-r group-hover:from-slate-900 group-hover:to-slate-600 transition-all duration-300'>
-												{item.title}
-											</h3>
-											<p className='text-slate-600 leading-relaxed group-hover:text-slate-700 transition-colors'>
-												{item.description}
-											</p>
-										</div>
-
-										{/* Arrow indicator */}
-										<div className='absolute bottom-6 right-6 w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 group-hover:translate-x-0 translate-x-2 group-hover:bg-gradient-to-br group-hover:from-slate-200 group-hover:to-slate-300'>
-											<ArrowRight
-												size={18}
-												className='text-slate-600'
-											/>
-										</div>
-
-										{/* Decorative corner */}
-										<div
-											className={`absolute -bottom-8 -right-8 w-24 h-24 bg-gradient-to-br ${item.color} opacity-0 group-hover:opacity-10 rounded-full blur-2xl transition-opacity duration-500`}
-										/>
-									</div>
+							<div className='grid sm:grid-cols-2 gap-3 pt-2'>
+								<div className='rounded-xl bg-white/5 border border-white/10 p-4'>
+									<p className='text-[11px] text-slate-400'>Your Payout on Deelzo (95%)</p>
+									<p className='text-xl font-bold text-emerald-400 mt-1'>
+										${Math.round(calcMonthlyRev * 27 * 0.95).toLocaleString()}
+									</p>
+									<p className='text-[11px] text-slate-400 mt-0.5'>Flat 5% platform fee</p>
 								</div>
-							);
-						})}
-					</div>
-
-					{/* Visual connector - How It Works to Testimonials */}
-					<div className='flex items-center justify-center mb-20 md:mb-24 mt-20'>
-						<div className='flex items-center gap-6'>
-							<div className='h-px w-32 bg-gradient-to-r from-transparent via-sky-300 to-sky-300' />
-							<div className='w-14 h-14 rounded-full bg-gradient-to-br from-sky-500 to-blue-500 flex items-center justify-center shadow-lg shadow-sky-500/25 animate-pulse'>
-								<ArrowRight
-									size={24}
-									className='text-white rotate-90'
-								/>
+								<div className='rounded-xl bg-white/5 border border-white/10 p-4'>
+									<p className='text-[11px] text-slate-400'>You Save vs 15% Brokers</p>
+									<p className='text-xl font-bold text-orange-400 mt-1'>
+										+${Math.round(calcMonthlyRev * 27 * 0.1).toLocaleString()}
+									</p>
+									<p className='text-[11px] text-slate-400 mt-0.5'>Extra profit kept</p>
+								</div>
 							</div>
-							<div className='h-px w-32 bg-gradient-to-l from-transparent via-amber-300 to-amber-300' />
+						</div>
+
+						<div className='mt-6 pt-4 border-t border-white/10 flex items-center gap-2 text-xs text-slate-400'>
+							<Lock size={13} className='text-emerald-400 shrink-0' />
+							<span>Zero upfront listing fees. Pay only when your asset sells.</span>
 						</div>
 					</div>
-
-					{/* PART 4: Testimonials */}
-					<div className='text-center mb-16'>
-						<div className='inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-amber-50 to-orange-50 rounded-full border border-amber-200 mb-6 hover:shadow-lg hover:shadow-amber-500/10 transition-all duration-300'>
-							<Star
-								size={16}
-								className='text-amber-500 fill-amber-500'
-							/>
-							<span className='text-sm font-semibold text-amber-700'>
-								Testimonials
-							</span>
-						</div>
-						<h2 className='text-4xl md:text-5xl font-bold text-slate-900 mb-4'>
-							Loved by{" "}
-							<span className='text-transparent bg-clip-text bg-gradient-to-r from-amber-500 to-orange-500'>
-								Entrepreneurs
-							</span>
-						</h2>
-						<p className='text-slate-600 text-lg max-w-2xl mx-auto'>
-							See what our community has to say about their
-							experience
-						</p>
-					</div>
-
-					<div className='grid md:grid-cols-3 gap-6 md:gap-8'>
-						{[
-							{
-								quote: "Deelzo made selling my website incredibly easy. The verification process gave buyers confidence, and I got a great price!",
-								author: "Rajesh Kumar",
-								role: "Sold Website for $45K",
-								rating: 5,
-								gradient: "from-orange-500 to-rose-500",
-								bgGradient: "from-orange-50 to-rose-50",
-								borderColor: "group-hover:border-orange-300",
-								shadowColor: "group-hover:shadow-orange-500/20",
-							},
-							{
-								quote: "I've bought multiple YouTube channels through Deelzo. The detailed metrics and secure transactions are unmatched.",
-								author: "Priya Sharma",
-								role: "Digital Investor",
-								rating: 5,
-								gradient: "from-sky-500 to-blue-500",
-								bgGradient: "from-sky-50 to-blue-50",
-								borderColor: "group-hover:border-sky-300",
-								shadowColor: "group-hover:shadow-sky-500/20",
-							},
-							{
-								quote: "The support team is amazing! They guided me through my first purchase and made sure everything went smoothly.",
-								author: "Amit Patel",
-								role: "First-time Buyer",
-								rating: 5,
-								gradient: "from-emerald-500 to-teal-500",
-								bgGradient: "from-emerald-50 to-teal-50",
-								borderColor: "group-hover:border-emerald-300",
-								shadowColor:
-									"group-hover:shadow-emerald-500/20",
-							},
-						].map((testimonial, index) => (
-							<div
-								key={index}
-								className={`group relative bg-white border border-slate-200 rounded-2xl p-8 ${testimonial.borderColor} transition-all duration-500 hover:-translate-y-3 hover:shadow-2xl ${testimonial.shadowColor} overflow-hidden`}>
-								{/* Top gradient bar */}
-								<div
-									className={`absolute top-0 left-0 right-0 h-1 bg-gradient-to-r ${testimonial.gradient} transform origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-500`}
-								/>
-
-								{/* Background glow on hover */}
-								<div
-									className={`absolute inset-0 bg-gradient-to-br ${testimonial.bgGradient} opacity-0 group-hover:opacity-50 transition-opacity duration-500`}
-								/>
-
-								{/* Quote icon */}
-								<div
-									className={`relative w-12 h-12 rounded-xl bg-gradient-to-br ${testimonial.gradient} flex items-center justify-center shadow-lg mb-6 group-hover:scale-110 transition-transform duration-300`}>
-									<span className='text-white text-2xl font-serif'>
-										"
-									</span>
-								</div>
-
-								{/* Rating */}
-								<div className='flex gap-1 mb-4'>
-									{[...Array(testimonial.rating)].map(
-										(_, i) => (
-											<Star
-												key={i}
-												size={16}
-												className='text-amber-400 fill-amber-400 group-hover:scale-110 transition-transform'
-												style={{
-													transitionDelay: `${i * 50}ms`,
-												}}
-											/>
-										),
-									)}
-								</div>
-
-								<p className='text-slate-600 leading-relaxed mb-6 relative group-hover:text-slate-700 transition-colors'>
-									{testimonial.quote}
-								</p>
-
-								<div className='flex items-center gap-3 relative'>
-									<div
-										className={`w-12 h-12 rounded-full bg-gradient-to-br ${testimonial.gradient} flex items-center justify-center shadow-md group-hover:shadow-lg transition-shadow`}>
-										<span className='text-white font-bold'>
-											{testimonial.author.charAt(0)}
-										</span>
-									</div>
-									<div>
-										<p className='text-slate-900 font-semibold'>
-											{testimonial.author}
-										</p>
-										<p className='text-slate-500 text-sm'>
-											{testimonial.role}
-										</p>
-									</div>
-								</div>
-
-								{/* Decorative corner */}
-								<div
-									className={`absolute -bottom-8 -right-8 w-24 h-24 bg-gradient-to-br ${testimonial.gradient} opacity-0 group-hover:opacity-10 rounded-full blur-2xl transition-opacity duration-500`}
-								/>
-							</div>
-						))}
-					</div>
-
-					{/* Bottom wave transition to CTA */}
-					<div className='absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-slate-50 to-transparent' />
 				</div>
 			</section>
 
-			{/* CTA Section */}
-			<section className='relative overflow-hidden bg-gradient-to-br from-slate-50 via-white to-slate-100'>
-				{/* Top border line */}
-				<div className='absolute top-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-slate-200 to-transparent' />
+			{/* Testimonials */}
+			<section className='bg-white border-y border-slate-200/80 py-14'>
+				<div className='max-w-7xl mx-auto px-4 md:px-6 lg:px-8'>
+					<div className='text-center max-w-2xl mx-auto mb-10'>
+						<p className='text-xs font-semibold uppercase tracking-widest text-orange-600 mb-2'>
+							Trusted Worldwide
+						</p>
+						<h2 className='text-2xl md:text-4xl font-bold text-[#0b1220]'>
+							What Founders &amp; Buyers Say
+						</h2>
+					</div>
 
-				{/* Background decorations */}
-				<div className='absolute top-20 left-20 w-96 h-96 bg-gradient-to-br from-orange-200/40 to-rose-200/40 rounded-full blur-3xl animate-pulse' />
-				<div
-					className='absolute bottom-20 right-20 w-96 h-96 bg-gradient-to-br from-sky-200/40 to-blue-200/40 rounded-full blur-3xl animate-pulse'
-					style={{ animationDelay: "1s" }}
-				/>
-
-				{/* Floating animated shapes */}
-				<div
-					className='absolute top-40 right-40 w-24 h-24 bg-gradient-to-br from-orange-400/20 to-rose-400/20 rounded-2xl rotate-12 animate-bounce'
-					style={{ animationDuration: "4s" }}
-				/>
-				<div
-					className='absolute bottom-40 left-40 w-20 h-20 bg-gradient-to-br from-sky-400/20 to-blue-400/20 rounded-full animate-bounce'
-					style={{ animationDuration: "5s", animationDelay: "0.5s" }}
-				/>
-				<div
-					className='absolute top-1/2 right-20 w-16 h-16 bg-gradient-to-br from-emerald-400/20 to-teal-400/20 rounded-xl -rotate-12 animate-pulse'
-					style={{ animationDelay: "0.3s" }}
-				/>
-
-				<div className='relative max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-20 md:py-28'>
-					<div className='grid lg:grid-cols-2 gap-12 items-center'>
-						<div className='text-center lg:text-left'>
-							<div className='inline-flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-orange-50 to-rose-50 rounded-full border border-orange-200 mb-6 hover:shadow-lg hover:shadow-orange-500/10 transition-all duration-300 group cursor-pointer'>
-								<Zap
-									size={16}
-									className='text-orange-500 group-hover:scale-110 transition-transform'
-								/>
-								<span className='text-sm font-semibold text-orange-700'>
-									Start Today
-								</span>
-							</div>
-							<h2 className='text-4xl md:text-5xl lg:text-6xl font-bold text-slate-900 mb-6 leading-tight'>
-								Ready to Transform
-								<span className='block text-transparent bg-clip-text bg-gradient-to-r from-orange-500 to-rose-500'>
-									Your Digital Presence?
-								</span>
-							</h2>
-							<p className='text-slate-600 text-lg md:text-xl mb-8 max-w-xl mx-auto lg:mx-0'>
-								Shop premium scripts and tools, or get custom
-								web development and services. Join thousands who
-								trust Deelzo.
-							</p>
-							<div className='flex flex-col sm:flex-row gap-4 justify-center lg:justify-start'>
-								<Link href='/shop'>
-									<Button className='bg-gradient-to-r from-orange-500 to-rose-500 hover:from-orange-600 hover:to-rose-600 text-white px-8 py-6 text-base font-semibold shadow-xl shadow-orange-500/25 hover:shadow-2xl hover:shadow-orange-500/30 hover:scale-105 transition-all duration-300 rounded-xl group'>
-										Explore Shop
-										<ArrowRight
-											size={20}
-											className='ml-2 group-hover:translate-x-1 transition-transform'
-										/>
-									</Button>
-								</Link>
-								<Link href='/marketplace'>
-									<Button
-										variant='outline'
-										className='border-2 border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-orange-300 px-8 py-6 text-base font-semibold transition-all duration-300 rounded-xl hover:scale-105 hover:shadow-lg'>
-										Browse Marketplace
-									</Button>
-								</Link>
-								<Link href='/contact'>
-									<Button
-										variant='outline'
-										className='border-2 border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-orange-300 px-8 py-6 text-base font-semibold transition-all duration-300 rounded-xl hover:scale-105 hover:shadow-lg'>
-										Get a Quote
-									</Button>
-								</Link>
-							</div>
-						</div>
-
-						<div className='hidden lg:block relative'>
-							{/* Decorative elements */}
-							<div className='absolute -top-4 -right-4 w-24 h-24 bg-gradient-to-br from-orange-400 to-rose-400 rounded-2xl opacity-20 rotate-12 animate-pulse' />
+					<div className='grid md:grid-cols-3 gap-5'>
+						{[
+							{
+								name: "Rahul Verma",
+								role: "Sold AdSense Website ($2,400)",
+								quote:
+									"Listed my site on Monday, got verified bids within 48 hours, and completed the domain + AdSense handover smoothly with admin support.",
+							},
+							{
+								name: "Daniel Carter",
+								role: "Purchased SaaS & Scripts",
+								quote:
+									"The shop scripts saved weeks of engineering time, and having instant invoice & file downloads right in my dashboard is super clean.",
+							},
+							{
+								name: "Priya Nair",
+								role: "AdSense Approval Client",
+								quote:
+									"Their technical audit pinpointed the exact thin-content and policy gaps holding back our site. Approved on the very next review.",
+							},
+						].map((t) => (
 							<div
-								className='absolute -bottom-4 -left-4 w-32 h-32 bg-gradient-to-br from-sky-400 to-blue-400 rounded-full opacity-20 animate-pulse'
-								style={{ animationDelay: "0.5s" }}
-							/>
-
-							<div className='relative bg-white rounded-3xl border border-slate-200 shadow-2xl shadow-slate-200/50 p-8 hover:shadow-orange-500/10 transition-shadow duration-500'>
-								<div className='flex items-center gap-4 mb-6'>
-									<div className='flex -space-x-3'>
-										{[0, 1, 2, 3, 4].map((i) => (
-											<div
-												key={i}
-												className='w-10 h-10 rounded-full border-2 border-white bg-gradient-to-br from-orange-200 to-rose-200 flex items-center justify-center hover:scale-110 transition-transform cursor-pointer'>
-												<span className='text-xs font-bold text-slate-700'>
-													{String.fromCharCode(
-														65 + i,
-													)}
-												</span>
-											</div>
-										))}
+								key={t.name}
+								className='rounded-2xl border border-slate-200 bg-[#fdf8f1]/40 p-6 flex flex-col justify-between'>
+								<div>
+									<div className='flex items-center justify-between mb-4'>
+										<div className='flex gap-0.5'>
+											{[...Array(5)].map((_, i) => (
+												<Star
+													key={i}
+													size={14}
+													className='text-amber-400 fill-amber-400'
+												/>
+											))}
+										</div>
+										<Quote size={18} className='text-orange-300' />
 									</div>
-									<div className='text-slate-900'>
-										<p className='font-bold'>10,000+</p>
-										<p className='text-sm text-slate-500'>
-											Active Users
-										</p>
-									</div>
+									<p className='text-sm text-slate-700 leading-relaxed mb-5'>
+										&ldquo;{t.quote}&rdquo;
+									</p>
 								</div>
-
-								<div className='space-y-4'>
-									<div className='flex items-center gap-3 text-slate-700 group/item hover:bg-slate-50 p-2 rounded-lg transition-colors cursor-pointer'>
-										<div className='w-8 h-8 rounded-full bg-gradient-to-br from-emerald-100 to-teal-100 flex items-center justify-center group-hover/item:scale-110 transition-transform'>
-											<Shield
-												size={16}
-												className='text-emerald-600'
-											/>
-										</div>
-										<span className='text-sm font-medium'>
-											Secure Escrow Protection
-										</span>
-										<ArrowRight
-											size={14}
-											className='ml-auto text-slate-400 opacity-0 group-hover/item:opacity-100 group-hover/item:translate-x-1 transition-all'
-										/>
+								<div className='flex items-center gap-3 pt-4 border-t border-slate-200/70'>
+									<div className='w-9 h-9 rounded-full bg-[#0b1220] text-white flex items-center justify-center text-xs font-bold shrink-0'>
+										{t.name.charAt(0)}
 									</div>
-									<div className='flex items-center gap-3 text-slate-700 group/item hover:bg-slate-50 p-2 rounded-lg transition-colors cursor-pointer'>
-										<div className='w-8 h-8 rounded-full bg-gradient-to-br from-sky-100 to-blue-100 flex items-center justify-center group-hover/item:scale-110 transition-transform'>
-											<Zap
-												size={16}
-												className='text-sky-600'
-											/>
-										</div>
-										<span className='text-sm font-medium'>
-											Instant Asset Transfer
-										</span>
-										<ArrowRight
-											size={14}
-											className='ml-auto text-slate-400 opacity-0 group-hover/item:opacity-100 group-hover/item:translate-x-1 transition-all'
-										/>
-									</div>
-									<div className='flex items-center gap-3 text-slate-700 group/item hover:bg-slate-50 p-2 rounded-lg transition-colors cursor-pointer'>
-										<div className='w-8 h-8 rounded-full bg-gradient-to-br from-amber-100 to-orange-100 flex items-center justify-center group-hover/item:scale-110 transition-transform'>
-											<Users
-												size={16}
-												className='text-amber-600'
-											/>
-										</div>
-										<span className='text-sm font-medium'>
-											24/7 Expert Support
-										</span>
-										<ArrowRight
-											size={14}
-											className='ml-auto text-slate-400 opacity-0 group-hover/item:opacity-100 group-hover/item:translate-x-1 transition-all'
-										/>
-									</div>
-								</div>
-
-								<div className='mt-6 pt-6 border-t border-slate-100'>
-									<div className='flex items-center justify-between'>
-										<span className='text-sm text-slate-500'>
-											Platform Fee
-										</span>
-										<span className='font-bold text-transparent bg-clip-text bg-gradient-to-r from-emerald-500 to-teal-500'>
-											Only 5%
-										</span>
+									<div>
+										<p className='text-sm font-semibold text-slate-900'>{t.name}</p>
+										<p className='text-xs text-slate-500'>{t.role}</p>
 									</div>
 								</div>
 							</div>
+						))}
+					</div>
+				</div>
+			</section>
+
+			{/* FAQ Accordion */}
+			<section className='max-w-4xl mx-auto px-4 md:px-6 lg:px-8 py-14'>
+				<div className='text-center mb-8'>
+					<p className='text-xs font-semibold uppercase tracking-widest text-orange-600 mb-2'>
+						FAQ
+					</p>
+					<h2 className='text-2xl md:text-3xl font-bold text-[#0b1220]'>
+						Frequently Asked Questions
+					</h2>
+				</div>
+
+				<div className='space-y-3'>
+					{[
+						{
+							q: "How does escrow & asset handover work on Deelzo?",
+							a: "Once a buyer and seller agree on a price, our admin team guides the transfer of domains, source code, analytics access, and accounts before releasing funds — keeping both parties protected.",
+						},
+						{
+							q: "What are the platform fees for selling an asset?",
+							a: "Deelzo charges a flat 5% platform fee on completed marketplace sales. Listing your website, YouTube channel, or SaaS is completely free.",
+						},
+						{
+							q: "How do I download scripts or tools bought from the Shop?",
+							a: "Immediately after payment confirmation, your purchased files and PDF invoice are unlocked inside Dashboard → My Orders for instant download.",
+						},
+						{
+							q: "Which payment methods are supported?",
+							a: "You can pay securely via PayU India (UPI, Debit/Credit Cards, NetBanking) or Binance Pay (USDT TRC-20 / BEP-20).",
+						},
+						{
+							q: "Can I request custom web development or AdSense approval help?",
+							a: "Yes! Visit our Services page or message us on WhatsApp directly for custom Next.js builds, UI/UX redesigns, and Google AdSense readiness audits.",
+						},
+					].map((faq, idx) => {
+						const isOpen = openFaq === idx;
+						return (
+							<div
+								key={faq.q}
+								className='rounded-xl border border-slate-200 bg-white overflow-hidden shadow-xs'>
+								<button
+									type='button'
+									onClick={() => setOpenFaq(isOpen ? null : idx)}
+									className='w-full px-5 py-4 flex items-center justify-between gap-4 text-left cursor-pointer hover:bg-slate-50/70 transition-colors'>
+									<span className='text-sm sm:text-base font-semibold text-[#0b1220]'>
+										{faq.q}
+									</span>
+									<ChevronDown
+										size={17}
+										className={`text-slate-400 shrink-0 transition-transform ${
+											isOpen ? "rotate-180 text-orange-600" : ""
+										}`}
+									/>
+								</button>
+								{isOpen && (
+									<div className='px-5 pb-4 text-sm text-slate-600 leading-relaxed border-t border-slate-100 pt-3'>
+										{faq.a}
+									</div>
+								)}
+							</div>
+						);
+					})}
+				</div>
+			</section>
+
+			{/* Final Dark Navy CTA */}
+			<section className='max-w-7xl mx-auto px-4 md:px-6 lg:px-8 pb-16'>
+				<div className='relative overflow-hidden rounded-2xl bg-[#0b1220] text-white p-8 md:p-12 shadow-xl'>
+					<div className='pointer-events-none absolute -top-20 right-0 w-96 h-96 rounded-full bg-orange-500/20 blur-3xl' />
+					<div className='relative flex flex-col md:flex-row md:items-center justify-between gap-6'>
+						<div className='max-w-xl'>
+							<p className='text-xs font-semibold uppercase tracking-widest text-orange-400 mb-2'>
+								Start Today
+							</p>
+							<h2 className='text-2xl md:text-4xl font-bold tracking-tight'>
+								Ready to buy, sell, or launch your next digital asset?
+							</h2>
+							<p className='mt-2.5 text-sm md:text-base text-slate-400'>
+								Join thousands of creators and investors on Deelzo — or chat with our
+								team directly for custom solutions.
+							</p>
+						</div>
+						<div className='flex flex-wrap gap-3 shrink-0'>
+							<Link href='/dashboard/create-listing'>
+								<Button className='bg-orange-600 hover:bg-orange-700 text-white rounded-full px-6 h-11 font-semibold gap-2 cursor-pointer'>
+									List an Asset <ArrowRight size={15} />
+								</Button>
+							</Link>
+							<a
+								href={`https://wa.me/${PHONE}`}
+								target='_blank'
+								rel='noopener noreferrer'>
+								<Button
+									variant='outline'
+									className='bg-white/5 border-white/15 text-white hover:bg-white/10 hover:text-white rounded-full px-6 h-11 font-semibold gap-2 cursor-pointer'>
+									<MessageCircle size={15} className='text-emerald-400' />
+									Chat on WhatsApp
+								</Button>
+							</a>
 						</div>
 					</div>
 				</div>

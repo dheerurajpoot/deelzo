@@ -29,7 +29,7 @@ import { listingService } from "@/services/listingService";
 import { orderService } from "@/services/orderService";
 import { blogService } from "@/services/blogService";
 import Image from "next/image";
-import AdminSidebar from "@/components/admin-sidebar";
+import { DashboardShell, Hero, StatCard, Panel, StatusBadge, EmptyState, thCls, tdCls } from "@/components/dashboard-ui";
 
 export default function Dashboard() {
 	const { user } = userContext();
@@ -90,467 +90,207 @@ export default function Dashboard() {
 		loadData();
 	}, [user?._id]);
 
+
 	if (loading) {
 		return (
-			<div className="flex min-h-[calc(100vh-85px)] bg-gradient-to-br from-slate-50 via-white to-slate-100">
-				<AdminSidebar role="user" />
-				<main className="flex-1 md:ml-64 flex items-center justify-center">
-					<Loader2 className="animate-spin w-12 h-12 text-emerald-500" />
-				</main>
-			</div>
+			<DashboardShell role='user' title='Dashboard' breadcrumb={["Workspace", "Dashboard"]}>
+				<div className='flex items-center justify-center py-32'>
+					<Loader2 className='animate-spin w-8 h-8 text-orange-500' />
+				</div>
+			</DashboardShell>
 		);
 	}
 
-	// Calculate statistics
-	const totalListings = listings.length;
-	const activeListings = listings.filter((l: any) => l.status === "active").length;
-	const pendingListings = listings.filter((l: any) => l.status === "pending").length;
-	const soldListings = listings.filter((l: any) => l.status === "sold").length;
-	const totalViews = listings.reduce((sum: number, l: any) => sum + (l.views || 0), 0);
-	const totalBids = listings.reduce((sum: number, l: any) => sum + (l.bids?.length || 0), 0);
-	const totalBlogs = blogs.length;
-	const publishedBlogs = blogs.filter((b: any) => b.status === "published").length;
-
-	// Calculate total potential value
-	const totalValue = listings.reduce((sum: number, l: any) => sum + (l.price || 0), 0);
-
-	// Get recent listings (last 3)
-	const recentListings = listings.slice(0, 3);
-
-	// Get recent blogs (last 3)
-	const recentBlogs = blogs.slice(0, 3);
+	const L: any[] = listings;
+	const B: any[] = blogs;
+	const O: any[] = orders;
+	const totalListings = L.length;
+	const activeListings = L.filter((l) => l.status === "active").length;
+	const pendingListings = L.filter((l) => l.status === "pending").length;
+	const soldListings = L.filter((l) => l.status === "sold").length;
+	const totalViews = L.reduce((s, l) => s + (l.views || 0), 0);
+	const totalBids = L.reduce((s, l) => s + (l.bids?.length || 0), 0);
+	const totalValue = L.reduce((s, l) => s + (l.price || 0), 0);
+	const publishedBlogs = B.filter((b) => b.status === "published").length;
+	const recentListings = L.slice(0, 5);
+	const recentBlogs = B.slice(0, 4);
+	const recentOrders = O.slice(0, 5);
+	const plan = user?.currentPlan && user.currentPlan !== "free" ? user.currentPlan : null;
 
 	return (
-		<div className="flex min-h-[calc(100vh-85px)] bg-gradient-to-br from-slate-50 via-white to-slate-100">
-			<AdminSidebar role="user" />
+		<DashboardShell
+			role='user'
+			title='My Dashboard'
+			breadcrumb={["Workspace", "Dashboard"]}
+			description="Track your listings, orders and content performance in one place."
+			actions={
+				<>
+					<Link href='/dashboard/add-blog'>
+						<Button variant='outline' size='sm' className='gap-2'><BookOpen size={14} /> Write blog</Button>
+					</Link>
+					<Link href='/dashboard/create-listing'>
+						<Button size='sm' className='gap-2 bg-orange-600 hover:bg-orange-700 text-white'><Plus size={14} /> Create listing</Button>
+					</Link>
+				</>
+			}>
+			<Hero
+				chips={[
+					"MY WORKSPACE",
+					plan ? `${plan.charAt(0).toUpperCase() + plan.slice(1)} Plan` : "Free Plan",
+					`${activeListings} Active Listings`,
+				]}
+				title={<>Welcome back, <span className='text-orange-400'>{user?.name?.split(" ")[0] || "there"}</span></>}
+				subtitle='Manage your digital asset listings, monitor incoming bids, track your orders and publish blog articles from one workspace.'>
+				<Link href='/dashboard/create-listing'>
+					<Button className='bg-blue-600 hover:bg-blue-700 text-white gap-2'><Plus size={14} /> New listing</Button>
+				</Link>
+				<Link href='/dashboard/profile'>
+					<Button variant='outline' className='bg-white/5 border-white/15 text-white hover:bg-white/10 hover:text-white'>Profile</Button>
+				</Link>
+			</Hero>
 
-			<main className="flex-1 md:ml-64 p-4 md:p-6 lg:p-8 pb-24 md:pb-8">
-				{/* Welcome Header */}
-				<div className="mb-8 mt-5 md:mt-0">
-					<div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-						<div>
-							<div className="flex items-center gap-3 mb-2">
-								<h1 className="text-2xl md:text-4xl font-bold bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 bg-clip-text text-transparent">
-									Welcome back, {user?.name || "User"}
-								</h1>
-								{user?.currentPlan && user.currentPlan !== "free" && (
-									<span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 text-white text-xs font-semibold shadow-lg shadow-amber-500/20">
-										<Sparkles size={12} />
-										{user.currentPlan.charAt(0).toUpperCase() + user.currentPlan.slice(1)}
-									</span>
-								)}
-							</div>
-							<p className="text-slate-600 text-sm md:text-base">
-								Here&apos;s what&apos;s happening with your digital assets today
-							</p>
-						</div>
-						<div className="flex gap-3">
-							<Link href="/dashboard/create-listing">
-								<Button className="bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white gap-2 shadow-lg shadow-emerald-500/20">
-									<Plus size={18} />
-									Create Listing
-								</Button>
-							</Link>
-							<Link href="/dashboard/add-blog">
-								<Button variant="outline" className="gap-2 border-slate-200 hover:bg-slate-50">
-									<BookOpen size={18} />
-									Write Blog
-								</Button>
-							</Link>
-						</div>
-					</div>
-				</div>
+			<div className='grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6'>
+				<StatCard label='Total listings' value={totalListings} icon={Package} tone='sky' hint={`${activeListings} active · ${pendingListings} pending`} href='/dashboard/listings' />
+				<StatCard label='Total views' value={totalViews >= 1000 ? `${(totalViews / 1000).toFixed(1)}K` : totalViews} icon={Eye} tone='emerald' hint='All time' />
+				<StatCard label='Bids received' value={totalBids} icon={Target} tone='violet' hint={`${soldListings} sold`} />
+				<StatCard label='Portfolio value' value={`$${totalValue.toLocaleString()}`} icon={Wallet} tone='amber' hint='Sum of your listing prices' />
+			</div>
 
-				{/* Primary Stats Grid */}
-				<div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-					<Card className="bg-white border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1 overflow-hidden">
-						<div className="h-1 bg-gradient-to-r from-blue-500 to-blue-600" />
-						<CardContent className="p-5">
-							<div className="flex items-start justify-between">
-								<div>
-									<p className="text-slate-500 text-xs font-medium mb-1">Total Listings</p>
-									<p className="text-2xl md:text-3xl font-bold text-slate-900">{totalListings}</p>
-									<p className="text-xs text-slate-400 mt-1">{activeListings} active</p>
-								</div>
-								<div className="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center">
-									<Package className="w-6 h-6 text-blue-600" />
-								</div>
-							</div>
-						</CardContent>
-					</Card>
-
-					<Card className="bg-white border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1 overflow-hidden">
-						<div className="h-1 bg-gradient-to-r from-emerald-500 to-emerald-600" />
-						<CardContent className="p-5">
-							<div className="flex items-start justify-between">
-								<div>
-									<p className="text-slate-500 text-xs font-medium mb-1">Total Views</p>
-									<p className="text-2xl md:text-3xl font-bold text-slate-900">
-										{totalViews >= 1000 ? `${(totalViews / 1000).toFixed(1)}K` : totalViews}
-									</p>
-									<p className="text-xs text-emerald-500 mt-1 flex items-center gap-1">
-										<TrendingUp size={10} />
-										All time
-									</p>
-								</div>
-								<div className="w-12 h-12 rounded-xl bg-emerald-50 flex items-center justify-center">
-									<Eye className="w-6 h-6 text-emerald-600" />
-								</div>
-							</div>
-						</CardContent>
-					</Card>
-
-					<Card className="bg-white border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1 overflow-hidden">
-						<div className="h-1 bg-gradient-to-r from-purple-500 to-purple-600" />
-						<CardContent className="p-5">
-							<div className="flex items-start justify-between">
-								<div>
-									<p className="text-slate-500 text-xs font-medium mb-1">Total Bids</p>
-									<p className="text-2xl md:text-3xl font-bold text-slate-900">{totalBids}</p>
-									<p className="text-xs text-slate-400 mt-1">Received</p>
-								</div>
-								<div className="w-12 h-12 rounded-xl bg-purple-50 flex items-center justify-center">
-									<Target className="w-6 h-6 text-purple-600" />
-								</div>
-							</div>
-						</CardContent>
-					</Card>
-
-					<Card className="bg-white border-0 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1 overflow-hidden">
-						<div className="h-1 bg-gradient-to-r from-amber-500 to-amber-600" />
-						<CardContent className="p-5">
-							<div className="flex items-start justify-between">
-								<div>
-									<p className="text-slate-500 text-xs font-medium mb-1">Portfolio Value</p>
-									<p className="text-2xl md:text-3xl font-bold text-slate-900">
-										${totalValue >= 1000 ? `${(totalValue / 1000).toFixed(1)}K` : totalValue}
-									</p>
-									<p className="text-xs text-slate-400 mt-1">Total listings value</p>
-								</div>
-								<div className="w-12 h-12 rounded-xl bg-amber-50 flex items-center justify-center">
-									<Wallet className="w-6 h-6 text-amber-600" />
-								</div>
-							</div>
-						</CardContent>
-					</Card>
-				</div>
-
-				{/* Secondary Stats & Quick Actions */}
-				<div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
-					<Card className="bg-gradient-to-br from-emerald-500 to-emerald-600 border-0 shadow-lg">
-						<CardContent className="p-4 flex items-center gap-3">
-							<div className="w-10 h-10 rounded-lg bg-white/20 flex items-center justify-center">
-								<CheckCircle className="w-5 h-5 text-white" />
-							</div>
+			<div className='grid gap-6 lg:grid-cols-3'>
+				<div className='lg:col-span-2 space-y-6'>
+					<Panel title='Your listings' subtitle='Most recent assets' action={{ label: "Manage all", href: "/dashboard/listings" }} flush>
+						{recentListings.length === 0 ? (
 							<div>
-								<p className="text-white/80 text-xs">Active</p>
-								<p className="text-white text-xl font-bold">{activeListings}</p>
-							</div>
-						</CardContent>
-					</Card>
-
-					<Card className="bg-gradient-to-br from-amber-500 to-amber-600 border-0 shadow-lg">
-						<CardContent className="p-4 flex items-center gap-3">
-							<div className="w-10 h-10 rounded-lg bg-white/20 flex items-center justify-center">
-								<Clock className="w-5 h-5 text-white" />
-							</div>
-							<div>
-								<p className="text-white/80 text-xs">Pending</p>
-								<p className="text-white text-xl font-bold">{pendingListings}</p>
-							</div>
-						</CardContent>
-					</Card>
-
-					<Card className="bg-gradient-to-br from-blue-500 to-blue-600 border-0 shadow-lg">
-						<CardContent className="p-4 flex items-center gap-3">
-							<div className="w-10 h-10 rounded-lg bg-white/20 flex items-center justify-center">
-								<ShoppingBag className="w-5 h-5 text-white" />
-							</div>
-							<div>
-								<p className="text-white/80 text-xs">Sold</p>
-								<p className="text-white text-xl font-bold">{soldListings}</p>
-							</div>
-						</CardContent>
-					</Card>
-
-					<Card className="bg-gradient-to-br from-purple-500 to-purple-600 border-0 shadow-lg">
-						<CardContent className="p-4 flex items-center gap-3">
-							<div className="w-10 h-10 rounded-lg bg-white/20 flex items-center justify-center">
-								<BookOpen className="w-5 h-5 text-white" />
-							</div>
-							<div>
-								<p className="text-white/80 text-xs">Blogs</p>
-								<p className="text-white text-xl font-bold">{totalBlogs}</p>
-							</div>
-						</CardContent>
-					</Card>
-
-					<Card className="bg-gradient-to-br from-rose-500 to-rose-600 border-0 shadow-lg">
-						<CardContent className="p-4 flex items-center gap-3">
-							<div className="w-10 h-10 rounded-lg bg-white/20 flex items-center justify-center">
-								<Star className="w-5 h-5 text-white fill-white" />
-							</div>
-							<div>
-								<p className="text-white/80 text-xs">Rating</p>
-								<p className="text-white text-xl font-bold">{(profile?.rating || 0).toFixed(1)}</p>
-							</div>
-						</CardContent>
-					</Card>
-				</div>
-
-				{/* Main Content Grid */}
-				<div className="grid lg:grid-cols-3 gap-6">
-					{/* Recent Listings */}
-					<div className="lg:col-span-2 w-[365px] md:w-full space-y-6">
-						<Card className="bg-white border-0 shadow-lg">
-							<CardHeader className="flex flex-row items-center justify-between pb-4">
-								<div>
-									<CardTitle className="text-lg font-bold text-slate-900">Recent Listings</CardTitle>
-									<p className="text-sm text-slate-500">Your latest digital assets</p>
+								<EmptyState icon={FileText} title='No listings yet' text='Create your first listing to start selling.' />
+								<div className='pb-8 text-center'>
+									<Link href='/dashboard/create-listing'><Button size='sm' className='bg-emerald-600 hover:bg-emerald-700 text-white'>Create listing</Button></Link>
 								</div>
-								<Link href="/dashboard/listings">
-									<Button variant="ghost" size="sm" className="gap-1 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50">
-										View All
-										<ArrowUpRight size={16} />
-									</Button>
-								</Link>
-							</CardHeader>
-							<CardContent>
-								{recentListings.length > 0 ? (
-									<div className="space-y-4">
-										{recentListings.map((listing: any) => (
-											<div
-												key={listing._id}
-												className="flex items-center gap-4 p-4 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors group"
-											>
-												<div className="relative w-16 h-16 rounded-lg overflow-hidden bg-slate-200 shrink-0">
-													<Image
-														src={listing.thumbnail || "/deelzobanner.png"}
-														alt={listing.title}
-														fill
-														className="object-cover"
-													/>
-												</div>
-												<div className="flex-1 min-w-0">
-													<h4 className="font-semibold text-slate-900 truncate group-hover:text-emerald-600 transition-colors">
-														{listing.title}
-													</h4>
-													<p className="text-sm text-slate-500">{listing.category}</p>
-													<div className="flex items-center gap-4 mt-1 text-xs text-slate-400">
-														<span className="flex items-center gap-1">
-															<Eye size={12} />
-															{listing.views || 0} views
-														</span>
-														<span className="flex items-center gap-1">
-															<TrendingUp size={12} />
-															{listing.bids?.length || 0} bids
-														</span>
+							</div>
+						) : (
+							<div className='overflow-x-auto'>
+								<table className='w-full text-sm'>
+									<thead>
+										<tr>
+											<th className={thCls}>Listing</th>
+											<th className={`${thCls} hidden sm:table-cell`}>Category</th>
+											<th className={thCls}>Price</th>
+											<th className={`${thCls} hidden md:table-cell`}>Engagement</th>
+											<th className={thCls}>Status</th>
+										</tr>
+									</thead>
+									<tbody className='divide-y divide-slate-100'>
+										{recentListings.map((l) => (
+											<tr key={l._id} className='hover:bg-slate-50/70 transition-colors'>
+												<td className={tdCls}>
+													<div className='flex items-center gap-3 min-w-0'>
+														<Image src={l.thumbnail || "/deelzobanner.png"} alt={l.title} width={40} height={40} className='w-10 h-10 rounded-lg object-cover border border-slate-100 shrink-0' />
+														<span className='font-medium text-slate-900 truncate max-w-[200px]'>{l.title}</span>
 													</div>
-												</div>
-												<div className="text-right shrink-0">
-													<p className="font-bold text-emerald-600">${listing.price?.toLocaleString()}</p>
-													<span
-														className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${
-															listing.status === "active"
-																? "bg-emerald-100 text-emerald-700"
-																: listing.status === "pending"
-																? "bg-amber-100 text-amber-700"
-																: listing.status === "sold"
-																? "bg-blue-100 text-blue-700"
-																: "bg-slate-100 text-slate-700"
-															}`}
-														>
-															{listing.status.charAt(0).toUpperCase() + listing.status.slice(1)}
-														</span>
-												</div>
-											</div>
+												</td>
+												<td className={`${tdCls} hidden sm:table-cell text-slate-500`}>{l.category}</td>
+												<td className={`${tdCls} font-semibold text-slate-900`}>${l.price?.toLocaleString()}</td>
+												<td className={`${tdCls} hidden md:table-cell text-xs text-slate-500`}>
+													<span className='inline-flex items-center gap-1 mr-3'><Eye size={12} /> {l.views || 0}</span>
+													<span>{l.bids?.length || 0} bids</span>
+												</td>
+												<td className={tdCls}><StatusBadge status={l.status} /></td>
+											</tr>
 										))}
-									</div>
-								) : (
-									<div className="text-center py-12">
-										<div className="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-4">
-											<Package className="w-8 h-8 text-slate-400" />
-										</div>
-										<p className="text-slate-500 font-medium">No listings yet</p>
-										<p className="text-sm text-slate-400 mb-4">Create your first listing to get started</p>
-										<Link href="/dashboard/create-listing">
-											<Button className="bg-emerald-600 hover:bg-emerald-700">
-												<Plus size={16} className="mr-2" />
-												Create Listing
-											</Button>
-										</Link>
-									</div>
-								)}
-							</CardContent>
-						</Card>
+									</tbody>
+								</table>
+							</div>
+						)}
+					</Panel>
 
-						{/* Recent Blogs */}
-						<Card className="bg-white border-0 shadow-lg">
-							<CardHeader className="flex flex-row items-center justify-between pb-4">
-								<div>
-									<CardTitle className="text-lg font-bold text-slate-900">Recent Blogs</CardTitle>
-									<p className="text-sm text-slate-500">Your latest articles</p>
-								</div>
-								<Link href="/dashboard/blogs">
-									<Button variant="ghost" size="sm" className="gap-1 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50">
-										View All
-										<ArrowUpRight size={16} />
-									</Button>
-								</Link>
-							</CardHeader>
-							<CardContent>
-								{recentBlogs.length > 0 ? (
-									<div className="space-y-4">
-										{recentBlogs.map((blog: any) => (
-											<div
-												key={blog._id}
-												className="flex items-center gap-4 p-4 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors group"
-											>
-												<div className="relative w-16 h-16 rounded-lg overflow-hidden bg-slate-200 shrink-0">
-													{blog.image ? (
-														<Image
-															src={blog.image}
-															alt={blog.title}
-															fill
-															className="object-cover"
-														/>
-													) : (
-														<div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-emerald-100 to-emerald-200">
-															<FileText className="w-6 h-6 text-emerald-600" />
-														</div>
-													)}
-												</div>
-												<div className="flex-1 min-w-0">
-													<h4 className="font-semibold text-slate-900 truncate group-hover:text-emerald-600 transition-colors">
-														{blog.title}
-													</h4>
-													<p className="text-sm text-slate-500 line-clamp-1">
-														{blog.seo?.metaDescription || blog.content?.replace(/<[^>]*>?/gm, "").slice(0, 100)}
-													</p>
-													<p className="text-xs text-slate-400 mt-1">
-														{new Date(blog.createdAt).toLocaleDateString()}
-													</p>
-												</div>
-												<span
-													className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium shrink-0 ${
-														blog.status === "published"
-															? "bg-emerald-100 text-emerald-700"
-															: blog.status === "rejected"
-															? "bg-rose-100 text-rose-700"
-															: "bg-amber-100 text-amber-700"
-														}`}
-													>
-														{blog.status.charAt(0).toUpperCase() + blog.status.slice(1)}
-													</span>
-											</div>
+					<Panel title='Recent orders' subtitle='Your latest purchases' action={{ label: "View all", href: "/dashboard/orders" }} flush>
+						{recentOrders.length === 0 ? (
+							<EmptyState icon={ShoppingBag} title='No orders yet' text='Purchases you make will show up here.' />
+						) : (
+							<div className='overflow-x-auto'>
+								<table className='w-full text-sm'>
+									<thead>
+										<tr>
+											<th className={thCls}>Order</th>
+											<th className={thCls}>Amount</th>
+											<th className={thCls}>Status</th>
+											<th className={`${thCls} hidden sm:table-cell`}>Date</th>
+										</tr>
+									</thead>
+									<tbody className='divide-y divide-slate-100'>
+										{recentOrders.map((o) => (
+											<tr key={o._id} className='hover:bg-slate-50/70 transition-colors'>
+												<td className={tdCls}>
+													<p className='font-medium text-slate-900 truncate max-w-[220px]'>{o.productSnapshot?.title || `Order #${o.orderId}`}</p>
+													<p className='text-xs text-slate-500'>#{o.orderId}</p>
+												</td>
+												<td className={`${tdCls} font-semibold text-slate-900`}>{o.currency === "USD" ? "$" : "₹"}{(o.finalAmount || 0).toLocaleString()}</td>
+												<td className={tdCls}><StatusBadge status={o.status} /></td>
+												<td className={`${tdCls} hidden sm:table-cell text-slate-500`}>{new Date(o.createdAt).toLocaleDateString()}</td>
+											</tr>
 										))}
-									</div>
-								) : (
-									<div className="text-center py-12">
-										<div className="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-4">
-											<BookOpen className="w-8 h-8 text-slate-400" />
-										</div>
-										<p className="text-slate-500 font-medium">No blogs yet</p>
-										<p className="text-sm text-slate-400 mb-4">Share your knowledge with the community</p>
-										<Link href="/dashboard/add-blog">
-											<Button className="bg-emerald-600 hover:bg-emerald-700">
-												<Plus size={16} className="mr-2" />
-												Write Blog
-											</Button>
-										</Link>
-									</div>
-								)}
-							</CardContent>
-						</Card>
-					</div>
-
-					{/* Right Sidebar */}
-					<div className="space-y-6">
-						{/* Profile Summary */}
-						<Card className="bg-white border-0 shadow-lg overflow-hidden p-0">
-							<div className="h-24 bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500" />
-							<CardContent className="p-6 -mt-12">
-								<div className="flex flex-col items-center">
-									<div className="relative">
-										<div className="w-24 h-24 rounded-full border-4 border-white bg-slate-200 overflow-hidden shadow-lg">
-											{user?.avatar ? (
-												<Image
-													src={user.avatar}
-													alt={user.name}
-													fill
-													className="object-cover"
-												/>
-											) : (
-												<div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-emerald-100 to-emerald-200">
-													<span className="text-3xl font-bold text-emerald-600">
-														{user?.name?.charAt(0).toUpperCase()}
-													</span>
-												</div>
-											)}
-										</div>
-									</div>
-									<h3 className="mt-4 font-bold text-lg text-slate-900">{user?.name}</h3>
-									<p className="text-sm text-slate-500">{user?.email}</p>
-									<Link href="/dashboard/profile" className="w-full mt-4">
-										<Button variant="outline" className="w-full border-slate-200 hover:bg-slate-50">
-											View Profile
-										</Button>
-									</Link>
-								</div>
-							</CardContent>
-						</Card>
-
-						{/* Performance Stats */}
-						<Card className="bg-white border-0 shadow-lg">
-							<CardHeader>
-								<CardTitle className="text-lg font-bold text-slate-900">Performance</CardTitle>
-							</CardHeader>
-							<CardContent className="space-y-4">
-								<div className="flex items-center justify-between p-3 rounded-lg bg-slate-50">
-									<div className="flex items-center gap-3">
-										<div className="w-10 h-10 rounded-lg bg-emerald-100 flex items-center justify-center">
-											<BarChart3 className="w-5 h-5 text-emerald-600" />
-										</div>
-										<div>
-											<p className="text-sm font-medium text-slate-900">Conversion Rate</p>
-											<p className="text-xs text-slate-500">Views to bids</p>
-										</div>
-									</div>
-									<p className="font-bold text-slate-900">
-										{totalViews > 0 ? ((totalBids / totalViews) * 100).toFixed(1) : 0}%
-									</p>
-								</div>
-								<div className="flex items-center justify-between p-3 rounded-lg bg-slate-50">
-									<div className="flex items-center gap-3">
-										<div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center">
-											<DollarSign className="w-5 h-5 text-blue-600" />
-										</div>
-										<div>
-											<p className="text-sm font-medium text-slate-900">Avg. Listing Price</p>
-											<p className="text-xs text-slate-500">Per asset</p>
-										</div>
-									</div>
-									<p className="font-bold text-slate-900">
-										${totalListings > 0 ? Math.round(totalValue / totalListings) : 0}
-									</p>
-								</div>
-								<div className="flex items-center justify-between p-3 rounded-lg bg-slate-50">
-									<div className="flex items-center gap-3">
-										<div className="w-10 h-10 rounded-lg bg-purple-100 flex items-center justify-center">
-											<FileText className="w-5 h-5 text-purple-600" />
-										</div>
-										<div>
-											<p className="text-sm font-medium text-slate-900">Blog Published</p>
-											<p className="text-xs text-slate-500">Total articles</p>
-										</div>
-									</div>
-									<p className="font-bold text-slate-900">{publishedBlogs}</p>
-								</div>
-							</CardContent>
-						</Card>
-					</div>
+									</tbody>
+								</table>
+							</div>
+						)}
+					</Panel>
 				</div>
-			</main>
-		</div>
+
+				<div className='space-y-6'>
+					<Panel title='Listing breakdown'>
+						<div className='space-y-4'>
+							{[
+								{ l: "Active", n: activeListings, c: "bg-emerald-500" },
+								{ l: "Pending review", n: pendingListings, c: "bg-amber-500" },
+								{ l: "Sold", n: soldListings, c: "bg-violet-500" },
+							].map((r) => (
+								<div key={r.l}>
+									<div className='flex justify-between text-sm mb-1.5'>
+										<span className='text-slate-600'>{r.l}</span>
+										<span className='font-medium text-slate-900'>{r.n}</span>
+									</div>
+									<div className='h-1.5 rounded-full bg-slate-100 overflow-hidden'>
+										<div className={`h-full rounded-full ${r.c}`} style={{ width: `${totalListings ? (r.n / totalListings) * 100 : 0}%` }} />
+									</div>
+								</div>
+							))}
+						</div>
+					</Panel>
+
+					<Panel title='Your blogs' subtitle={`${publishedBlogs} of ${B.length} published`} action={{ label: "Manage", href: "/dashboard/blogs" }} flush>
+						{recentBlogs.length === 0 ? (
+							<EmptyState icon={BookOpen} title='No posts yet' />
+						) : (
+							<ul className='divide-y divide-slate-100'>
+								{recentBlogs.map((b) => (
+									<li key={b._id} className='px-5 py-3 flex items-center justify-between gap-3'>
+										<div className='min-w-0'>
+											<p className='text-sm font-medium text-slate-900 truncate'>{b.title}</p>
+											<p className='text-xs text-slate-500'>{new Date(b.createdAt).toLocaleDateString()}</p>
+										</div>
+										<StatusBadge status={b.status} />
+									</li>
+								))}
+							</ul>
+						)}
+					</Panel>
+
+					<Panel title='Quick links'>
+						<div className='grid grid-cols-2 gap-2'>
+							{[
+								{ l: "Browse market", h: "/marketplace", i: Star },
+								{ l: "My profile", h: "/dashboard/profile", i: BarChart3 },
+								{ l: "Orders", h: "/dashboard/orders", i: ShoppingBag },
+								{ l: "New listing", h: "/dashboard/create-listing", i: Plus },
+							].map((a) => (
+								<Link key={a.l} href={a.h} className='flex flex-col gap-2 rounded-lg border border-slate-200 p-3 text-sm font-medium text-slate-700 hover:border-orange-300 hover:bg-orange-50/50 transition'>
+									<a.i size={16} className='text-orange-600' />
+									{a.l}
+								</Link>
+							))}
+						</div>
+					</Panel>
+				</div>
+			</div>
+		</DashboardShell>
 	);
 }

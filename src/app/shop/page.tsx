@@ -3,9 +3,6 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import {
 	Select,
 	SelectContent,
@@ -15,18 +12,20 @@ import {
 } from "@/components/ui/select";
 import {
 	Search,
-	Filter,
 	ShoppingCart,
 	Star,
 	Package,
 	Code,
 	Wrench,
-	Sparkles,
 	TrendingUp,
 	Zap,
 	ArrowRight,
-	Loader2,
 	X,
+	ShieldCheck,
+	Download,
+	Clock,
+	SlidersHorizontal,
+	Sparkles,
 } from "lucide-react";
 import { productService } from "@/services/productService";
 
@@ -53,18 +52,13 @@ interface Product {
 	features: string[];
 }
 
-interface ProductWithDisplayPrices extends Product {
-	displayPrice?: number;
-	displayComparePrice?: number;
-}
-
 const categories = [
 	{ value: "all", label: "All Categories", icon: Package },
 	{ value: "script", label: "Code Scripts", icon: Code },
 	{ value: "tool", label: "Tools & Software", icon: Wrench },
-	{ value: "automation", label: "Automation", icon: Package },
-	{ value: "seo", label: "SEO", icon: Package },
-	{ value: "adsense", label: "AdSense", icon: Package },
+	{ value: "automation", label: "Automation", icon: Zap },
+	{ value: "seo", label: "SEO", icon: TrendingUp },
+	{ value: "adsense", label: "AdSense", icon: Sparkles },
 	{ value: "other", label: "Other", icon: Package },
 ];
 
@@ -83,12 +77,12 @@ export default function ShopPage() {
 	const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("");
 	const [selectedCategory, setSelectedCategory] = useState("all");
 	const [sortBy, setSortBy] = useState("newest");
+	const [showMobileFilters, setShowMobileFilters] = useState(false);
 
-	// Debounce search query
 	useEffect(() => {
 		const timer = setTimeout(() => {
 			setDebouncedSearchQuery(searchQuery);
-		}, 500);
+		}, 400);
 		return () => clearTimeout(timer);
 	}, [searchQuery]);
 
@@ -96,14 +90,13 @@ export default function ShopPage() {
 		try {
 			setLoading(true);
 			const filters: any = {
-                status: "active",
-                limit: 100,
-            };
+				status: "active",
+				limit: 100,
+			};
 
 			if (selectedCategory !== "all") filters.category = selectedCategory;
 			if (debouncedSearchQuery) filters.search = debouncedSearchQuery;
 
-			// Handle sorting
 			switch (sortBy) {
 				case "price-low":
 					filters.sortBy = "price";
@@ -139,7 +132,7 @@ export default function ShopPage() {
 		fetchProducts();
 	}, [selectedCategory, sortBy, debouncedSearchQuery]);
 
-	const hasActiveFilters = selectedCategory !== "all" || searchQuery;
+	const hasActiveFilters = selectedCategory !== "all" || Boolean(searchQuery);
 
 	const clearFilters = () => {
 		setSelectedCategory("all");
@@ -147,181 +140,258 @@ export default function ShopPage() {
 		setDebouncedSearchQuery("");
 	};
 
+	const activeCatLabel =
+		categories.find((c) => c.value === selectedCategory)?.label || "All Categories";
+
+	const FilterSidebar = (
+		<div className='space-y-6'>
+			<div>
+				<h3 className='text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3'>
+					Categories
+				</h3>
+				<div className='space-y-1'>
+					{categories.map((cat) => {
+						const Icon = cat.icon;
+						const active = selectedCategory === cat.value;
+						return (
+							<button
+								key={cat.value}
+								onClick={() => {
+									setSelectedCategory(cat.value);
+									setShowMobileFilters(false);
+								}}
+								className={`w-full flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition cursor-pointer ${
+									active
+										? "bg-[#0b1220] text-white font-medium"
+										: "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+								}`}>
+								<Icon
+									size={15}
+									className={active ? "text-orange-400" : "text-slate-400"}
+								/>
+								{cat.label}
+							</button>
+						);
+					})}
+				</div>
+			</div>
+
+			{hasActiveFilters && (
+				<button
+					onClick={clearFilters}
+					className='text-xs font-semibold text-orange-600 hover:text-orange-700 cursor-pointer'>
+					Reset all filters
+				</button>
+			)}
+		</div>
+	);
+
 	return (
-		<div className='min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-100'>
-			{/* Hero Section */}
-			<section className='relative overflow-hidden bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white py-10 md:py-16'>
-				<div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-5" />
-				<div className='absolute top-0 right-0 w-[500px] h-[500px] bg-gradient-to-br from-orange-500/20 to-rose-500/20 rounded-full blur-3xl' />
-				<div className='absolute bottom-0 left-0 w-[400px] h-[400px] bg-gradient-to-br from-violet-500/20 to-purple-500/20 rounded-full blur-3xl' />
+		<div className='min-h-screen bg-[#fdf8f1]'>
+			{/* Dark Navy Hero */}
+			<section className='relative overflow-hidden bg-[#0b1220] text-white'>
+				<div className='pointer-events-none absolute -top-24 right-0 w-96 h-96 rounded-full bg-orange-500/20 blur-3xl' />
+				<div className='relative max-w-7xl mx-auto px-4 md:px-8 py-10 md:py-14'>
+					<p className='text-xs font-semibold uppercase tracking-widest text-orange-400 mb-3'>
+						Deelzo Digital Store
+					</p>
+					<h1 className='text-3xl md:text-5xl font-semibold tracking-tight max-w-3xl'>
+						Ready-to-launch scripts, tools &amp; automation
+					</h1>
+					<p className='mt-3 text-slate-400 max-w-2xl text-sm md:text-base'>
+						Production-tested codebases, SEO utilities, and AdSense-ready solutions with instant digital delivery.
+					</p>
 
-				<div className='relative max-w-7xl mx-auto px-4 md:px-6 lg:px-8'>
-					<div className='text-center max-w-3xl mx-auto'>
-						<div className='inline-flex items-center gap-2 px-3 md:px-4 py-1 md:py-2 bg-white/10 backdrop-blur-sm rounded-full border border-white/20 mb-6'>
-							<Sparkles size={16} className='text-orange-400' />
-							<span className='text-sm font-medium'>
-								Premium Digital Products
-							</span>
-						</div>
-						<h1 className='text-3xl md:text-4xl lg:text-5xl font-bold mb-3 md:mb-4 leading-tight'>
-							Supercharge Your
-							<span className='block text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-rose-400'>
-								Digital Journey
-							</span>
-						</h1>
-						<p className='text-sm md:text-base text-slate-300 mb-6 md:mb-8 max-w-2xl mx-auto'>
-							Discover premium code scripts, tools, and services
-							to accelerate your online success
-						</p>
+					{/* Search Bar */}
+					<div className='relative mt-6 max-w-2xl'>
+						<Search
+							className='absolute left-4 top-1/2 -translate-y-1/2 text-slate-400'
+							size={18}
+						/>
+						<input
+							placeholder='Search scripts, tools, automation, SEO...'
+							value={searchQuery}
+							onChange={(e) => setSearchQuery(e.target.value)}
+							className='w-full h-12 pl-11 pr-10 rounded-xl bg-white text-slate-900 placeholder:text-slate-400 text-sm outline-none focus:ring-2 focus:ring-orange-400'
+						/>
+						{searchQuery && (
+							<button
+								onClick={() => setSearchQuery("")}
+								className='absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer'>
+								<X size={16} />
+							</button>
+						)}
+					</div>
 
-						{/* Search Bar */}
-						<div className='relative max-w-2xl mx-auto'>
-							<Search
-								className='absolute left-4 top-1/2 -translate-y-1/2 text-slate-400'
-								size={20}
-							/>
-							<Input
-								placeholder='Search for scripts, tools, courses...'
-								value={searchQuery}
-								onChange={(e) => setSearchQuery(e.target.value)}
-								className='text-sm md:text-base pl-10 md:pl-12 pr-4 py-3 md:py-6 bg-white/10 backdrop-blur-sm border-white/20 text-white placeholder:text-slate-400 rounded-xl focus:bg-white/20'
-							/>
-						</div>
+					{/* Trust Strip */}
+					<div className='mt-8 grid grid-cols-2 md:grid-cols-4 gap-4 text-xs md:text-sm'>
+						{[
+							{ icon: Download, label: "Instant download" },
+							{ icon: ShieldCheck, label: "Secure checkout" },
+							{ icon: Clock, label: "Lifetime access" },
+							{ icon: Zap, label: "Production ready" },
+						].map((t) => (
+							<div key={t.label} className='flex items-center gap-2 text-slate-300'>
+								<t.icon size={15} className='text-orange-400 shrink-0' />
+								<span>{t.label}</span>
+							</div>
+						))}
 					</div>
 				</div>
 			</section>
 
-			{/* Main Content */}
-			<section className='py-12'>
-				<div className='max-w-7xl mx-auto px-4 md:px-6 lg:px-8'>
-					{/* Filters Bar */}
-					<div className='flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8'>
-						<div className='flex items-center gap-4'>
-							<h2 className='text-2xl font-bold text-slate-900'>
-								{selectedCategory === "all"
-									? "All Products"
-									: categories.find(
-											(c) => c.value === selectedCategory,
-										)?.label}
+			{/* Main Catalog */}
+			<section className='max-w-7xl mx-auto px-4 md:px-8 py-8 flex gap-8'>
+				{/* Desktop Sidebar */}
+				<aside className='hidden lg:block w-60 shrink-0'>
+					<div className='sticky top-28 rounded-xl border border-slate-200 bg-white p-5 shadow-sm'>
+						{FilterSidebar}
+					</div>
+				</aside>
+
+				<div className='flex-1 min-w-0'>
+					{/* Toolbar */}
+					<div className='flex flex-wrap items-center justify-between gap-3 mb-5'>
+						<div>
+							<h2 className='text-lg font-semibold text-slate-900'>
+								{activeCatLabel}
 							</h2>
-							<span className='px-3 py-1 bg-slate-100 text-slate-600 rounded-full text-sm font-medium'>
-								{products.length} items
-							</span>
+							<p className='text-xs text-slate-500'>
+								{loading ? "Loading products..." : `${products.length} ${products.length === 1 ? "product" : "products"} available`}
+							</p>
 						</div>
 
-						<div className='flex items-center gap-3'>
-							{hasActiveFilters && (
-								<Button
-									variant='ghost'
-									onClick={clearFilters}
-									className='text-slate-500 hover:text-slate-700 gap-2'>
-									<X size={16} />
-									Clear Filters
-								</Button>
-							)}
+						<div className='flex items-center gap-2'>
+							<button
+								onClick={() => setShowMobileFilters(true)}
+								className='lg:hidden inline-flex items-center gap-2 h-9 px-3 rounded-lg border border-slate-200 bg-white text-sm text-slate-700 cursor-pointer'>
+								<SlidersHorizontal size={14} />
+								Categories
+							</button>
 
 							<Select value={sortBy} onValueChange={setSortBy}>
-								<SelectTrigger className='w-[180px]'>
+								<SelectTrigger className='w-[175px] h-9 bg-white border-slate-200 text-sm'>
 									<SelectValue />
 								</SelectTrigger>
 								<SelectContent>
 									{sortOptions.map((option) => (
-										<SelectItem
-											key={option.value}
-											value={option.value}>
+										<SelectItem key={option.value} value={option.value}>
 											{option.label}
 										</SelectItem>
 									))}
 								</SelectContent>
 							</Select>
-
-							<Select
-								value={selectedCategory}
-								onValueChange={setSelectedCategory}>
-								<SelectTrigger className='w-[160px]'>
-									<Filter size={16} className='mr-2' />
-									<SelectValue placeholder='Category' />
-								</SelectTrigger>
-								<SelectContent>
-									{categories.map((cat) => (
-										<SelectItem
-											key={cat.value}
-											value={cat.value}>
-											{cat.label}
-										</SelectItem>
-									))}
-								</SelectContent>
-							</Select>
 						</div>
 					</div>
 
-					{/* Products Grid */}
+					{/* Active Filter Chips */}
+					{hasActiveFilters && (
+						<div className='flex flex-wrap items-center gap-2 mb-5'>
+							{selectedCategory !== "all" && (
+								<span className='inline-flex items-center gap-1.5 rounded-full bg-[#0b1220] text-white text-xs px-3 py-1'>
+									{activeCatLabel}
+									<button onClick={() => setSelectedCategory("all")} className='opacity-75 hover:opacity-100 cursor-pointer'>
+										<X size={12} />
+									</button>
+								</span>
+							)}
+							{searchQuery && (
+								<span className='inline-flex items-center gap-1.5 rounded-full bg-[#0b1220] text-white text-xs px-3 py-1'>
+									&ldquo;{searchQuery}&rdquo;
+									<button onClick={() => setSearchQuery("")} className='opacity-75 hover:opacity-100 cursor-pointer'>
+										<X size={12} />
+									</button>
+								</span>
+							)}
+						</div>
+					)}
+
+					{/* Grid */}
 					{loading ? (
-						<div className='flex items-center justify-center py-20'>
-							<Loader2
-								className='animate-spin text-orange-500'
-								size={40}
-							/>
+						<div className='grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5'>
+							{[...Array(6)].map((_, i) => (
+								<div key={i} className='rounded-xl border border-slate-200 bg-white overflow-hidden'>
+									<div className='h-44 bg-slate-100 animate-pulse' />
+									<div className='p-4 space-y-3'>
+										<div className='h-3 w-1/3 bg-slate-100 rounded animate-pulse' />
+										<div className='h-4 w-3/4 bg-slate-100 rounded animate-pulse' />
+										<div className='h-3 w-full bg-slate-100 rounded animate-pulse' />
+										<div className='h-6 w-1/3 bg-slate-100 rounded animate-pulse' />
+									</div>
+								</div>
+							))}
 						</div>
 					) : products.length === 0 ? (
-						<div className='text-center py-20'>
-							<Package
-								size={64}
-								className='mx-auto mb-4 text-slate-300'
-							/>
-							<h3 className='text-xl font-semibold text-slate-900 mb-2'>
+						<div className='rounded-xl border border-dashed border-slate-300 bg-white py-16 text-center'>
+							<Package size={44} className='mx-auto mb-3 text-slate-300' />
+							<h3 className='text-base font-semibold text-slate-900 mb-1'>
 								No products found
 							</h3>
-							<p className='text-slate-500 mb-6'>
-								Try adjusting your filters or search query
+							<p className='text-sm text-slate-500 mb-5'>
+								Try adjusting your category or search query.
 							</p>
 							{hasActiveFilters && (
 								<Button
 									onClick={clearFilters}
-									variant='outline'>
+									className='bg-[#0b1220] hover:bg-slate-800 text-white'>
 									Clear Filters
 								</Button>
 							)}
 						</div>
 					) : (
-						<div className='grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-6'>
+						<div className='grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5'>
 							{products.map((product) => (
-								<ProductCard
-									key={product._id}
-									product={product}
-								/>
+								<ProductCard key={product._id} product={product} />
 							))}
 						</div>
 					)}
 				</div>
 			</section>
 
-			{/* CTA Section */}
-			<section className='py-16 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white'>
-				<div className='max-w-7xl mx-auto px-4 md:px-6 lg:px-8'>
-					<div className='text-center max-w-2xl mx-auto'>
-						<div className='w-16 h-16 rounded-2xl bg-gradient-to-br from-orange-500 to-rose-500 flex items-center justify-center mx-auto mb-6 shadow-lg shadow-orange-500/25'>
-							<Zap size={32} className='text-white' />
+			{/* Custom Service CTA */}
+			<section className='max-w-7xl mx-auto px-4 md:px-8 pb-14 pt-4'>
+				<div className='relative overflow-hidden rounded-2xl bg-[#0b1220] text-white p-8 md:p-10 shadow-lg'>
+					<div className='pointer-events-none absolute -top-20 right-0 w-80 h-80 rounded-full bg-orange-500/20 blur-3xl' />
+					<div className='relative flex flex-col md:flex-row md:items-center justify-between gap-6'>
+						<div className='max-w-xl'>
+							<p className='text-xs font-semibold uppercase tracking-widest text-orange-400 mb-2'>
+								Custom Solutions
+							</p>
+							<h2 className='text-2xl md:text-3xl font-semibold tracking-tight'>
+								Need a custom script or web application?
+							</h2>
+							<p className='mt-2 text-sm text-slate-400'>
+								Our engineering team builds bespoke tools, automations, and full-stack platforms tailored to your requirements.
+							</p>
 						</div>
-						<h2 className='text-3xl md:text-4xl font-bold mb-4'>
-							Can't find what you're looking for?
-						</h2>
-						<p className='text-slate-300 mb-8'>
-							We offer custom development services tailored to
-							your specific needs. Let's build something amazing
-							together.
-						</p>
-						<div className='flex flex-col sm:flex-row gap-4 justify-center'>
-							<Link href='/contact'>
-								<Button className='bg-gradient-to-r from-orange-500 to-rose-500 hover:from-orange-600 hover:to-rose-600 text-white px-8 py-6 text-base font-semibold shadow-lg shadow-orange-500/25 rounded-xl'>
-									Request Custom Service
-									<ArrowRight size={18} className='ml-2' />
-								</Button>
-							</Link>
-						</div>
+						<Link href='/contact' className='shrink-0'>
+							<Button className='bg-orange-600 hover:bg-orange-700 text-white px-6 h-11 font-medium gap-2 cursor-pointer'>
+								Request Custom Service
+								<ArrowRight size={16} />
+							</Button>
+						</Link>
 					</div>
 				</div>
 			</section>
+
+			{/* Mobile Category Drawer */}
+			{showMobileFilters && (
+				<div className='fixed inset-0 z-[60] lg:hidden'>
+					<div
+						className='absolute inset-0 bg-black/40'
+						onClick={() => setShowMobileFilters(false)}
+					/>
+					<div className='absolute right-0 top-0 h-full w-80 max-w-[85%] bg-white p-5 overflow-y-auto'>
+						<div className='flex items-center justify-between mb-5'>
+							<h2 className='font-semibold text-slate-900'>Categories</h2>
+							<button onClick={() => setShowMobileFilters(false)} className='cursor-pointer'>
+								<X size={18} />
+							</button>
+						</div>
+						{FilterSidebar}
+					</div>
+				</div>
+			)}
 		</div>
 	);
 }
@@ -330,150 +400,87 @@ function ProductCard({ product }: { product: Product }) {
 	const discount =
 		product.comparePrice && product.comparePrice > product.price
 			? Math.round(
-					((product.comparePrice - product.price) /
-						product.comparePrice) *
-						100,
-				)
+					((product.comparePrice - product.price) / product.comparePrice) * 100
+			  )
 			: 0;
 
 	return (
-		<Link href={`/shop/${product.slug}`}>
-			<Card
-				className={`group flex gap-0 bg-white border-slate-200 overflow-hidden p-0 transition-all duration-300 hover:shadow-2xl hover:-translate-y-2 cursor-pointer ${product.isFeatured ? "ring-2 ring-emerald-500/20" : ""}`}>
-				{/* Image */}
-				<div className='relative h-36 md:h-48 overflow-hidden bg-gradient-to-br from-slate-100 to-slate-200'>
+		<Link href={`/shop/${product.slug}`} className='group'>
+			<article className='h-full flex flex-col rounded-xl border border-slate-200 bg-white overflow-hidden shadow-sm transition-all duration-300 hover:shadow-lg hover:border-orange-300 hover:-translate-y-0.5'>
+				<div className='relative h-44 bg-slate-100 overflow-hidden'>
 					{product.thumbnail ? (
 						<img
 							src={product.thumbnail}
 							alt={product.title}
-							className='w-full h-full object-cover group-hover:scale-110 transition-transform duration-500'
+							className='w-full h-full object-cover transition-transform duration-500 group-hover:scale-105'
 						/>
 					) : (
 						<div className='w-full h-full flex items-center justify-center'>
-							<Package size={48} className='text-slate-300' />
+							<Package size={40} className='text-slate-300' />
 						</div>
 					)}
 
-					{/* Featured corner ribbon */}
-					{product.isFeatured && (
-						<div className='absolute top-0 left-0 overflow-hidden'>
-							<div className='absolute top-2 -left-4 bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-xs font-bold px-6 py-1 rotate-45 transform origin-center shadow-lg'>
-								<Star size={10} className='inline mr-1' />
-								FEATURED
-							</div>
-						</div>
-					)}
-
-					{/* Badges */}
-					<div className='absolute top-3 left-3 flex gap-2'>
+					<div className='absolute top-3 left-3 flex flex-wrap gap-1.5'>
 						{discount > 0 && (
-							<Badge className='bg-gradient-to-r from-rose-500 to-red-500 text-white border-0 shadow-lg shadow-rose-500/30'>
+							<span className='rounded-full bg-rose-500 text-white text-[11px] font-semibold px-2.5 py-0.5 shadow'>
 								-{discount}%
-							</Badge>
+							</span>
 						)}
 						{product.isBestseller && (
-							<Badge className='bg-gradient-to-r from-amber-500 to-orange-500 text-white border-0 shadow-lg shadow-amber-500/30'>
-								<TrendingUp size={12} className='mr-1' />
+							<span className='rounded-full bg-orange-500 text-white text-[11px] font-semibold px-2.5 py-0.5 shadow inline-flex items-center gap-1'>
+								<TrendingUp size={10} />
 								Bestseller
-							</Badge>
+							</span>
 						)}
 						{product.isFeatured && (
-							<Badge className='bg-gradient-to-r from-emerald-500 to-teal-500 text-white border-0 shadow-lg shadow-emerald-500/30'>
-								<Star size={12} className='mr-1' />
+							<span className='rounded-full bg-[#0b1220]/90 text-white text-[11px] font-semibold px-2.5 py-0.5 shadow inline-flex items-center gap-1'>
+								<Star size={10} className='text-orange-400' fill='currentColor' />
 								Featured
-							</Badge>
+							</span>
 						)}
-					</div>
-
-					{/* Category Badge */}
-					{/* <div className='absolute top-3 right-3'>
-						<div
-							className={`px-3 py-1 rounded-full bg-gradient-to-r ${getCategoryColor(product.category)} text-white text-xs font-medium shadow-lg`}>
-							{product.category}
-						</div>
-					</div> */}
-
-					{/* Hover Overlay */}
-					<div className='absolute inset-0 bg-gradient-to-t from-slate-900/80 via-slate-900/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end justify-center pb-4'>
-						<Button className='bg-white text-slate-900 hover:bg-slate-100 gap-2 shadow-lg'>
-							<ShoppingCart size={16} />
-							View Details
-						</Button>
 					</div>
 				</div>
 
-				<CardContent className='p-3 md:p-5'>
-					{/* Category */}
-					<p className='text-xs text-slate-500 uppercase tracking-wide mb-2'>
+				<div className='p-4 flex-1 flex flex-col'>
+					<p className='text-[11px] font-semibold uppercase tracking-wide text-orange-600'>
 						{product.category}
 					</p>
-
-					{/* Title */}
-					<h3 className='text-sm md:text-base font-bold text-slate-900 mb-2 line-clamp-2 group-hover:text-orange-600 transition-colors'>
+					<h3 className='mt-1 font-semibold text-slate-900 text-base line-clamp-2 leading-snug group-hover:text-orange-600 transition-colors'>
 						{product.title}
 					</h3>
-
-					{/* Description */}
-					<p className='text-xs md:text-sm text-slate-600 line-clamp-2 mb-2 md:mb-4'>
-						{product.shortDescription || product.description}
+					<p className='mt-1.5 text-xs text-slate-500 line-clamp-2'>
+						{product.shortDescription || product.description?.replace(/<[^>]*>?/gm, "")}
 					</p>
 
-					{/* Rating & Sales */}
-					<div className='flex items-center gap-2 md:gap-4 mb-2 md:mb-4'>
-						<div className='flex items-center gap-1'>
-							<Star
-								size={14}
-								className='text-amber-400 fill-amber-400'
-							/>
-							<span className='text-sm font-medium text-slate-700'>
-								{product.rating?.average?.toFixed(1) || "0.0"}
-							</span>
-							<span className='text-xs text-slate-400'>
+					<div className='mt-3 flex items-center gap-3 text-xs text-slate-500'>
+						<span className='inline-flex items-center gap-1 font-medium text-slate-700'>
+							<Star size={13} className='text-amber-400 fill-amber-400' />
+							{product.rating?.average?.toFixed(1) || "0.0"}
+							<span className='text-slate-400 font-normal'>
 								({product.rating?.count || 0})
 							</span>
-						</div>
-						<span className='text-slate-300'>|</span>
-						<span className='text-sm text-slate-500'>
-							{product.salesCount || 0} sold
 						</span>
+						<span className='text-slate-300'>•</span>
+						<span>{product.salesCount || 0} sold</span>
 					</div>
 
-					{/* Price */}
-					<div className='flex items-baseline gap-2'>
-						<span className='text-base md:text-xl font-bold text-slate-900'>
-							{product.currency} {product.price}
-						</span>
-						{product.comparePrice && product.comparePrice > 0 && (
-							<span className='text-sm text-slate-400 line-through'>
-								{product.currency} {product.comparePrice}
+					<div className='mt-auto pt-4 mt-4 border-t border-slate-100 flex items-center justify-between'>
+						<div className='flex items-baseline gap-2'>
+							<span className='text-xl font-semibold text-slate-900'>
+								{product.currency} {Number(product.price || 0).toLocaleString()}
 							</span>
-						)}
+							{product.comparePrice && product.comparePrice > product.price && (
+								<span className='text-xs text-slate-400 line-through'>
+									{product.currency} {Number(product.comparePrice).toLocaleString()}
+								</span>
+							)}
+						</div>
+						<span className='inline-flex items-center gap-1 text-xs font-semibold text-orange-600 group-hover:translate-x-0.5 transition-transform'>
+							View <ShoppingCart size={13} />
+						</span>
 					</div>
-				</CardContent>
-			</Card>
+				</div>
+			</article>
 		</Link>
 	);
 }
-
-// function getCategoryColor(categoryValue: string) {
-// 	const colors: Record<string, string> = {
-// 		script: "from-blue-500 to-indigo-500",
-// 		tool: "from-emerald-500 to-teal-500",
-// 		course: "from-amber-500 to-orange-500",
-// 		service: "from-rose-500 to-pink-500",
-// 		template: "from-violet-500 to-purple-500",
-// 		ebook: "from-cyan-500 to-sky-500",
-// 		wordpress: "from-slate-500 to-slate-600",
-// 		react: "from-blue-400 to-cyan-400",
-// 		nextjs: "from-slate-600 to-slate-800",
-// 		nodejs: "from-green-500 to-emerald-500",
-// 		python: "from-yellow-500 to-amber-500",
-// 		php: "from-indigo-400 to-purple-400",
-// 		automation: "from-orange-400 to-red-400",
-// 		seo: "from-emerald-400 to-teal-400",
-// 		marketing: "from-pink-400 to-rose-400",
-// 		adsense: "from-blue-500 to-blue-600",
-// 		monetization: "from-green-500 to-teal-500",
-// 	};
-// 	return colors[categoryValue] || "from-slate-500 to-slate-600";
-// }

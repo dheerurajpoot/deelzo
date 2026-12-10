@@ -22,10 +22,14 @@ import {
 	Zap,
 	Lock,
 	ChevronRight,
+	ChevronDown,
 	ExternalLink,
 	Copy,
 	Wallet,
 	DollarSign,
+	User,
+	Mail,
+	Phone as PhoneIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 import axios from "axios";
@@ -78,6 +82,7 @@ export default function CheckoutComponent() {
 	const [transactionId, setTransactionId] = useState("");
 	const [isVerifying, setIsVerifying] = useState(false);
 	const [showTransactionDialog, setShowTransactionDialog] = useState(false);
+	const [mobileSummaryOpen, setMobileSummaryOpen] = useState(false);
 
 	const paymentDetails = {
 		binanceWallet: "TD7dqFdghtBJfoqDxUN1KHF8bNKJzNnrLf",
@@ -337,19 +342,19 @@ export default function CheckoutComponent() {
 
 	if (loading)
 		return (
-			<div className='min-h-screen bg-white flex flex-col items-center justify-center gap-6'>
-				<div className='relative'>
+			<div className='min-h-screen bg-[#fdf8f1] flex flex-col items-center justify-center gap-5'>
+				<div className='relative w-16 h-16 flex items-center justify-center'>
+					<div className='w-16 h-16 rounded-full border-4 border-orange-200' />
 					<Loader2
-						className='animate-spin text-slate-900 absolute inset-0 m-auto'
-						size={48}
+						className='animate-spin text-orange-500 absolute'
+						size={36}
 					/>
-					<div className='w-16 h-16 rounded-full border-4 border-slate-100' />
 				</div>
 				<div className='text-center'>
-					<p className='text-xl font-black text-slate-900 tracking-tight'>
-						SECURE CHECKOUT
+					<p className='text-lg font-bold text-[#0b1220] tracking-tight'>
+						Secure Checkout
 					</p>
-					<p className='text-slate-400 text-sm font-medium animate-pulse mt-1'>
+					<p className='text-slate-500 text-xs sm:text-sm font-medium animate-pulse mt-1'>
 						Authenticating your session...
 					</p>
 				</div>
@@ -357,416 +362,623 @@ export default function CheckoutComponent() {
 		);
 
 	return (
-		<div className='min-h-screen bg-[#F8FAFC] pb-20 sm:pb-32'>
-			{/* Mobile Header */}
-			<div className='sticky top-0 z-50 bg-white/80 backdrop-blur-xl border-b border-slate-200/60 px-4 py-4 sm:hidden'>
-				<div className='flex items-center justify-between'>
-					<Link
-						href='/shop/cart'
-						className='p-2 -ml-2 text-slate-400 hover:text-slate-900'>
-						<ArrowLeft size={20} />
-					</Link>
-					<div className='flex items-center gap-1.5 font-black text-xs tracking-widest text-slate-900'>
-						<Lock size={12} className='text-emerald-500' />
-						CHECKOUT
-					</div>
-					<div className='w-10' /> {/* Spacer */}
-				</div>
-			</div>
-
-			<div className='max-w-7xl mx-auto px-4 lg:px-8 py-6 sm:py-16'>
-				{/* Desktop Breadcrumbs */}
-				<div className='hidden sm:flex items-center justify-between mb-16'>
-					<Link
-						href='/shop/cart'
-						className='group flex items-center text-slate-400 hover:text-slate-900 transition-all font-bold text-xs tracking-widest'>
-						<ArrowLeft
-							size={16}
-							className='mr-2 group-hover:-translate-x-1 transition-transform'
-						/>
-						RETURN TO CART
-					</Link>
-					<div className='flex items-center gap-2 px-4 py-2 bg-emerald-50 rounded-full text-[10px] font-black tracking-[0.2em] text-emerald-600 uppercase'>
-						<Shield size={12} />
-						256-BIT SSL ENCRYPTION ACTIVE
-					</div>
-				</div>
-
-				<div className='flex flex-col lg:flex-row gap-8 lg:gap-16'>
-					{/* Left Column: Flow */}
-					<div className='flex-1 space-y-8 lg:space-y-20'>
-						{/* Steps: Mobile View */}
-						<div className='sm:hidden flex items-center justify-center gap-8 mb-4'>
-							<div className='flex flex-col items-center gap-2'>
-								<div className='w-8 h-8 rounded-full bg-slate-900 text-white flex items-center justify-center text-xs font-bold ring-4 ring-slate-100'>
-									1
-								</div>
-								<span className='text-[10px] font-black text-slate-900 tracking-widest uppercase'>
-									Payment
-								</span>
-							</div>
-							<div className='w-12 h-px bg-slate-200' />
-							<div className='flex flex-col items-center gap-2 opacity-30'>
-								<div className='w-8 h-8 rounded-full bg-slate-200 text-slate-400 flex items-center justify-center text-xs font-bold'>
-									2
-								</div>
-								<span className='text-[10px] font-black text-slate-400 tracking-widest uppercase'>
-									Order
-								</span>
-							</div>
+		<div className='min-h-screen bg-[#fdf8f1] pb-24 lg:pb-20 overflow-x-hidden'>
+			{/* Dark Navy Header Strip */}
+			<section className='bg-[#0b1220] text-white border-b border-white/10'>
+				<div className='max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3.5 sm:py-6'>
+					<div className='flex items-center justify-between gap-2'>
+						<div className='flex items-center gap-2.5 sm:gap-4 min-w-0'>
+							<Link
+								href='/shop/cart'
+								className='inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold text-slate-300 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg sm:rounded-xl px-2.5 sm:px-3 py-1.5 sm:py-2 transition-colors shrink-0'>
+								<ArrowLeft size={13} />
+								<span className='hidden sm:inline'>Back to Cart</span>
+								<span className='sm:hidden'>Cart</span>
+							</Link>
+							<h1 className='text-lg sm:text-2xl md:text-3xl font-bold tracking-tight truncate'>
+								Checkout
+							</h1>
 						</div>
 
-						{/* Payment Section */}
-						<section>
-							<div className='hidden sm:flex items-center gap-4 mb-8'>
-								<div className='w-10 h-10 rounded-2xl bg-slate-900 text-white flex items-center justify-center font-black'>
-									1
+						<div className='inline-flex items-center gap-1.5 px-2.5 py-1 bg-emerald-500/15 border border-emerald-500/30 rounded-lg text-[10px] sm:text-[11px] font-semibold tracking-wider text-emerald-300 uppercase shrink-0'>
+							<Lock size={11} className='text-emerald-400' />
+							<span>Secure</span>
+							<span className='hidden sm:inline'>Checkout</span>
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<div className='max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8'>
+				{/* Mobile Compact Order Summary Toggle */}
+				<div className='lg:hidden mb-3.5'>
+					<div className='bg-[#0b1220] text-white rounded-xl border border-white/10 overflow-hidden shadow-sm'>
+						<button
+							type='button'
+							onClick={() => setMobileSummaryOpen((prev) => !prev)}
+							className='w-full px-3.5 py-2.5 flex items-center justify-between gap-2 text-left'>
+							<div className='flex items-center gap-2 min-w-0'>
+								<div className='w-7 h-7 rounded-lg bg-orange-500/20 border border-orange-500/30 flex items-center justify-center text-orange-400 shrink-0'>
+									<ShoppingCart size={14} />
 								</div>
-								<div>
-									<h2 className='text-sm font-black text-slate-900 uppercase tracking-[0.2em]'>
-										Select Payment Method
-									</h2>
-									<p className='text-xs text-slate-400 font-bold mt-0.5 uppercase tracking-wider'>
-										Choose your preferred gateway
+								<div className='min-w-0'>
+									<p className='text-xs font-semibold text-slate-200 flex items-center gap-1'>
+										<span>{mobileSummaryOpen ? "Hide" : "Show"} Summary</span>
+										<ChevronDown
+											size={13}
+											className={`transition-transform ${mobileSummaryOpen ? "rotate-180" : ""}`}
+										/>
+									</p>
+									<p className='text-[11px] text-slate-400 truncate'>
+										{products.length} {products.length === 1 ? "item" : "items"}
+										{couponData ? ` • ${couponData.code}` : ""}
 									</p>
 								</div>
 							</div>
-
-							<div className='grid grid-cols-2 gap-4'>
-								<button
-									onClick={() =>
-										setSelectedPaymentMethod("payu")
-									}
-									className={`group relative p-6 sm:p-8 rounded-[2rem] border-2 text-left transition-all duration-300 ${selectedPaymentMethod === "payu" ? "border-slate-900 bg-white ring-8 ring-slate-900/5 shadow-2xl" : "border-slate-100 bg-white hover:border-slate-200"}`}>
-									<div className='flex justify-between items-start mb-6'>
-										<div
-											className={`w-6 h-6 rounded-full border-2 flex items-center justify-center transition-colors ${selectedPaymentMethod === "payu" ? "border-slate-900 bg-slate-900 shadow-lg shadow-slate-900/20" : "border-slate-200"}`}>
-											{selectedPaymentMethod ===
-												"payu" && (
-												<div className='w-2 h-2 rounded-full bg-white animate-pulse' />
-											)}
-										</div>
-										<div
-											className={`p-2 rounded-xl transition-colors ${selectedPaymentMethod === "payu" ? "bg-slate-900 text-white" : "bg-slate-50 text-slate-300 group-hover:text-slate-400"}`}>
-											<CreditCard size={20} />
-										</div>
-									</div>
-									<p className='font-black text-slate-900 text-xl leading-tight tracking-tight'>
-										PayU India
-									</p>
-									<p className='text-[10px] sm:text-xs text-slate-400 mt-2 font-bold uppercase tracking-widest'>
-										UPI • Cards • NetBanking
-									</p>
-								</button>
-
-								<button
-									onClick={() =>
-										setSelectedPaymentMethod("binance")
-									}
-									className={`group relative p-6 sm:p-8 rounded-[2rem] border-2 text-left transition-all duration-300 ${selectedPaymentMethod === "binance" ? "border-amber-500 bg-white ring-8 ring-amber-500/5 shadow-2xl" : "border-slate-100 bg-white hover:border-slate-200"}`}>
-									<div className='flex justify-between items-start mb-6'>
-										<div
-											className={`w-6 h-6 rounded-full border-2 flex items-center justify-center transition-colors ${selectedPaymentMethod === "binance" ? "border-amber-500 bg-amber-500 shadow-lg shadow-amber-500/20" : "border-slate-200"}`}>
-											{selectedPaymentMethod ===
-												"binance" && (
-												<div className='w-2 h-2 rounded-full bg-white animate-pulse' />
-											)}
-										</div>
-										<div
-											className={`p-2 rounded-xl transition-colors ${selectedPaymentMethod === "binance" ? "bg-amber-500 text-white" : "bg-slate-50 text-slate-300 group-hover:text-slate-400"}`}>
-											<Zap size={20} />
-										</div>
-									</div>
-									<p className='font-black text-slate-900 text-xl leading-tight tracking-tight'>
-										Binance Pay
-									</p>
-									<p className='text-[10px] sm:text-xs text-slate-400 mt-2 font-bold uppercase tracking-widest'>
-										USDT (TRX-20) Payment
-									</p>
-								</button>
+							<div className='text-right shrink-0'>
+								<p className='text-sm font-bold text-white'>
+									{currency}{" "}
+									{totalWithFee.toLocaleString(undefined, {
+										minimumFractionDigits: 2,
+										maximumFractionDigits: 2,
+									})}
+								</p>
 							</div>
-						</section>
+						</button>
 
-						{/* Order Items Section - Hidden on very small screens or collapsed */}
-						<section className='hidden sm:block'>
-							<div className='flex items-center gap-4 mb-8'>
-								<div className='w-10 h-10 rounded-2xl bg-slate-900 text-white flex items-center justify-center font-black'>
-									2
-								</div>
-								<div>
-									<h2 className='text-sm font-black text-slate-900 uppercase tracking-[0.2em]'>
-										Order Review
-									</h2>
-									<p className='text-xs text-slate-400 font-bold mt-0.5 uppercase tracking-wider'>
-										{products.length} Items being purchased
-									</p>
-								</div>
-							</div>
-							<div className='bg-white rounded-[2.5rem] border border-slate-200/60 shadow-sm overflow-hidden p-2'>
-								<div className='space-y-1'>
+						{mobileSummaryOpen && (
+							<div className='px-4 pb-4 pt-2 border-t border-white/10 space-y-3'>
+								<div className='space-y-2.5 max-h-56 overflow-y-auto'>
 									{products.map((p) => (
 										<div
 											key={p._id}
-											className='flex items-center gap-6 p-6 rounded-[2rem] hover:bg-slate-50 transition-colors group'>
-											<div className='relative w-16 h-16 rounded-2xl bg-slate-50 flex-shrink-0 overflow-hidden border border-slate-100'>
+											className='flex items-center gap-3 bg-white/5 rounded-xl p-2.5'>
+											<div className='relative w-11 h-11 rounded-lg bg-slate-800 overflow-hidden shrink-0'>
 												{p.thumbnail ? (
 													<Image
 														fill
 														src={p.thumbnail}
 														alt={p.title}
-														className='object-cover group-hover:scale-110 transition-transform duration-500'
+														className='object-cover'
 													/>
 												) : (
-													<div className='w-full h-full flex items-center justify-center text-slate-200'>
-														<ShoppingCart
-															size={24}
-														/>
+													<div className='w-full h-full flex items-center justify-center text-slate-500'>
+														<ShoppingCart size={16} />
 													</div>
 												)}
 											</div>
 											<div className='flex-1 min-w-0'>
-												<span className='text-[10px] font-black text-sky-500 tracking-widest uppercase'>
+												<p className='text-[10px] font-semibold text-orange-300 uppercase'>
 													{p.category}
-												</span>
-												<h3 className='font-black text-slate-900 truncate text-lg -mt-0.5'>
+												</p>
+												<p className='text-xs font-semibold text-white truncate'>
 													{p.title}
-												</h3>
-											</div>
-											<div className='text-right'>
-												<p className='font-black text-slate-900 text-lg'>
-													{p.currency}{" "}
-													{p.price.toLocaleString()}
 												</p>
 											</div>
+											<p className='text-xs font-bold text-white shrink-0'>
+												{p.currency} {p.price.toLocaleString()}
+											</p>
 										</div>
 									))}
 								</div>
-							</div>
-						</section>
-					</div>
-
-					{/* Right Column: Checkout Summary */}
-					<div className='lg:w-[450px]'>
-						<div className='sticky top-10 space-y-4'>
-							<div className='relative bg-slate-900 rounded-[3rem] p-8 text-white shadow-2xl shadow-slate-900/30 overflow-hidden'>
-								{/* Accent Background Decoration */}
-								<div className='absolute -top-24 -right-24 w-64 h-64 bg-sky-500/20 rounded-full blur-3xl pointer-events-none' />
-
-								<div className='flex items-center justify-between mb-8'>
-									<h2 className='text-lg sm:text-xl font-black tracking-tight'>
-										Order Summary
-									</h2>
-									<div className='bg-white/10 backdrop-blur px-3 py-1 rounded-full text-[10px] font-black tracking-widest text-white/60'>
-										{products.length} ITEMS
-									</div>
-								</div>
-
-								{/* Coupon Input */}
-								<div className='mb-8'>
-									{couponData ? (
-										<div className='bg-white/5 border border-white/10 rounded-3xl p-5 flex items-center justify-between group py-4'>
-											<div className='flex items-center gap-3'>
-												<div className='w-10 h-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center shadow-lg shadow-emerald-500/20'>
-													<Tag size={18} />
-												</div>
-												<div>
-													<p className='font-black text-white text-sm uppercase tracking-widest'>
-														{couponData.code}
-													</p>
-													<p className='text-[10px] font-bold text-emerald-400 uppercase tracking-widest'>
-														SAVED {currency}{" "}
-														{
-															couponData.discountAmount
-														}
-													</p>
-												</div>
-											</div>
-											<button
-												onClick={removeCoupon}
-												className='p-2 text-white/40 hover:text-white transition-colors uppercase font-black text-[10px] tracking-widest underline underline-offset-4 decoration-2'>
-												REMOVE
-											</button>
-										</div>
-									) : (
-										<div className='flex gap-3'>
-											<Input
-												value={couponCode}
-												onChange={(e) =>
-													setCouponCode(
-														e.target.value,
-													)
-												}
-												placeholder='DISCOUNT CODE'
-												className='h-12 rounded-[1.25rem] bg-white/5 border-0 focus-visible:ring-1 focus-visible:ring-white/20 font-bold text-xs tracking-[0.2em] placeholder:text-white/20 uppercase px-6'
-											/>
-											<Button
-												onClick={verifyCoupon}
-												disabled={
-													isVerifyingCoupon ||
-													!couponCode.trim()
-												}
-												className='h-12 w-12 min-w-[3rem] rounded-[1.25rem] bg-white text-slate-900 hover:bg-slate-100 p-0 shadow-lg shadow-white/5'>
-												{isVerifyingCoupon ? (
-													<Loader2
-														className='animate-spin'
-														size={18}
-													/>
-												) : (
-													<ChevronRight size={28} />
-												)}
-											</Button>
-										</div>
-									)}
-								</div>
-
-								{/* Pricing Details */}
-								<div className='space-y-4'>
-									<div className='flex justify-between items-center text-white/40 text-xs font-black uppercase tracking-[0.15em]'>
-										<span>Net Amount</span>
-										<span className='text-white font-bold'>
-											{currency}{" "}
-											{cartTotal.toLocaleString()}
+								<div className='pt-2 border-t border-white/10 space-y-1.5 text-xs'>
+									<div className='flex justify-between text-slate-300'>
+										<span>Subtotal</span>
+										<span>
+											{currency} {cartTotal.toLocaleString()}
 										</span>
 									</div>
 									{couponData && (
-										<div className='flex justify-between items-center text-emerald-400 text-xs font-black uppercase tracking-[0.15em]'>
-											<span>Coupon Discount</span>
+										<div className='flex justify-between text-emerald-400 font-semibold'>
+											<span>Discount ({couponData.code})</span>
 											<span>
-												-{currency}{" "}
-												{couponData.discountAmount.toLocaleString()}
+												-{currency} {couponData.discountAmount.toLocaleString()}
 											</span>
 										</div>
 									)}
-									<div className='flex justify-between items-center text-white/40 text-xs font-black uppercase tracking-[0.15em]'>
+									<div className='flex justify-between text-slate-300'>
 										<span>Platform Fee</span>
-										<span className='text-emerald-400 font-black'>
-											WAIVED
-										</span>
+										<span className='text-emerald-400 font-semibold'>Waived</span>
 									</div>
+								</div>
+							</div>
+						)}
+					</div>
+				</div>
 
-									<div className='pt-6 mt-4 border-t border-white/5'>
-										<div className='flex flex-col gap-6'>
-											<div className='flex flex-col'>
-												<p className='text-[10px] font-black text-white/30 uppercase tracking-[0.2em] mb-3'>
-													Total Payable Amount
-												</p>
-												<p className='text-4xl sm:text-5xl font-black text-white leading-none tracking-tighter'>
-													<span className='text-lg font-medium text-white/30 mr-2'>
-														{currency}
-													</span>
-													{totalWithFee.toLocaleString(
-														undefined,
-														{
-															minimumFractionDigits: 2,
-															maximumFractionDigits: 2,
-														},
-													)}
-												</p>
-											</div>
+				{/* 2-Column Layout */}
+				<div className='grid lg:grid-cols-12 gap-3.5 sm:gap-6 lg:gap-8 items-start'>
+					{/* Left Column: Numbered Steps */}
+					<div className='lg:col-span-7 space-y-3.5 sm:space-y-5 min-w-0'>
+						{/* Step 1: Account / Billing Details */}
+						<section className='bg-white rounded-xl sm:rounded-2xl border border-slate-200/80 p-3.5 sm:p-6 shadow-xs'>
+							<div className='flex items-center justify-between gap-2 mb-3 sm:mb-4'>
+								<div className='flex items-center gap-2.5 min-w-0'>
+									<div className='w-6 h-6 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-[#0b1220] text-white flex items-center justify-center text-xs sm:text-sm font-bold shrink-0'>
+										1
+									</div>
+									<div className='min-w-0'>
+										<h2 className='text-sm sm:text-lg font-bold text-[#0b1220] truncate'>
+											Account &amp; Billing
+										</h2>
+										<p className='text-[11px] sm:text-xs text-slate-500 truncate'>
+											Delivery &amp; invoice recipient
+										</p>
+									</div>
+								</div>
+								{user && (
+									<span className='inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] sm:text-[11px] font-semibold text-emerald-700 shrink-0'>
+										<CheckCircle size={11} />
+										Verified
+									</span>
+								)}
+							</div>
 
-											{/* PayU INR Conversion Display */}
-											{selectedPaymentMethod ===
-												"payu" && (
-												<div className='bg-emerald-500 rounded-[2rem] p-6 text-emerald-950 shadow-xl shadow-emerald-500/10 animate-in fade-in slide-in-from-top-4 duration-500'>
-													<p className='text-[10px] font-black uppercase tracking-[0.15em] mb-1.5 opacity-60'>
-														Estimated Local Amount
-													</p>
-													<div className='flex items-center justify-between'>
-														<p className='text-3xl font-black tracking-tighter'>
-															{convertedInr}
-														</p>
-														<div className='flex items-center gap-1.5 bg-white/20 px-2 py-1 rounded text-[9px] font-black uppercase tracking-widest'>
-															<span className='w-1.5 h-1.5 rounded-full bg-white animate-pulse' />
-															AUTO-CONVERTED
-														</div>
-													</div>
-													<p className='text-[9px] font-bold mt-2 opacity-50 uppercase tracking-widest'>
-														* INCLUDES SECURE
-														GATEWAY PROCESSING
-													</p>
-												</div>
-											)}
+							{user ? (
+								<div className='grid sm:grid-cols-2 gap-2.5 sm:gap-3 bg-[#fdf8f1] rounded-xl border border-slate-200/70 p-3 sm:p-4'>
+									<div className='flex items-center gap-2.5 min-w-0'>
+										<div className='w-7 h-7 sm:w-9 sm:h-9 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-orange-600 shrink-0'>
+											<User size={14} />
+										</div>
+										<div className='min-w-0'>
+											<p className='text-[9px] sm:text-[10px] font-semibold text-slate-500 uppercase tracking-wider'>
+												Full Name
+											</p>
+											<p className='text-xs sm:text-sm font-semibold text-[#0b1220] truncate'>
+												{user.name || "Customer"}
+											</p>
 										</div>
 									</div>
 
-									<div className='pt-6'>
-										<Button
-											onClick={handleBuy}
-											disabled={
-												isProcessing ||
-												!selectedPaymentMethod
-											}
-											className='w-full py-6 rounded-[2rem] text-lg font-black bg-white hover:bg-slate-100 text-slate-900 transition-all hover:scale-[1.02] active:scale-95 shadow-2xl shadow-white/5'>
-											{isProcessing ? (
-												<div className='flex items-center gap-3'>
-													<Loader2
-														className='animate-spin'
-														size={24}
-													/>
-													<span className='uppercase tracking-widest'>
-														Processing...
-													</span>
-												</div>
-											) : (
-												<div className='flex items-center gap-3'>
-													<Shield size={24} />
-													<span className='uppercase tracking-widest'>
-														{selectedPaymentMethod
-															? `PAY VIA ${selectedPaymentMethod.toUpperCase()}`
-															: "CONFIRM METHOD"}
-													</span>
-												</div>
-											)}
-										</Button>
+									<div className='flex items-center gap-2.5 min-w-0'>
+										<div className='w-7 h-7 sm:w-9 sm:h-9 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-orange-600 shrink-0'>
+											<Mail size={14} />
+										</div>
+										<div className='min-w-0'>
+											<p className='text-[9px] sm:text-[10px] font-semibold text-slate-500 uppercase tracking-wider'>
+												Email
+											</p>
+											<p className='text-xs sm:text-sm font-semibold text-[#0b1220] truncate'>
+												{user.email || "—"}
+											</p>
+										</div>
 									</div>
+
+									{user.phone && (
+										<div className='flex items-center gap-2.5 min-w-0 sm:col-span-2'>
+											<div className='w-7 h-7 sm:w-9 sm:h-9 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-orange-600 shrink-0'>
+												<PhoneIcon size={14} />
+											</div>
+											<div className='min-w-0'>
+												<p className='text-[9px] sm:text-[10px] font-semibold text-slate-500 uppercase tracking-wider'>
+													Phone
+												</p>
+												<p className='text-xs sm:text-sm font-semibold text-[#0b1220] truncate'>
+													{user.phone}
+												</p>
+											</div>
+										</div>
+									)}
+								</div>
+							) : (
+								<div className='flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#fdf8f1] rounded-xl border border-orange-200 p-4'>
+									<div>
+										<p className='text-sm font-bold text-[#0b1220]'>
+											Sign in required to complete purchase
+										</p>
+										<p className='text-xs text-slate-600 mt-0.5'>
+											Your purchased assets will be linked to your account.
+										</p>
+									</div>
+									<Link href='/login?redirect=/shop/checkout' className='shrink-0'>
+										<Button className='bg-[#0b1220] hover:bg-slate-800 text-white rounded-xl text-xs font-semibold px-4 py-2.5'>
+											Login / Sign Up
+										</Button>
+									</Link>
+								</div>
+							)}
+						</section>
+
+						{/* Step 2: Payment Method */}
+						<section className='bg-white rounded-xl sm:rounded-2xl border border-slate-200/80 p-3.5 sm:p-6 shadow-xs'>
+							<div className='flex items-center gap-2.5 mb-3 sm:mb-5'>
+								<div className='w-6 h-6 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-[#0b1220] text-white flex items-center justify-center text-xs sm:text-sm font-bold shrink-0'>
+									2
+								</div>
+								<div className='min-w-0'>
+									<h2 className='text-sm sm:text-lg font-bold text-[#0b1220]'>
+										Payment Method
+									</h2>
+									<p className='text-[11px] sm:text-xs text-slate-500'>
+										Select a payment gateway
+									</p>
 								</div>
 							</div>
 
-							{/* Help Section */}
-							<div className='bg-white rounded-[2rem] border border-slate-200/60 p-6 flex items-center justify-between shadow-sm'>
-								<div className='flex items-center gap-4'>
-									<div className='w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center text-slate-400'>
-										<DollarSign size={24} />
+							<div className='grid grid-cols-2 gap-2.5 sm:gap-3.5'>
+								{/* PayU India */}
+								<button
+									type='button'
+									onClick={() => setSelectedPaymentMethod("payu")}
+									className={`group relative p-3 sm:p-5 rounded-xl sm:rounded-2xl border-2 text-left transition-all cursor-pointer min-w-0 ${
+										selectedPaymentMethod === "payu"
+											? "border-orange-500 bg-orange-50/40 ring-2 sm:ring-4 ring-orange-500/10"
+											: "border-slate-200 bg-white hover:border-slate-300"
+									}`}>
+									<div className='flex justify-between items-center mb-2 sm:mb-3.5'>
+										<div
+											className={`w-4 h-4 sm:w-5 sm:h-5 rounded-full border-2 flex items-center justify-center transition-colors shrink-0 ${
+												selectedPaymentMethod === "payu"
+													? "border-orange-500 bg-orange-500"
+													: "border-slate-300"
+											}`}>
+											{selectedPaymentMethod === "payu" && (
+												<div className='w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-white' />
+											)}
+										</div>
+										<div
+											className={`p-1.5 sm:p-2 rounded-lg sm:rounded-xl transition-colors ${
+												selectedPaymentMethod === "payu"
+													? "bg-[#0b1220] text-orange-400"
+													: "bg-slate-100 text-slate-500"
+											}`}>
+											<CreditCard size={15} className='sm:w-[18px] sm:h-[18px]' />
+										</div>
 									</div>
-									<div>
-										<h4 className='text-sm font-black text-slate-900 uppercase'>
-											No Refund Policy
-										</h4>
-										<p className='text-xs text-slate-400 font-bold uppercase tracking-widest mt-0.5'>
-											Read Refund Policy
-										</p>
+									<p className='font-bold text-[#0b1220] text-xs sm:text-lg leading-tight truncate'>
+										PayU India
+									</p>
+									<p className='text-[10px] sm:text-xs text-slate-500 mt-0.5 sm:mt-1 font-medium truncate'>
+										UPI • Cards • Bank
+									</p>
+								</button>
+
+								{/* Binance Pay */}
+								<button
+									type='button'
+									onClick={() => setSelectedPaymentMethod("binance")}
+									className={`group relative p-3 sm:p-5 rounded-xl sm:rounded-2xl border-2 text-left transition-all cursor-pointer min-w-0 ${
+										selectedPaymentMethod === "binance"
+											? "border-orange-500 bg-orange-50/40 ring-2 sm:ring-4 ring-orange-500/10"
+											: "border-slate-200 bg-white hover:border-slate-300"
+									}`}>
+									<div className='flex justify-between items-center mb-2 sm:mb-3.5'>
+										<div
+											className={`w-4 h-4 sm:w-5 sm:h-5 rounded-full border-2 flex items-center justify-center transition-colors shrink-0 ${
+												selectedPaymentMethod === "binance"
+													? "border-orange-500 bg-orange-500"
+													: "border-slate-300"
+											}`}>
+											{selectedPaymentMethod === "binance" && (
+												<div className='w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-white' />
+											)}
+										</div>
+										<div
+											className={`p-1.5 sm:p-2 rounded-lg sm:rounded-xl transition-colors ${
+												selectedPaymentMethod === "binance"
+													? "bg-[#0b1220] text-orange-400"
+													: "bg-slate-100 text-slate-500"
+											}`}>
+											<Zap size={15} className='sm:w-[18px] sm:h-[18px]' />
+										</div>
 									</div>
-								</div>
-								<Link
-									href={`/refund-policy`}
-									target='_blank'
-									className='p-3 bg-emerald-50 text-emerald-600 rounded-xl hover:bg-emerald-100 transition-colors'>
-									<ExternalLink size={20} />
-								</Link>
+									<p className='font-bold text-[#0b1220] text-xs sm:text-lg leading-tight truncate'>
+										Binance Pay
+									</p>
+									<p className='text-[10px] sm:text-xs text-slate-500 mt-0.5 sm:mt-1 font-medium truncate'>
+										USDT (TRC20/BEP20)
+									</p>
+								</button>
 							</div>
-							<div className='bg-white rounded-[2rem] border border-slate-200/60 p-6 flex items-center justify-between shadow-sm'>
-								<div className='flex items-center gap-4'>
-									<div className='w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center text-slate-400'>
-										<Shield size={24} />
-									</div>
+
+							{/* Contextual Payment Instructions */}
+							{selectedPaymentMethod === "payu" && (
+								<div className='mt-4 rounded-xl bg-[#fdf8f1] border border-orange-200/80 p-3.5 flex items-start gap-3 text-xs text-slate-700'>
+									<Shield size={16} className='text-orange-600 shrink-0 mt-0.5' />
 									<div>
-										<h4 className='text-sm font-black text-slate-900 uppercase'>
-											Need Support?
-										</h4>
-										<p className='text-xs text-slate-400 font-bold uppercase tracking-widest mt-0.5'>
-											Contact 24/7 Desk
+										<p className='font-semibold text-[#0b1220]'>
+											PayU Secure Redirect ({convertedInr})
+										</p>
+										<p className='text-slate-600 mt-0.5'>
+											You will be redirected to PayU India to pay via UPI, Debit/Credit
+											Card, or NetBanking. Amount is auto-converted to INR.
 										</p>
 									</div>
 								</div>
-								<Link
-									href={`https://wa.me/${PHONE}`}
-									target='_blank'
-									className='p-3 bg-emerald-50 text-emerald-600 rounded-xl hover:bg-emerald-100 transition-colors'>
-									<ExternalLink size={20} />
-								</Link>
+							)}
+
+							{selectedPaymentMethod === "binance" && (
+								<div className='mt-4 rounded-xl bg-[#fdf8f1] border border-orange-200/80 p-3.5 flex items-start gap-3 text-xs text-slate-700'>
+									<Wallet size={16} className='text-orange-600 shrink-0 mt-0.5' />
+									<div>
+										<p className='font-semibold text-[#0b1220]'>
+											Manual Crypto Verification
+										</p>
+										<p className='text-slate-600 mt-0.5'>
+											Click &ldquo;Pay via Binance&rdquo; to view the recipient wallet
+											address &amp; Binance ID, then submit your Transaction Hash (TxID).
+										</p>
+									</div>
+								</div>
+							)}
+						</section>
+
+						{/* Step 3: Promo / Coupon Code */}
+						<section className='bg-white rounded-xl sm:rounded-2xl border border-slate-200/80 p-3.5 sm:p-6 shadow-xs'>
+							<div className='flex items-center gap-2.5 mb-3 sm:mb-4'>
+								<div className='w-6 h-6 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-[#0b1220] text-white flex items-center justify-center text-xs sm:text-sm font-bold shrink-0'>
+									3
+								</div>
+								<div className='min-w-0'>
+									<h2 className='text-sm sm:text-lg font-bold text-[#0b1220]'>
+										Promo / Coupon Code
+									</h2>
+									<p className='text-[11px] sm:text-xs text-slate-500'>
+										Apply a discount code if you have one
+									</p>
+								</div>
+							</div>
+
+							{couponData ? (
+								<div className='bg-emerald-50 border border-emerald-200 rounded-xl p-3 sm:p-4 flex items-center justify-between gap-3'>
+									<div className='flex items-center gap-2.5 min-w-0'>
+										<div className='w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0'>
+											<Tag size={15} />
+										</div>
+										<div className='min-w-0'>
+											<p className='font-bold text-[#0b1220] text-xs sm:text-sm uppercase tracking-wider truncate'>
+												{couponData.code}
+											</p>
+											<p className='text-[11px] sm:text-xs font-semibold text-emerald-700'>
+												Saved {currency} {couponData.discountAmount.toLocaleString()}
+											</p>
+										</div>
+									</div>
+									<button
+										type='button'
+										onClick={removeCoupon}
+										className='px-2.5 py-1 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors shrink-0 cursor-pointer'>
+										Remove
+									</button>
+								</div>
+							) : (
+								<div className='flex gap-2'>
+									<Input
+										value={couponCode}
+										onChange={(e) => setCouponCode(e.target.value)}
+										placeholder='Enter discount code'
+										className='h-9 sm:h-11 rounded-lg sm:rounded-xl bg-[#fdf8f1] border-slate-200 focus-visible:ring-orange-500 font-semibold text-xs sm:text-sm uppercase tracking-wider placeholder:normal-case placeholder:tracking-normal placeholder:font-normal placeholder:text-slate-400 px-3 sm:px-4 text-[#0b1220] min-w-0'
+									/>
+									<Button
+										type='button'
+										onClick={verifyCoupon}
+										disabled={isVerifyingCoupon || !couponCode.trim()}
+										className='h-9 sm:h-11 px-4 sm:px-5 rounded-lg sm:rounded-xl bg-[#0b1220] hover:bg-slate-800 text-white font-semibold text-xs sm:text-sm shrink-0 cursor-pointer'>
+										{isVerifyingCoupon ? (
+											<Loader2 className='animate-spin' size={15} />
+										) : (
+											"Apply"
+										)}
+									</Button>
+								</div>
+							)}
+						</section>
+					</div>
+
+					{/* Right Column: Sticky Navy Order Summary */}
+					<div className='lg:col-span-5 lg:sticky lg:top-24 space-y-4 min-w-0'>
+						<div className='relative bg-[#0b1220] rounded-xl sm:rounded-2xl p-4 sm:p-7 text-white shadow-xl border border-white/10 overflow-hidden'>
+							<div className='absolute -top-24 -right-24 w-56 h-56 bg-orange-500/15 rounded-full blur-3xl pointer-events-none' />
+
+							<div className='flex items-center justify-between mb-5'>
+								<h2 className='text-lg sm:text-xl font-bold tracking-tight'>
+									Order Summary
+								</h2>
+								<span className='bg-white/10 border border-white/10 px-2.5 py-1 rounded-lg text-[11px] font-semibold tracking-wider text-orange-300 uppercase'>
+									{products.length} {products.length === 1 ? "Item" : "Items"}
+								</span>
+							</div>
+
+							{/* Itemized List */}
+							<div className='space-y-3 mb-5 max-h-64 overflow-y-auto pr-1'>
+								{products.map((p) => (
+									<div
+										key={p._id}
+										className='flex items-center gap-3.5 bg-white/5 border border-white/5 rounded-xl p-3'>
+										<div className='relative w-12 h-12 rounded-lg bg-slate-800 flex-shrink-0 overflow-hidden border border-white/10'>
+											{p.thumbnail ? (
+												<Image
+													fill
+													src={p.thumbnail}
+													alt={p.title}
+													className='object-cover'
+												/>
+											) : (
+												<div className='w-full h-full flex items-center justify-center text-slate-500'>
+													<ShoppingCart size={18} />
+												</div>
+											)}
+										</div>
+										<div className='flex-1 min-w-0'>
+											<span className='text-[10px] font-semibold text-orange-300 tracking-wider uppercase block'>
+												{p.category}
+											</span>
+											<h3 className='font-semibold text-white truncate text-sm'>
+												{p.title}
+											</h3>
+										</div>
+										<div className='text-right shrink-0'>
+											<p className='font-bold text-white text-sm'>
+												{p.currency} {p.price.toLocaleString()}
+											</p>
+										</div>
+									</div>
+								))}
+							</div>
+
+							{/* Pricing Breakdown */}
+							<div className='space-y-3 pt-4 border-t border-white/10 text-sm'>
+								<div className='flex justify-between items-center text-slate-300'>
+									<span>Subtotal</span>
+									<span className='text-white font-semibold'>
+										{currency} {cartTotal.toLocaleString()}
+									</span>
+								</div>
+								{couponData && (
+									<div className='flex justify-between items-center text-emerald-400 font-semibold'>
+										<span>Discount ({couponData.code})</span>
+										<span>
+											-{currency} {couponData.discountAmount.toLocaleString()}
+										</span>
+									</div>
+								)}
+								<div className='flex justify-between items-center text-slate-300'>
+									<span>Platform Fee</span>
+									<span className='text-emerald-400 font-semibold text-xs uppercase tracking-wider'>
+										Waived
+									</span>
+								</div>
+
+								<div className='pt-4 mt-2 border-t border-white/10'>
+									<p className='text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1'>
+										Total Payable Amount
+									</p>
+									<p className='text-3xl sm:text-4xl font-bold text-white tracking-tight'>
+										<span className='text-base font-medium text-slate-400 mr-1.5'>
+											{currency}
+										</span>
+										{totalWithFee.toLocaleString(undefined, {
+											minimumFractionDigits: 2,
+											maximumFractionDigits: 2,
+										})}
+									</p>
+
+									{/* PayU INR Conversion Display */}
+									{selectedPaymentMethod === "payu" && (
+										<div className='mt-4 bg-emerald-500/15 border border-emerald-500/30 rounded-xl p-4 text-emerald-200'>
+											<div className='flex items-center justify-between gap-2 mb-1'>
+												<p className='text-[10px] font-bold uppercase tracking-wider text-emerald-300'>
+													Estimated Local Amount
+												</p>
+												<span className='inline-flex items-center gap-1 bg-emerald-500/20 px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider text-emerald-300'>
+													<span className='w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse' />
+													Auto-Converted
+												</span>
+											</div>
+											<p className='text-2xl font-bold text-white tracking-tight'>
+												{convertedInr}
+											</p>
+											<p className='text-[10px] text-emerald-300/80 mt-1'>
+												Includes secure gateway processing
+											</p>
+										</div>
+									)}
+								</div>
+
+								<div className='pt-3'>
+									<Button
+										type='button'
+										onClick={handleBuy}
+										disabled={isProcessing || !selectedPaymentMethod}
+										className='w-full py-6 rounded-xl text-base font-bold bg-orange-500 hover:bg-orange-600 disabled:bg-white/10 disabled:text-white/40 text-white transition-all shadow-lg shadow-orange-500/25 cursor-pointer'>
+										{isProcessing ? (
+											<span className='flex items-center gap-2.5'>
+												<Loader2 className='animate-spin' size={20} />
+												<span>Processing...</span>
+											</span>
+										) : (
+											<span className='flex items-center gap-2.5'>
+												<Shield size={20} />
+												<span>
+													{selectedPaymentMethod
+														? `Pay via ${selectedPaymentMethod === "payu" ? "PayU" : "Binance"}`
+														: "Select Payment Method"}
+												</span>
+											</span>
+										)}
+									</Button>
+								</div>
 							</div>
 						</div>
+
+						{/* Help & Policy Cards */}
+						<div className='grid sm:grid-cols-2 lg:grid-cols-1 gap-3'>
+							<Link
+								href='/refund-policy'
+								target='_blank'
+								className='bg-white rounded-2xl border border-slate-200/80 p-4 flex items-center justify-between shadow-xs hover:border-orange-300 transition-colors group'>
+								<div className='flex items-center gap-3.5'>
+									<div className='w-10 h-10 rounded-xl bg-[#fdf8f1] border border-slate-200/70 flex items-center justify-center text-orange-600 shrink-0'>
+										<DollarSign size={18} />
+									</div>
+									<div>
+										<h4 className='text-sm font-bold text-[#0b1220]'>
+											No Refund Policy
+										</h4>
+										<p className='text-xs text-slate-500'>Read Refund Policy</p>
+									</div>
+								</div>
+								<ExternalLink
+									size={16}
+									className='text-slate-400 group-hover:text-orange-600 transition-colors'
+								/>
+							</Link>
+
+							<Link
+								href={`https://wa.me/${PHONE}`}
+								target='_blank'
+								className='bg-white rounded-2xl border border-slate-200/80 p-4 flex items-center justify-between shadow-xs hover:border-orange-300 transition-colors group'>
+								<div className='flex items-center gap-3.5'>
+									<div className='w-10 h-10 rounded-xl bg-[#fdf8f1] border border-slate-200/70 flex items-center justify-center text-emerald-600 shrink-0'>
+										<Shield size={18} />
+									</div>
+									<div>
+										<h4 className='text-sm font-bold text-[#0b1220]'>
+											Need Support?
+										</h4>
+										<p className='text-xs text-slate-500'>Contact 24/7 Desk</p>
+									</div>
+								</div>
+								<ExternalLink
+									size={16}
+									className='text-slate-400 group-hover:text-orange-600 transition-colors'
+								/>
+							</Link>
+						</div>
 					</div>
+				</div>
+			</div>
+
+			{/* Mobile Sticky Pay Bar */}
+			<div className='lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#0b1220]/95 backdrop-blur-md border-t border-white/10 px-4 py-3 text-white shadow-2xl'>
+				<div className='flex items-center justify-between gap-3 max-w-lg mx-auto'>
+					<div className='min-w-0'>
+						<p className='text-[11px] text-slate-400 font-medium'>
+							{selectedPaymentMethod === "payu"
+								? `PayU (${convertedInr})`
+								: "Total Payable"}
+						</p>
+						<p className='text-lg font-bold text-white leading-tight'>
+							{currency}{" "}
+							{totalWithFee.toLocaleString(undefined, {
+								minimumFractionDigits: 2,
+								maximumFractionDigits: 2,
+							})}
+						</p>
+					</div>
+					<Button
+						type='button'
+						onClick={handleBuy}
+						disabled={isProcessing || !selectedPaymentMethod}
+						className='bg-orange-500 hover:bg-orange-600 disabled:bg-white/15 disabled:text-white/50 text-white font-bold px-5 py-5 rounded-xl shadow-lg shadow-orange-500/25 text-sm shrink-0'>
+						{isProcessing ? (
+							<Loader2 className='animate-spin' size={18} />
+						) : selectedPaymentMethod ? (
+							`Pay via ${selectedPaymentMethod === "payu" ? "PayU" : "Binance"}`
+						) : (
+							"Select Method"
+						)}
+					</Button>
 				</div>
 			</div>
 
@@ -774,124 +986,143 @@ export default function CheckoutComponent() {
 			<Dialog
 				open={showTransactionDialog}
 				onOpenChange={setShowTransactionDialog}>
-				<DialogContent className='max-w-md rounded-[2rem] p-0 border-0 shadow-2xl overflow-hidden bg-white'>
-					<DialogHeader className='p-10 pb-0'>
-						<div className='flex items-center gap-3 mb-2'>
-							<div className='p-2 bg-amber-50 text-amber-500 rounded-xl'>
-								<Wallet size={20} />
+				<DialogContent className='max-w-md rounded-2xl p-0 border border-slate-200 shadow-2xl overflow-hidden bg-white'>
+					<DialogHeader className='bg-[#0b1220] text-white p-6'>
+						<div className='flex items-center gap-2.5 mb-2'>
+							<div className='p-2 bg-orange-500/20 text-orange-400 rounded-lg'>
+								<Wallet size={18} />
 							</div>
-							<p className='text-[10px] font-black text-amber-500 uppercase tracking-[0.2em]'>
+							<p className='text-[11px] font-bold text-orange-300 uppercase tracking-wider'>
 								Crypto Verification
 							</p>
 						</div>
-						<DialogTitle className='text-3xl font-black text-slate-900 tracking-tight leading-none mb-2'>
+						<DialogTitle className='text-2xl font-bold text-white tracking-tight'>
 							Complete Transfer
 						</DialogTitle>
-						<p className='text-slate-400 text-sm font-medium'>
+						<p className='text-slate-300 text-sm'>
 							Send{" "}
-							<span className='text-slate-900 font-bold'>
+							<span className='text-white font-bold'>
 								{currency} {finalTotal}
 							</span>{" "}
 							(USDT BEP-20) to clear invoice.
 						</p>
 					</DialogHeader>
 
-					<div className='p-4 space-y-4'>
-						<div className='bg-slate-50/50 rounded-2xl p-2 relative'>
-							<div className='flex flex-col items-center'>
-								{/* <div className='bg-white p-2 rounded-[2.5rem] shadow-xl shadow-slate-200/50 mb-3 border border-slate-100'>
-									<Image src={paymentDetails.binanceQrUrl} alt='QR' width={180} height={180} className='rounded-2xl opacity-90' />
-								</div> */}
-
-								<div className='w-full space-y-2'>
-									<p className='text-[10px] font-black text-slate-400 uppercase tracking-widest text-center'>
-										Recipient Wallet Address
+					<div className='p-5 space-y-4'>
+						<div className='bg-[#fdf8f1] rounded-xl border border-slate-200/80 p-4 space-y-3'>
+							<div className='space-y-1.5'>
+								<p className='text-[11px] font-bold text-slate-500 uppercase tracking-wider'>
+									Recipient Wallet Address
+								</p>
+								<div className='bg-white p-2.5 rounded-xl border border-slate-200 flex items-center justify-between gap-2'>
+									<p className='font-mono text-xs break-all text-[#0b1220] font-semibold flex-1'>
+										{paymentDetails.binanceWallet}
 									</p>
-									<div className='bg-white p-2 rounded-3xl border border-slate-200/60 shadow-sm flex items-center justify-between group transition-all hover:border-slate-300'>
-										<p className='font-mono pl-2 text-[12px] break-all text-slate-500 font-black tracking-tight flex-1'>
-											{paymentDetails.binanceWallet}
-										</p>
-										<button
-											onClick={() => {
-												navigator.clipboard.writeText(
-													paymentDetails.binanceWallet,
-												);
-												toast.success(
-													"Wallet Address Copied!",
-												);
-											}}
-											className='ml-4 p-2 bg-slate-900 text-white rounded-2xl hover:bg-slate-800 transition-all shadow-lg shadow-slate-900/10 active:scale-90'>
-											<Copy size={16} />
-										</button>
-									</div>
+									<button
+										type='button'
+										onClick={() => {
+											navigator.clipboard.writeText(
+												paymentDetails.binanceWallet,
+											);
+											toast.success("Wallet Address Copied!");
+										}}
+										className='p-2 bg-[#0b1220] text-white rounded-lg hover:bg-slate-800 transition-colors shrink-0 cursor-pointer'>
+										<Copy size={15} />
+									</button>
 								</div>
-								<div className='w-full pt-2 space-y-2'>
-									<p className='text-[10px] font-black text-slate-400 uppercase tracking-widest text-center'>
-										Recipient Binance ID
+							</div>
+
+							<div className='space-y-1.5'>
+								<p className='text-[11px] font-bold text-slate-500 uppercase tracking-wider'>
+									Recipient Binance ID
+								</p>
+								<div className='bg-white p-2.5 rounded-xl border border-slate-200 flex items-center justify-between gap-2'>
+									<p className='font-mono text-xs break-all text-[#0b1220] font-semibold flex-1'>
+										{paymentDetails.binanceId}
 									</p>
-									<div className='bg-white p-2 rounded-3xl border border-slate-200/60 shadow-sm flex items-center justify-between group transition-all hover:border-slate-300'>
-										<p className='font-mono pl-2 text-[12px] break-all text-slate-500 font-black tracking-tight flex-1'>
-											{paymentDetails.binanceId}
-										</p>
-										<button
-											onClick={() => {
-												navigator.clipboard.writeText(
-													paymentDetails.binanceId,
-												);
-												toast.success(
-													"Binance ID Copied!",
-												);
-											}}
-											className='ml-4 p-2 bg-slate-900 text-white rounded-2xl hover:bg-slate-800 transition-all shadow-lg shadow-slate-900/10 active:scale-90'>
-											<Copy size={16} />
-										</button>
-									</div>
+									<button
+										type='button'
+										onClick={() => {
+											navigator.clipboard.writeText(
+												paymentDetails.binanceId,
+											);
+											toast.success("Binance ID Copied!");
+										}}
+										className='p-2 bg-[#0b1220] text-white rounded-lg hover:bg-slate-800 transition-colors shrink-0 cursor-pointer'>
+										<Copy size={15} />
+									</button>
 								</div>
 							</div>
 						</div>
 
-						<div className='space-y-2'>
-							<div className='flex items-center justify-between px-2'>
-								<label className='text-[10px] font-black text-slate-900 uppercase tracking-widest'>
+						<div className='space-y-1.5'>
+							<div className='flex items-center justify-between'>
+								<label className='text-xs font-bold text-[#0b1220] uppercase tracking-wider'>
 									Transaction Hash (TxID)
 								</label>
-								<span className='text-[9px] font-black text-rose-500 uppercase tracking-widest flex items-center gap-1 animate-pulse'>
-									<Lock size={10} /> REQUIRED
+								<span className='text-[10px] font-bold text-rose-600 uppercase tracking-wider flex items-center gap-1'>
+									<Lock size={10} /> Required
 								</span>
 							</div>
 							<Input
 								value={transactionId}
-								onChange={(e) =>
-									setTransactionId(e.target.value)
-								}
+								onChange={(e) => setTransactionId(e.target.value)}
 								placeholder='0x7a...'
-								className='h-10 md:h-12 rounded-2xl bg-white border-2 border-slate-100 focus-visible:ring-1 focus-visible:ring-slate-200 font-bold text-sm tracking-widest placeholder:text-slate-300 uppercase px-6 text-slate-700'
+								className='h-11 rounded-xl bg-white border-slate-200 focus-visible:ring-orange-500 font-semibold text-sm tracking-wider placeholder:text-slate-400 px-4 text-[#0b1220]'
 							/>
 						</div>
 
 						<Button
+							type='button'
 							onClick={submitTransactionId}
 							disabled={isVerifying || !transactionId.trim()}
-							className='w-full py-7 rounded-[2rem] bg-slate-900 hover:bg-slate-800 text-white font-black text-lg md:text-xl transition-all shadow-2xl shadow-slate-900/20'>
+							className='w-full py-6 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-base transition-all shadow-lg shadow-orange-500/20 cursor-pointer'>
 							{isVerifying ? (
-								<div className='flex items-center gap-3'>
-									<Loader2 className='animate-spin' />
-									<span className='uppercase tracking-[0.2em]'>
-										VERIFYING...
-									</span>
-								</div>
+								<span className='flex items-center gap-2'>
+									<Loader2 className='animate-spin' size={18} />
+									<span>Verifying...</span>
+								</span>
 							) : (
-								<div className='flex items-center gap-3'>
-									<CheckCircle size={24} />
-									<span className='uppercase tracking-[0.2em]'>
-										SUBMIT PAYMENT
-									</span>
-								</div>
+								<span className='flex items-center gap-2'>
+									<CheckCircle size={18} />
+									<span>Submit Payment</span>
+								</span>
 							)}
 						</Button>
 					</div>
 				</DialogContent>
 			</Dialog>
+
+			{/* Sticky Mobile Bottom Pay Bar */}
+			<div className='lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#0b1220]/95 backdrop-blur-md border-t border-white/10 px-3.5 py-2.5 shadow-2xl'>
+				<div className='max-w-7xl mx-auto flex items-center justify-between gap-3'>
+					<div className='min-w-0'>
+						<p className='text-[10px] font-medium uppercase tracking-wider text-slate-400'>
+							Total Payable
+						</p>
+						<p className='text-base font-bold text-white truncate'>
+							{currency}{" "}
+							{totalWithFee.toLocaleString(undefined, {
+								minimumFractionDigits: 2,
+								maximumFractionDigits: 2,
+							})}
+						</p>
+					</div>
+					<Button
+						type='button'
+						onClick={handleBuy}
+						disabled={isProcessing || !selectedPaymentMethod}
+						className='h-10 px-5 rounded-xl text-xs font-bold bg-orange-500 hover:bg-orange-600 disabled:bg-white/10 disabled:text-white/40 text-white shrink-0 cursor-pointer'>
+						{isProcessing ? (
+							<Loader2 className='animate-spin' size={15} />
+						) : selectedPaymentMethod ? (
+							`Pay via ${selectedPaymentMethod === "payu" ? "PayU" : "Binance"}`
+						) : (
+							"Select Payment"
+						)}
+					</Button>
+				</div>
+			</div>
 		</div>
 	);
 }

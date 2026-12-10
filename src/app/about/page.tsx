@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { Card, CardContent } from "@/components/ui/card";
+import Image from "next/image";
+import type { Metadata } from "next";
 import {
 	Facebook,
 	Mail,
 	Phone,
 	MessageCircle,
-	ExternalLink,
 	CheckCircle,
 	Shield,
 	Zap,
@@ -14,9 +14,10 @@ import {
 	Globe,
 	Star,
 	ArrowRight,
+	Store,
+	ShoppingBag,
+	Wrench,
 } from "lucide-react";
-import Image from "next/image";
-import type { Metadata } from "next";
 import { EMAIL, PHONE } from "@/lib/constant";
 
 export const metadata: Metadata = {
@@ -26,6 +27,29 @@ export const metadata: Metadata = {
 };
 
 export default function About() {
+	const metrics = [
+		{
+			value: "100%",
+			label: "Verified Listings",
+			detail: "Manual traffic & revenue vetting",
+		},
+		{
+			value: "Escrow",
+			label: "Protected Transfers",
+			detail: "Safe handover for every deal",
+		},
+		{
+			value: "< 12h",
+			label: "Support Response",
+			detail: "Direct guidance from specialists",
+		},
+		{
+			value: "Global",
+			label: "Buyer & Seller Network",
+			detail: "Connecting digital operators worldwide",
+		},
+	];
+
 	const features = [
 		{
 			icon: Shield,
@@ -68,249 +92,304 @@ export default function About() {
 		"Mobile Applications",
 	];
 
+	const offerings = [
+		{
+			icon: Store,
+			title: "Marketplace",
+			description:
+				"Buy and sell vetted websites, YouTube channels, SaaS products, e-commerce stores, and social properties with escrow-backed handovers.",
+			href: "/marketplace",
+			cta: "Explore Marketplace",
+		},
+		{
+			icon: ShoppingBag,
+			title: "Digital Shop",
+			description:
+				"Access ready-to-deploy digital products, themes, scripts, and growth resources built to accelerate your online business.",
+			href: "/shop",
+			cta: "Browse Digital Shop",
+		},
+		{
+			icon: Wrench,
+			title: "Services",
+			description:
+				"Work directly with our team for AdSense approval, monetization setup, web development, and tailored digital growth solutions.",
+			href: "/contact",
+			cta: "Request a Service",
+		},
+	];
+
 	return (
-		<div className='min-h-screen bg-linear-to-br from-slate-50 via-white to-slate-100'>
-			{/* Hero Section */}
-			<div className='relative overflow-hidden bg-linear-to-r from-sky-500 via-blue-500 to-cyan-500 py-12 md:py-16'>
-				<div className='absolute top-0 right-0 w-96 h-96 bg-white/10 rounded-full blur-3xl' />
-				<div className='absolute bottom-0 left-0 w-96 h-96 bg-white/10 rounded-full blur-3xl' />
-				<div className='max-w-4xl mx-auto px-4 md:px-8 text-center relative z-10'>
-					<h1 className='text-4xl md:text-5xl lg:text-6xl font-bold text-white mb-4'>
+		<div className='min-h-screen bg-[#fdf8f1] text-slate-900 pb-20'>
+			{/* Dark Navy Hero */}
+			<section className='relative overflow-hidden bg-[#0b1220] text-white border-b border-white/10'>
+				<div className='pointer-events-none absolute -top-24 right-0 w-96 h-96 rounded-full bg-orange-500/20 blur-3xl' />
+				<div className='pointer-events-none absolute -bottom-24 left-10 w-72 h-72 rounded-full bg-orange-500/10 blur-3xl' />
+				<div className='relative max-w-6xl mx-auto px-4 md:px-8 py-14 md:py-20'>
+					<p className='text-xs font-semibold uppercase tracking-widest text-orange-400 mb-3'>
 						About Deelzo
+					</p>
+					<h1 className='text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight max-w-3xl leading-[1.15]'>
+						The trusted marketplace for buying &amp; selling digital assets
 					</h1>
-					<p className='text-white/90 text-lg md:text-xl max-w-2xl mx-auto'>
-						The trusted marketplace for buying and selling digital
-						assets. Empowering entrepreneurs and digital investors
-						worldwide.
+					<p className='mt-4 text-slate-300 max-w-2xl text-base md:text-lg leading-relaxed'>
+						Empowering entrepreneurs and digital investors worldwide to
+						discover, evaluate, and acquire verified digital properties with
+						confidence.
 					</p>
 				</div>
-			</div>
+			</section>
 
-			{/* Content */}
-			<div className='max-w-6xl mx-auto px-4 md:px-8 py-12 md:py-16'>
-				{/* Mission Section */}
-				<Card className='bg-white border border-slate-200 shadow-lg mb-8'>
-					<CardContent className='p-6 md:p-8'>
-						<div className='flex items-start gap-4 mb-4'>
-							<div className='w-12 h-12 rounded-xl bg-linear-to-br from-sky-500 to-blue-500 flex items-center justify-center shrink-0'>
-								<Star size={24} className='text-white' />
+			<div className='max-w-6xl mx-auto px-4 md:px-8 pt-12 space-y-14'>
+				{/* 4-Card Platform Metrics */}
+				<section className='grid grid-cols-2 lg:grid-cols-4 gap-4'>
+					{metrics.map((item) => (
+						<div
+							key={item.label}
+							className='bg-white rounded-2xl border border-slate-200 p-5 md:p-6 shadow-xs'>
+							<p className='text-2xl md:text-3xl font-bold text-[#0b1220] tracking-tight'>
+								{item.value}
+							</p>
+							<p className='mt-1 text-sm font-semibold text-orange-600'>
+								{item.label}
+							</p>
+							<p className='mt-1 text-xs text-slate-500 leading-relaxed'>
+								{item.detail}
+							</p>
+						</div>
+					))}
+				</section>
+
+				{/* Mission & Story */}
+				<section className='grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch'>
+					<div className='lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-6 md:p-8 flex flex-col justify-between shadow-xs'>
+						<div>
+							<div className='inline-flex items-center gap-2 rounded-lg bg-orange-50 border border-orange-200/70 px-3 py-1 text-xs font-semibold text-orange-700 mb-4'>
+								<Star size={14} className='text-orange-500' />
+								Our Mission &amp; Commitment
 							</div>
-							<div>
-								<h2 className='text-2xl md:text-3xl font-bold text-slate-900 mb-3'>
-									Our Mission
-								</h2>
-								<p className='text-slate-600 leading-relaxed text-base md:text-lg'>
-									Deelzo is a trusted marketplace for buying
-									and selling digital assets. We empower
-									entrepreneurs and digital investors to
-									discover, evaluate, and acquire high-quality
-									digital properties with confidence.
-								</p>
+							<h2 className='text-2xl md:text-3xl font-bold text-[#0b1220] mb-4'>
+								Built for transparent, high-trust digital acquisitions
+							</h2>
+							<p className='text-slate-600 leading-relaxed text-base mb-4'>
+								Deelzo is a trusted marketplace for buying and selling digital
+								assets. We empower entrepreneurs and digital investors to
+								discover, evaluate, and acquire high-quality digital properties
+								with confidence.
+							</p>
+							<p className='text-slate-600 leading-relaxed text-base'>
+								We are committed to maintaining the highest standards of
+								integrity, transparency, and customer service. Every transaction
+								on Deelzo is protected by our comprehensive verification process
+								and secure payment system.
+							</p>
+						</div>
+
+						<div className='mt-6 pt-6 border-t border-slate-100 flex flex-wrap gap-2'>
+							{assetTypes.map((item) => (
+								<span
+									key={item}
+									className='inline-flex items-center gap-1.5 rounded-lg bg-[#fdf8f1] border border-slate-200 px-3 py-1.5 text-xs font-semibold text-[#0b1220]'>
+									<CheckCircle size={13} className='text-orange-500' />
+									{item}
+								</span>
+							))}
+						</div>
+					</div>
+
+					{/* Founder Story Card */}
+					<div className='lg:col-span-5 bg-white rounded-2xl border border-slate-200 overflow-hidden flex flex-col shadow-xs'>
+						<div className='bg-[#0b1220] text-white p-6 md:p-7 relative overflow-hidden'>
+							<div className='pointer-events-none absolute -top-12 -right-12 w-40 h-40 rounded-full bg-orange-500/20 blur-2xl' />
+							<div className='relative flex items-center gap-4'>
+								<div className='w-16 h-16 rounded-2xl bg-orange-500 text-white flex items-center justify-center text-xl font-bold shrink-0 shadow-md'>
+									DR
+								</div>
+								<div>
+									<p className='text-xs font-semibold uppercase tracking-widest text-orange-400'>
+										Founder Story
+									</p>
+									<h3 className='text-xl font-bold text-white mt-0.5'>
+										AdSense Guru (Amit Kumar)
+									</h3>
+								</div>
 							</div>
 						</div>
-					</CardContent>
-				</Card>
+						<div className='p-6 md:p-7 flex-1 flex flex-col justify-between'>
+							<p className='text-slate-600 text-sm md:text-base leading-relaxed'>
+								Hi, I&apos;m <strong className='text-[#0b1220]'>AdSense Guru (Amit Kumar)</strong>,
+								the founder and creator of Deelzo. With extensive experience in
+								web development and digital solutions, I built this platform to
+								connect buyers and sellers of premium digital assets in a secure
+								and trustworthy environment.
+							</p>
+							<div className='mt-6 flex flex-wrap gap-2.5'>
+								<Link
+									href='https://www.facebook.com/adsenseguruteam'
+									target='_blank'
+									rel='noopener noreferrer'
+									className='inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 bg-[#fdf8f1] text-xs font-semibold text-[#0b1220] hover:border-orange-300 hover:text-orange-600 transition-colors'>
+									<Facebook size={15} />
+									Facebook
+								</Link>
+								<a
+									href={`mailto:${EMAIL}`}
+									className='inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 bg-[#fdf8f1] text-xs font-semibold text-[#0b1220] hover:border-orange-300 hover:text-orange-600 transition-colors'>
+									<Mail size={15} />
+									Email
+								</a>
+								<a
+									href={`https://wa.me/${PHONE}`}
+									target='_blank'
+									rel='noopener noreferrer'
+									className='inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 bg-[#fdf8f1] text-xs font-semibold text-[#0b1220] hover:border-orange-300 hover:text-orange-600 transition-colors'>
+									<Phone size={15} />
+									WhatsApp
+								</a>
+							</div>
+						</div>
+					</div>
+				</section>
 
-				{/* Why Choose Deelzo */}
-				<div className='mb-12'>
-					<h2 className='text-3xl md:text-4xl font-bold text-slate-900 mb-8 text-center'>
-						Why Choose Deelzo?
-					</h2>
-					<div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6'>
-						{features.map((feature, index) => {
+				{/* Core Values Grid */}
+				<section>
+					<div className='max-w-2xl mb-8'>
+						<p className='text-xs font-semibold uppercase tracking-widest text-orange-600 mb-2'>
+							Core Values
+						</p>
+						<h2 className='text-2xl md:text-3xl font-bold text-[#0b1220]'>
+							Why operators &amp; investors choose Deelzo
+						</h2>
+					</div>
+					<div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5'>
+						{features.map((feature) => {
 							const Icon = feature.icon;
 							return (
-								<Card
-									key={index}
-									className='bg-white border border-slate-200 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1'>
-									<CardContent className='p-6'>
-										<div className='w-12 h-12 rounded-xl bg-linear-to-br from-sky-500 to-blue-500 flex items-center justify-center mb-4'>
-											<Icon
-												size={24}
-												className='text-white'
-											/>
-										</div>
-										<h3 className='text-lg font-bold text-slate-900 mb-2'>
-											{feature.title}
-										</h3>
-										<p className='text-slate-600 text-sm leading-relaxed'>
-											{feature.description}
-										</p>
-									</CardContent>
-								</Card>
+								<div
+									key={feature.title}
+									className='bg-white rounded-2xl border border-slate-200 p-6 hover:border-orange-300 hover:shadow-md transition-all'>
+									<div className='w-11 h-11 rounded-xl bg-[#0b1220] text-orange-400 flex items-center justify-center mb-4'>
+										<Icon size={20} />
+									</div>
+									<h3 className='text-lg font-bold text-[#0b1220] mb-1.5'>
+										{feature.title}
+									</h3>
+									<p className='text-slate-600 text-sm leading-relaxed'>
+										{feature.description}
+									</p>
+								</div>
 							);
 						})}
 					</div>
-				</div>
+				</section>
 
-				{/* What We Offer */}
-				<Card className='bg-white border border-slate-200 shadow-lg mb-8'>
-					<CardContent className='p-6 md:p-8'>
-						<h2 className='text-2xl md:text-3xl font-bold text-slate-900 mb-4'>
+				{/* What We Offer Cards */}
+				<section>
+					<div className='max-w-2xl mb-8'>
+						<p className='text-xs font-semibold uppercase tracking-widest text-orange-600 mb-2'>
 							What We Offer
-						</h2>
-						<p className='text-slate-600 leading-relaxed mb-6 text-base md:text-lg'>
-							We provide a comprehensive platform for trading
-							digital assets including:
 						</p>
-						<div className='grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 md:gap-4'>
-							{assetTypes.map((item, index) => (
+						<h2 className='text-2xl md:text-3xl font-bold text-[#0b1220]'>
+							Three pillars to buy, build &amp; scale online
+						</h2>
+					</div>
+					<div className='grid grid-cols-1 md:grid-cols-3 gap-5'>
+						{offerings.map((item) => {
+							const Icon = item.icon;
+							return (
 								<div
-									key={index}
-									className='p-4 bg-linear-to-br from-slate-50 to-slate-100 rounded-xl border border-slate-200 hover:border-sky-300 transition-colors'>
-									<p className='text-slate-900 font-semibold text-sm md:text-base'>
-										{item}
-									</p>
-								</div>
-							))}
-						</div>
-					</CardContent>
-				</Card>
-
-				{/* Commitment */}
-				<Card className='bg-linear-to-br from-sky-50 to-blue-50 border border-sky-200 shadow-lg mb-12'>
-					<CardContent className='p-6 md:p-8'>
-						<div className='flex items-start gap-4'>
-							<div className='w-12 h-12 rounded-xl bg-linear-to-br from-sky-500 to-blue-500 flex items-center justify-center shrink-0'>
-								<Shield size={24} className='text-white' />
-							</div>
-							<div>
-								<h2 className='text-2xl md:text-3xl font-bold text-slate-900 mb-3'>
-									Our Commitment
-								</h2>
-								<p className='text-slate-700 leading-relaxed text-base md:text-lg'>
-									We are committed to maintaining the highest
-									standards of integrity, transparency, and
-									customer service. Every transaction on
-									Deelzo is protected by our comprehensive
-									verification process and secure payment
-									system.
-								</p>
-							</div>
-						</div>
-					</CardContent>
-				</Card>
-
-				{/* About the Owner */}
-				<Card className='bg-white border p-0 border-slate-200 shadow-xl overflow-hidden'>
-					<div className='bg-linear-to-r from-indigo-600 via-purple-600 to-blue-600 p-6 md:p-8'>
-						<div className='flex flex-col md:flex-row gap-6 md:gap-8 items-center'>
-							<div className='w-32 h-32 md:w-40 md:h-40 rounded-full bg-white/20 backdrop-blur-sm border-4 border-white/30 flex items-center justify-center text-white text-4xl md:text-5xl font-bold shadow-xl'>
-								DR
-							</div>
-							<div className='flex-1 text-center md:text-left'>
-								<h2 className='text-2xl md:text-3xl font-bold text-white mb-3'>
-									About the Founder
-								</h2>
-								<p className='text-white/90 leading-relaxed text-base md:text-lg mb-4'>
-									Hi, I'm <b>AdSense Guru (Amit Kumar) </b>, the founder
-									and creator of Deelzo. With extensive
-									experience in web development and digital
-									solutions, I built this platform to connect
-									buyers and sellers of premium digital assets
-									in a secure and trustworthy environment.
-								</p>
-								<div className='flex flex-col sm:flex-row gap-3 justify-center md:justify-start'>
+									key={item.title}
+									className='bg-white rounded-2xl border border-slate-200 p-6 flex flex-col justify-between hover:border-orange-300 hover:shadow-md transition-all'>
+									<div>
+										<div className='w-11 h-11 rounded-xl bg-orange-50 border border-orange-200/80 text-orange-600 flex items-center justify-center mb-4'>
+											<Icon size={20} />
+										</div>
+										<h3 className='text-xl font-bold text-[#0b1220] mb-2'>
+											{item.title}
+										</h3>
+										<p className='text-slate-600 text-sm leading-relaxed mb-6'>
+											{item.description}
+										</p>
+									</div>
 									<Link
-										href='https://www.facebook.com/adsenseguruteam'
-										target='_blank'
-										rel='noopener noreferrer'
-										className='inline-flex items-center gap-2 px-4 py-2 bg-white/20 backdrop-blur-sm border border-white/30 rounded-lg text-white hover:bg-white/30 transition-colors'>
-										<Facebook size={18} />
-										Connect on Facebook
+										href={item.href}
+										className='inline-flex items-center gap-1.5 text-sm font-semibold text-orange-600 hover:text-orange-700 group'>
+										{item.cta}
+										<ArrowRight
+											size={15}
+											className='group-hover:translate-x-1 transition-transform'
+										/>
 									</Link>
-									<a
-										href={`mailto:${EMAIL}`}
-										className='inline-flex items-center gap-2 px-4 py-2 bg-white/20 backdrop-blur-sm border border-white/30 rounded-lg text-white hover:bg-white/30 transition-colors'>
-										<Mail size={18} />
-										Contact
-									</a>
-									<a
-										href={`https://wa.me/${PHONE}`}
-										className='inline-flex items-center gap-2 px-4 py-2 bg-white/20 backdrop-blur-sm border border-white/30 rounded-lg text-white hover:bg-white/30 transition-colors'>
-										<Phone size={18} />
-										WhatsApp
-									</a>
 								</div>
-							</div>
+							);
+						})}
+					</div>
+				</section>
+
+				{/* Platform Visuals */}
+				<section className='grid grid-cols-1 md:grid-cols-2 gap-6'>
+					<div className='bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-xs group'>
+						<div className='overflow-hidden'>
+							<Image
+								src='/ipad-logo.png'
+								alt='Deelzo Platform Overview'
+								width={500}
+								height={300}
+								className='w-full h-auto group-hover:scale-105 transition-transform duration-300'
+							/>
+						</div>
+						<p className='text-center text-sm text-slate-600 p-3.5 border-t border-slate-100 font-semibold'>
+							Platform Overview
+						</p>
+					</div>
+					<div className='bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-xs group'>
+						<div className='overflow-hidden'>
+							<Image
+								src='/isimage.png'
+								alt='Deelzo Brand Identity'
+								width={500}
+								height={300}
+								className='w-full h-auto group-hover:scale-105 transition-transform duration-300'
+							/>
+						</div>
+						<p className='text-center text-sm text-slate-600 p-3.5 border-t border-slate-100 font-semibold'>
+							Brand Identity
+						</p>
+					</div>
+				</section>
+
+				{/* Dark Navy CTA Banner */}
+				<section className='relative overflow-hidden rounded-2xl bg-[#0b1220] text-white p-8 md:p-12 shadow-xl'>
+					<div className='pointer-events-none absolute -top-20 right-0 w-80 h-80 rounded-full bg-orange-500/20 blur-3xl' />
+					<div className='relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6'>
+						<div className='max-w-2xl'>
+							<p className='text-xs font-semibold uppercase tracking-widest text-orange-400 mb-2'>
+								Get Started Today
+							</p>
+							<h2 className='text-2xl md:text-3xl font-bold tracking-tight'>
+								Ready to acquire your next digital asset or list yours?
+							</h2>
+							<p className='mt-2.5 text-slate-300 text-sm md:text-base'>
+								Explore verified listings, browse our digital shop, or talk
+								directly with our team for guidance.
+							</p>
+						</div>
+						<div className='flex flex-wrap gap-3 shrink-0'>
+							<Link
+								href='/marketplace'
+								className='inline-flex items-center gap-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white px-5 py-3 text-sm font-semibold transition-colors'>
+								Explore Marketplace
+								<ArrowRight size={16} />
+							</Link>
+							<Link
+								href='/contact'
+								className='inline-flex items-center gap-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white px-5 py-3 text-sm font-semibold transition-colors'>
+								<MessageCircle size={16} />
+								Contact Support
+							</Link>
 						</div>
 					</div>
-
-					<CardContent className='p-6 md:p-8'>
-						<h3 className='text-xl md:text-2xl font-bold text-slate-900 mb-6'>
-							Get in Touch
-						</h3>
-						<div className='space-y-4'>
-							{/* Professional Images */}
-							<div className='grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6'>
-								<div className='rounded-xl overflow-hidden border border-slate-200 shadow-lg group hover:shadow-xl transition-shadow'>
-									<Image
-										src='/ipad-logo.png'
-										alt='Deelzo Platform Overview'
-										width={500}
-										height={300}
-										className='w-full h-auto group-hover:scale-105 transition-transform duration-300'
-									/>
-									<p className='text-center text-sm text-slate-600 p-3 bg-slate-50 font-medium'>
-										Platform Overview
-									</p>
-								</div>
-								<div className='rounded-xl overflow-hidden border border-slate-200 shadow-lg group hover:shadow-xl transition-shadow'>
-									<Image
-										src='/isimage.png'
-										alt='Deelzo Brand Identity'
-										width={500}
-										height={300}
-										className='w-full h-auto group-hover:scale-105 transition-transform duration-300'
-									/>
-									<p className='text-center text-sm text-slate-600 p-3 bg-slate-50 font-medium'>
-										Brand Identity
-									</p>
-								</div>
-							</div>
-
-							{/* Contact Options */}
-							<div className='grid grid-cols-1 sm:grid-cols-3 gap-4'>
-								<Link
-									href='/contact'
-									className='flex items-center justify-center gap-2 p-4 bg-linear-to-r from-emerald-50 to-green-50 hover:from-emerald-100 hover:to-green-100 rounded-xl border border-emerald-200 text-emerald-700 transition-all duration-200 hover:shadow-lg group'>
-									<MessageCircle size={20} />
-									<span className='font-semibold'>
-										Send Message
-									</span>
-									<ArrowRight
-										size={16}
-										className='group-hover:translate-x-1 transition-transform'
-									/>
-								</Link>
-
-								<Link
-									href='/contact'
-									className='flex items-center justify-center gap-2 p-4 bg-linear-to-r from-blue-50 to-sky-50 hover:from-blue-100 hover:to-sky-100 rounded-xl border border-blue-200 text-blue-700 transition-all duration-200 hover:shadow-lg group'>
-									<Shield size={20} />
-									<span className='font-semibold'>
-										Support
-									</span>
-									<ArrowRight
-										size={16}
-										className='group-hover:translate-x-1 transition-transform'
-									/>
-								</Link>
-
-								<Link
-									href='/shop'
-									className='flex items-center justify-center gap-2 p-4 bg-linear-to-r from-cyan-50 to-teal-50 hover:from-cyan-100 hover:to-teal-100 rounded-xl border border-cyan-200 text-cyan-700 transition-all duration-200 hover:shadow-lg group'>
-									<ExternalLink size={20} />
-									<span className='font-semibold'>Shop</span>
-									<ArrowRight
-										size={16}
-										className='group-hover:translate-x-1 transition-transform'
-									/>
-								</Link>
-							</div>
-						</div>
-					</CardContent>
-				</Card>
+				</section>
 			</div>
 		</div>
 	);

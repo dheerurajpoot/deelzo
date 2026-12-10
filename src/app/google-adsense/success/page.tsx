@@ -1,151 +1,164 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { motion } from "framer-motion";
-import { CheckCircle2, ExternalLink, Video, ShieldCheck, FileText, Download, Zap } from "lucide-react";
+import {
+	CheckCircle2,
+	ExternalLink,
+	Video,
+	ShieldCheck,
+	Download,
+	Zap,
+	ArrowLeft,
+	Mail,
+} from "lucide-react";
 import Confetti from "react-confetti";
 import { EMAIL } from "@/lib/constant";
 
 export default function GoogleAdsenseSuccessPage() {
-  const [windowDimension, setWindowDimension] = useState({ width: 0, height: 0 });
+	const [windowDimension, setWindowDimension] = useState({ width: 0, height: 0 });
 
-  useEffect(() => {
-    setWindowDimension({
-      width: window.innerWidth,
-      height: window.innerHeight
-    });
+	useEffect(() => {
+		const update = () =>
+			setWindowDimension({ width: window.innerWidth, height: window.innerHeight });
+		update();
+		window.addEventListener("resize", update);
+		return () => window.removeEventListener("resize", update);
+	}, []);
 
-    const handleResize = () => {
-      setWindowDimension({
-        width: window.innerWidth,
-        height: window.innerHeight
-      });
-    };
+	const downloadLinks = [
+		{
+			title: "Safe Loading & Arbitration Methods",
+			desc: "Private strategies to load AdSense safely & avoid limits.",
+			icon: ShieldCheck,
+			url: "https://drive.google.com/file/d/1gZ1weEjcYeraMFeB4pMiro6Xa9acmgyD/view?usp=sharing",
+		},
+		{
+			title: "AdSense Approval Script / Method",
+			desc: "Step-by-step setup guide to secure quick approvals without rejections.",
+			icon: Video,
+			url: "https://drive.google.com/file/d/19YQDf3qCuzx1UzFLi5-J49xIS9ChE2Su/view?usp=sharing",
+		},
+		{
+			title: "AdSense Approval Video Tutorials",
+			desc: "Complete video playlist covering approval and scaling workflows.",
+			icon: Download,
+			url: "https://youtube.com/playlist?list=PLrwGRGmMFZHeNk8YF2zz5oqM-kZtpk_qH&si=ToFfv3DF7Qz0Qlwm",
+		},
+	];
 
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
+	return (
+		<div className='min-h-screen bg-[#fdf8f1] pb-16 overflow-x-hidden'>
+			{windowDimension.width > 0 && (
+				<Confetti
+					width={windowDimension.width}
+					height={windowDimension.height}
+					recycle={false}
+					numberOfPieces={220}
+					gravity={0.18}
+					colors={["#f97316", "#10b981", "#3b82f6", "#fbbf24"]}
+				/>
+			)}
 
-  const downloadLinks = [
-    {
-      title: "Safe Loading & Arbitration Methods",
-      desc: "Private strategies to load AdSense safely & avoid limits.",
-      icon: <ShieldCheck className="w-6 h-6 text-white" />,
-      url: "https://drive.google.com/file/d/1gZ1weEjcYeraMFeB4pMiro6Xa9acmgyD/view?usp=sharing",
-      color: "from-blue-500 to-indigo-600",
-      shadow: "shadow-blue-500/30"
-    },
-    {
-      title: "AdSense Approval Script/Method",
-      desc: "Step-by-step video setup guide to secure quick approvals without rejections.",
-      icon: <Video className="w-6 h-6 text-white" />,
-      url: "https://drive.google.com/file/d/19YQDf3qCuzx1UzFLi5-J49xIS9ChE2Su/view?usp=sharing", // Update URL as needed
-      color: "from-emerald-500 to-emerald-600",
-      shadow: "shadow-emerald-500/30"
-    },
-    {
-      title: "AdSense Approval Video Tutorials",
-      desc: "Step-by-step video tutorials to secure quick approvals without rejections.",
-      icon: <Download className="w-6 h-6 text-white" />,
-      url: "https://youtube.com/playlist?list=PLrwGRGmMFZHeNk8YF2zz5oqM-kZtpk_qH&si=ToFfv3DF7Qz0Qlwm",
-      color: "from-rose-500 to-red-600",
-      shadow: "shadow-rose-500/30"
-    },
-  ];
+			{/* Dark Navy Success Hero */}
+			<section className='relative overflow-hidden bg-[#0b1220] text-white border-b border-white/10'>
+				<div className='pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-96 h-96 rounded-full bg-emerald-500/20 blur-3xl' />
+				<div className='relative max-w-3xl mx-auto px-4 py-10 sm:py-14 text-center'>
+					<motion.div
+						initial={{ scale: 0 }}
+						animate={{ scale: 1 }}
+						transition={{ type: "spring", stiffness: 200, delay: 0.1 }}
+						className='w-16 h-16 sm:w-20 sm:h-20 bg-emerald-500 rounded-full flex items-center justify-center mx-auto mb-5 shadow-lg shadow-emerald-500/30 border-4 border-white/15'>
+						<CheckCircle2 className='w-8 h-8 sm:w-10 sm:h-10 text-white' />
+					</motion.div>
 
-  return (
-    <div className="min-h-screen bg-[#050508] border-t-8 border-emerald-500 font-sans flex flex-col pb-20 relative overflow-hidden">
-      {windowDimension.width > 0 && <Confetti
-        width={windowDimension.width}
-        height={windowDimension.height}
-        recycle={false}
-        numberOfPieces={300}
-        gravity={0.15}
-        colors={['#10b981', '#3b82f6', '#0ea5e9', '#6ee7b7']}
-      />}
+					<span className='inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-emerald-300 mb-3'>
+						<ShieldCheck size={12} /> Lifetime Access Unlocked
+					</span>
 
-      {/* Background Effects */}
-      <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-emerald-500/10 rounded-full blur-[120px] mix-blend-screen pointer-events-none"></div>
-      <div className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-blue-500/10 rounded-full blur-[100px] mix-blend-screen pointer-events-none"></div>
-      
-      <div className="max-w-4xl mx-auto w-full px-4 pt-12 pb-8 text-center relative z-10">
-        <motion.div 
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-          transition={{ type: "spring", stiffness: 200, delay: 0.1 }}
-          className="w-20 h-20 bg-emerald-500 rounded-full flex items-center justify-center mx-auto mb-6 shadow-[0_0_40px_rgba(16,185,129,0.4)] border-4 border-white/10">
-          <CheckCircle2 className="w-10 h-10 text-white" />
-        </motion.div>
+					<h1 className='text-2xl sm:text-4xl font-bold tracking-tight mb-2.5'>
+						Purchase Successful!
+					</h1>
+					<p className='text-sm sm:text-base text-slate-300 max-w-xl mx-auto leading-relaxed'>
+						Your <strong className='text-white'>AdSense Masterclass &amp; Toolkit</strong> is
+						ready below. A backup copy of your access links has also been emailed to you.
+					</p>
+				</div>
+			</section>
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}>
-          <h1 className="text-3xl md:text-5xl font-black text-white mb-4 drop-shadow-md tracking-tight">
-            Purchase Successful! 🚀
-          </h1>
-          <p className="text-lg md:text-xl text-slate-400 font-medium max-w-2xl mx-auto">
-            Your <strong className="text-emerald-400">AdSense Masterclass & Premium Toolkit</strong> is securely unlocked. A copy of this link has also been emailed to you.
-          </p>
-        </motion.div>
-      </div>
+			{/* Access Card */}
+			<div className='max-w-3xl mx-auto px-4 pt-6 sm:pt-8'>
+				<motion.div
+					initial={{ opacity: 0, y: 16 }}
+					animate={{ opacity: 1, y: 0 }}
+					transition={{ delay: 0.25 }}
+					className='bg-white rounded-2xl border border-slate-200 p-4 sm:p-8 shadow-sm space-y-5'>
+					<div className='flex items-center justify-between border-b border-slate-100 pb-3'>
+						<span className='inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-orange-600'>
+							<ShieldCheck size={15} /> Your Digital Downloads
+						</span>
+						<span className='text-xs text-slate-400'>{downloadLinks.length} resources</span>
+					</div>
 
-      <div className="max-w-3xl mx-auto w-full px-4 relative z-10">
-        <motion.div 
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
-          className="bg-[#13131a] rounded-3xl border border-white/10 p-6 md:p-10 shadow-[0_30px_60px_rgba(0,0,0,0.4)]">
-          
-          <div className="flex items-center gap-2 text-emerald-400 font-bold mb-8 uppercase tracking-wider text-sm border-b border-white/10 pb-4">
-            <ShieldCheck className="w-5 h-5" /> Lifetime Secure Access Granted
-          </div>
+					<div className='space-y-3'>
+						{downloadLinks.map((link, idx) => {
+							const Icon = link.icon;
+							return (
+								<a
+									key={idx}
+									href={link.url}
+									target='_blank'
+									rel='noopener noreferrer'
+									className='group flex flex-col sm:flex-row sm:items-center gap-3.5 rounded-xl border border-slate-200 bg-[#fdf8f1]/50 hover:bg-white hover:border-orange-300 p-4 transition-all'>
+									<div className='flex items-center gap-3.5 flex-1 min-w-0'>
+										<div className='w-11 h-11 rounded-xl bg-[#0b1220] text-orange-400 flex items-center justify-center shrink-0'>
+											<Icon size={20} />
+										</div>
+										<div className='min-w-0'>
+											<h3 className='text-sm sm:text-base font-bold text-[#0b1220] group-hover:text-orange-600 transition-colors'>
+												{link.title}
+											</h3>
+											<p className='text-xs text-slate-500 mt-0.5 leading-relaxed'>
+												{link.desc}
+											</p>
+										</div>
+									</div>
 
-          <div className="grid gap-4">
-            {downloadLinks.map((link, idx) => (
-              <motion.a
-                key={idx}
-                href={link.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.5 + (idx * 0.1) }}
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                className="group flex flex-col md:flex-row items-center md:items-stretch gap-4 bg-[#0a0a0d] border border-white/5 hover:border-emerald-500/30 hover:bg-white/[0.02] rounded-2xl p-4 transition-all">
-                
-                <div className={`w-16 h-16 shrink-0 rounded-xl bg-gradient-to-br ${link.color} flex items-center justify-center shadow-lg ${link.shadow}`}>
-                  {link.icon}
-                </div>
-                
-                <div className="flex-1 text-center md:text-left py-1">
-                  <h3 className="text-lg font-bold text-white mb-1 leading-snug">{link.title}</h3>
-                  <p className="text-slate-500 text-sm font-medium">{link.desc}</p>
-                </div>
-                
-                <div className="shrink-0 flex items-center justify-center w-full md:w-auto mt-2 md:mt-0">
-                  <div className={`w-full md:w-auto bg-gradient-to-r ${link.color} text-white font-bold py-3 px-6 rounded-xl flex items-center justify-center gap-2 transition-shadow shadow-lg ${link.shadow}`}>
-                    Access <ExternalLink className="w-4 h-4" />
-                  </div>
-                </div>
-              </motion.a>
-            ))}
-          </div>
+									<span className='w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl bg-orange-600 group-hover:bg-orange-700 text-white text-xs font-semibold px-4 py-2.5 shrink-0 transition-colors'>
+										Access <ExternalLink size={13} />
+									</span>
+								</a>
+							);
+						})}
+					</div>
 
-          <div className="mt-10 bg-emerald-900/20 border border-emerald-500/20 rounded-xl p-5 text-emerald-400 text-sm flex items-start md:items-center gap-3">
-            <Zap className="w-5 h-5 shrink-0 mt-0.5 md:mt-0" />
-            <p className="font-medium"><strong>Pro Tip:</strong> Click the "Add shortcut to drive" icon while browsing the Google Drive folders to permanently attach them to your own Google account for easy syncing.</p>
-          </div>
+					{/* Pro Tip */}
+					<div className='rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 flex items-start gap-3 text-xs text-emerald-900'>
+						<Zap size={16} className='text-emerald-600 shrink-0 mt-0.5' />
+						<p className='leading-relaxed'>
+							<strong>Pro Tip:</strong> Click &ldquo;Add shortcut to Drive&rdquo; inside
+							Google Drive to save these folders permanently to your own Google account.
+						</p>
+					</div>
 
-          <div className="mt-8 text-center text-slate-500 text-sm">
-            For support or queries, contact us at <a href={`mailto:${EMAIL}`} className="text-emerald-400 hover:underline">{EMAIL}</a>
-          </div>
-        </motion.div>
-      </div>
-      
-      {/* Workaround specifically for lucide-react import error inside map */}
-      <Video className="hidden" />
-    </div>
-  );
+					{/* Footer Actions */}
+					<div className='pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500'>
+						<span className='inline-flex items-center gap-1.5'>
+							<Mail size={13} className='text-orange-600' />
+							Need help?{" "}
+							<a href={`mailto:${EMAIL}`} className='font-semibold text-slate-800 hover:underline'>
+								{EMAIL}
+							</a>
+						</span>
+						<Link
+							href='/'
+							className='inline-flex items-center gap-1.5 font-semibold text-orange-600 hover:text-orange-700'>
+							<ArrowLeft size={13} /> Back to Deelzo
+						</Link>
+					</div>
+				</motion.div>
+			</div>
+		</div>
+	);
 }

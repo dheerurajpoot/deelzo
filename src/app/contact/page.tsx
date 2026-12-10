@@ -1,19 +1,29 @@
 'use client'
-import { Card, CardContent } from "@/components/ui/card";
-import { Mail, MessageCircle, Clock, MapPin, User, Mail as MailIcon, MessageSquare, Send } from "lucide-react";
+import { useState } from "react";
+import {
+	Mail,
+	MessageCircle,
+	Clock,
+	MapPin,
+	User,
+	Mail as MailIcon,
+	MessageSquare,
+	Send,
+	CheckCircle2,
+	ShieldCheck,
+	ArrowUpRight,
+} from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { useState } from "react";
 import { EMAIL, PHONE } from "@/lib/constant";
-
 
 export default function Contact() {
 	const [formData, setFormData] = useState({
 		name: "",
 		email: "",
 		subject: "",
-		message: ""
+		message: "",
 	});
 	const [isSubmitting, setIsSubmitting] = useState(false);
 	const [submitSuccess, setSubmitSuccess] = useState(false);
@@ -21,52 +31,56 @@ export default function Contact() {
 
 	const contactInfo = [
 		{
-			icon: Mail,
-			title: "Email",
-			value: EMAIL,
-			href: `mailto:${EMAIL}`,
-			color: "from-blue-500 to-sky-500",
-			bgColor: "from-blue-50 to-sky-50",
-			borderColor: "border-blue-200",
-			textColor: "text-blue-700",
-		},
-		{
 			icon: MessageCircle,
 			title: "WhatsApp",
+			subtitle: "Fastest for urgent deal & listing queries",
 			value: PHONE,
 			href: `https://wa.me/${PHONE}`,
-			color: "from-emerald-500 to-green-500",
-			bgColor: "from-emerald-50 to-green-50",
-			borderColor: "border-emerald-200",
-			textColor: "text-emerald-700",
+			cta: "Chat on WhatsApp",
 		},
 		{
-			icon: Clock,
-			title: "Response Time",
-			value: "Within 12 hours",
-			href: null,
-			color: "from-amber-500 to-orange-500",
-			bgColor: "from-amber-50 to-amber-50",
-			borderColor: "border-amber-200",
-			textColor: "text-amber-700",
+			icon: Mail,
+			title: "Email",
+			subtitle: "For partnerships, escrow & support tickets",
+			value: EMAIL,
+			href: `mailto:${EMAIL}`,
+			cta: "Send an Email",
 		},
 		{
 			icon: MapPin,
-			title: "Support Hours",
+			title: "Business Hours & Support",
+			subtitle: "Dedicated team availability",
 			value: "Mon - Fri: 9 AM - 6 PM IST",
 			href: null,
-			color: "from-purple-500 to-pink-500",
-			bgColor: "from-purple-50 to-purple-50",
-			borderColor: "border-purple-200",
-			textColor: "text-purple-700",
+			cta: null,
 		},
 	];
 
-	const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+	const faqStrip = [
+		{
+			icon: Clock,
+			title: "Within 12 hours",
+			description: "Average first-response time for all inquiries.",
+		},
+		{
+			icon: ShieldCheck,
+			title: "Escrow & Listing Help",
+			description: "Guidance on asset verification, pricing, and transfers.",
+		},
+		{
+			icon: MessageCircle,
+			title: "Direct Operator Support",
+			description: "Speak directly with the Deelzo team—no automated loops.",
+		},
+	];
+
+	const handleChange = (
+		e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+	) => {
 		const { name, value } = e.target;
-		setFormData(prev => ({
+		setFormData((prev) => ({
 			...prev,
-			[name]: value
+			[name]: value,
 		}));
 	};
 
@@ -74,13 +88,12 @@ export default function Contact() {
 		e.preventDefault();
 		setIsSubmitting(true);
 		setSubmitError("");
-		
+
 		try {
-			// Simulate API call to backend
-			const response = await fetch('/api/contact', {
-				method: 'POST',
+			const response = await fetch("/api/contact", {
+				method: "POST",
 				headers: {
-					'Content-Type': 'application/json',
+					"Content-Type": "application/json",
 				},
 				body: JSON.stringify(formData),
 			});
@@ -88,12 +101,14 @@ export default function Contact() {
 			if (response.ok) {
 				setSubmitSuccess(true);
 				setFormData({ name: "", email: "", subject: "", message: "" });
-				setTimeout(() => setSubmitSuccess(false), 5000); // Reset success message after 5 seconds
+				setTimeout(() => setSubmitSuccess(false), 5000);
 			} else {
 				const data = await response.json();
-				setSubmitError(data.message || "Something went wrong. Please try again.");
+				setSubmitError(
+					data.message || "Something went wrong. Please try again."
+				);
 			}
-		} catch (error) {
+		} catch {
 			setSubmitError("Network error. Please try again later.");
 		} finally {
 			setIsSubmitting(false);
@@ -101,191 +116,256 @@ export default function Contact() {
 	};
 
 	return (
-		<div className='min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-100'>
-			{/* Hero Section */}
-			<div className='relative overflow-hidden bg-gradient-to-r from-slate-800 via-slate-700 to-slate-900 py-16 md:py-20'>
-				<div className='absolute inset-0 bg-[url("https://www.transparenttextures.com/patterns/cubes.png")] opacity-5' />
-				<div className='absolute top-0 right-0 w-96 h-96 bg-gradient-to-br from-orange-500/20 to-rose-500/20 rounded-full blur-3xl' />
-				<div className='absolute bottom-0 left-0 w-96 h-96 bg-gradient-to-br from-violet-500/20 to-purple-500/20 rounded-full blur-3xl' />
-				<div className='max-w-4xl mx-auto px-4 md:px-8 text-center relative z-10'>
-					<h1 className='text-4xl md:text-5xl lg:text-6xl font-bold text-white mb-4'>
-						Contact Us
+		<div className='min-h-screen bg-[#fdf8f1] text-slate-900 pb-20'>
+			{/* Dark Navy Hero */}
+			<section className='relative overflow-hidden bg-[#0b1220] text-white border-b border-white/10'>
+				<div className='pointer-events-none absolute -top-24 right-0 w-96 h-96 rounded-full bg-orange-500/20 blur-3xl' />
+				<div className='pointer-events-none absolute -bottom-24 left-10 w-72 h-72 rounded-full bg-orange-500/10 blur-3xl' />
+				<div className='relative max-w-6xl mx-auto px-4 md:px-8 py-14 md:py-20'>
+					<p className='text-xs font-semibold uppercase tracking-widest text-orange-400 mb-3'>
+						Get in Touch
+					</p>
+					<h1 className='text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight max-w-3xl leading-[1.15]'>
+						Contact our team
 					</h1>
-					<p className='text-white/90 text-lg md:text-xl max-w-2xl mx-auto'>
-						Have questions? We'd love to hear from you. Get in touch
-						and we'll respond as soon as possible.
+					<p className='mt-4 text-slate-300 max-w-2xl text-base md:text-lg leading-relaxed'>
+						Have questions about buying, selling, or digital services? Reach out
+						and we&apos;ll respond within 12 hours.
 					</p>
 				</div>
-			</div>
+			</section>
 
-			{/* Content */}
-			<div className='max-w-6xl mx-auto px-4 md:px-8 py-12 md:py-16'>
-				<div className='grid grid-cols-1 lg:grid-cols-3 gap-8'>
-					{/* Contact Info */}
-					<div className='lg:col-span-1 space-y-6'>
-						{contactInfo.map((info, index) => {
+			{/* Main 2-Column Content */}
+			<div className='max-w-6xl mx-auto px-4 md:px-8 pt-12 space-y-10'>
+				<div className='grid grid-cols-1 lg:grid-cols-12 gap-8 items-start'>
+					{/* Left Column: Direct Contact Cards */}
+					<div className='lg:col-span-5 space-y-4'>
+						{contactInfo.map((info) => {
 							const Icon = info.icon;
 							return (
-								<Card
-									key={index}
-									className={`bg-gradient-to-br ${
-										info.bgColor
-									} border ${
-										info.borderColor
-									} shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1 ${
-										info.href ? "cursor-pointer" : ""
-									}`}>
-									<CardContent className='p-6'>
-										<div className='flex items-start gap-4'>
-											<div
-												className={`w-12 h-12 rounded-xl bg-gradient-to-br ${info.color} flex items-center justify-center shrink-0`}>
-												<Icon
-													size={24}
-													className='text-white'
-												/>
-											</div>
-											<div className='flex-1'>
-												<h3
-													className={`font-bold ${info.textColor} mb-1 text-base`}>
-													{info.title}
-												</h3>
-												{info.href ? (
-													<a
-														href={info.href}
-														className={`${info.textColor} hover:underline text-sm font-medium`}>
-														{info.value}
-													</a>
-												) : (
-													<p
-														className={`${info.textColor} text-sm font-medium`}>
-														{info.value}
-													</p>
-												)}
-											</div>
+								<div
+									key={info.title}
+									className='bg-white rounded-2xl border border-slate-200 p-6 shadow-xs hover:border-orange-300 transition-colors'>
+									<div className='flex items-start gap-4'>
+										<div className='w-11 h-11 rounded-xl bg-[#0b1220] text-orange-400 flex items-center justify-center shrink-0'>
+											<Icon size={20} />
 										</div>
-									</CardContent>
-								</Card>
+										<div className='flex-1 min-w-0'>
+											<h2 className='text-base font-bold text-[#0b1220]'>
+												{info.title}
+											</h2>
+											<p className='text-xs text-slate-500 mt-0.5'>
+												{info.subtitle}
+											</p>
+											{info.href ? (
+												<a
+													href={info.href}
+													target={
+														info.href.startsWith("http")
+															? "_blank"
+															: undefined
+													}
+													rel={
+														info.href.startsWith("http")
+															? "noopener noreferrer"
+															: undefined
+													}
+													className='mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-orange-600 hover:text-orange-700 break-all'>
+													<span>{info.value}</span>
+													<ArrowUpRight size={15} className='shrink-0' />
+												</a>
+											) : (
+												<p className='mt-3 text-sm font-semibold text-[#0b1220]'>
+													{info.value}
+												</p>
+											)}
+										</div>
+									</div>
+								</div>
 							);
 						})}
 					</div>
 
-					{/* Contact Form */}
-					<div className='lg:col-span-2'>
-						<Card className='bg-white border-slate-200 shadow-lg'>
-							<CardContent className='p-8'>
-								<h2 className='text-2xl font-bold text-slate-900 mb-2'>Send us a message</h2>
-								<p className='text-slate-600 mb-6'>Fill out the form below and our team will get back to you as soon as possible.</p>
-								
-								{submitSuccess && (
-									<div className="mb-6 p-4 bg-emerald-50 text-emerald-700 rounded-lg border border-emerald-200">
-										Thank you for contacting us! We've received your message and will get back to you shortly.
-									</div>
-								)}
-								
-								{submitError && (
-									<div className="mb-6 p-4 bg-rose-50 text-rose-700 rounded-lg border border-rose-200">
-										{submitError}
-									</div>
-								)}
-								
-								<form onSubmit={handleSubmit} className="space-y-6">
-									<div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-										<div className="space-y-2">
-											<label htmlFor="name" className="text-sm font-medium text-slate-700">
-												Name
-											</label>
-											<div className="relative">
-												<User className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-												<Input
-													id="name"
-													name="name"
-													placeholder="Enter your name"
-													value={formData.name}
-													onChange={handleChange}
-													required
-													className="pl-10 h-12 border-slate-300 focus:border-slate-400 focus:ring-slate-400"
-												/>
-											</div>
-										</div>
-										
-										<div className="space-y-2">
-											<label htmlFor="email" className="text-sm font-medium text-slate-700">
-												Email
-											</label>
-											<div className="relative">
-												<MailIcon className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-												<Input
-													id="email"
-													name="email"
-													type="email"
-													placeholder="Enter your email"
-													value={formData.email}
-													onChange={handleChange}
-													required
-													className="pl-10 h-12 border-slate-300 focus:border-slate-400 focus:ring-slate-400"
-												/>
-											</div>
-										</div>
-									</div>
-									
-									<div className="space-y-2">
-										<label htmlFor="subject" className="text-sm font-medium text-slate-700">
-											Subject
+					{/* Right Column: Contact Form */}
+					<div className='lg:col-span-7'>
+						<div className='bg-white rounded-2xl border border-slate-200 p-6 md:p-8 shadow-xs'>
+							<h2 className='text-2xl font-bold text-[#0b1220]'>
+								Send us a message
+							</h2>
+							<p className='text-slate-600 text-sm mt-1 mb-6'>
+								Fill out the form below and our team will get back to you as soon
+								as possible.
+							</p>
+
+							{submitSuccess && (
+								<div className='mb-6 p-4 bg-emerald-50 text-emerald-800 rounded-xl border border-emerald-200 flex items-start gap-3 text-sm'>
+									<CheckCircle2
+										size={18}
+										className='text-emerald-600 shrink-0 mt-0.5'
+									/>
+									<span>
+										Thank you for contacting us! We&apos;ve received your message
+										and will get back to you shortly.
+									</span>
+								</div>
+							)}
+
+							{submitError && (
+								<div className='mb-6 p-4 bg-rose-50 text-rose-700 rounded-xl border border-rose-200 text-sm'>
+									{submitError}
+								</div>
+							)}
+
+							<form onSubmit={handleSubmit} className='space-y-5'>
+								<div className='grid grid-cols-1 md:grid-cols-2 gap-5'>
+									<div className='space-y-2'>
+										<label
+											htmlFor='name'
+											className='text-sm font-semibold text-[#0b1220]'>
+											Name
 										</label>
-										<div className="relative">
-											<MessageSquare className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+										<div className='relative'>
+											<User
+												className='absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400'
+												size={17}
+											/>
 											<Input
-												id="subject"
-												name="subject"
-												placeholder="What is this regarding?"
-												value={formData.subject}
+												id='name'
+												name='name'
+												placeholder='Enter your name'
+												value={formData.name}
 												onChange={handleChange}
 												required
-												className="pl-10 h-12 border-slate-300 focus:border-slate-400 focus:ring-slate-400"
+												className='pl-10 h-11 rounded-xl border-slate-200 bg-[#fdf8f1]/40 focus:bg-white focus:border-orange-400 focus:ring-orange-400'
 											/>
 										</div>
 									</div>
-									
-									<div className="space-y-2">
-										<label htmlFor="message" className="text-sm font-medium text-slate-700">
-											Message
+
+									<div className='space-y-2'>
+										<label
+											htmlFor='email'
+											className='text-sm font-semibold text-[#0b1220]'>
+											Email
 										</label>
-										<Textarea
-											id="message"
-											name="message"
-											placeholder="Type your message here..."
-											value={formData.message}
+										<div className='relative'>
+											<MailIcon
+												className='absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400'
+												size={17}
+											/>
+											<Input
+												id='email'
+												name='email'
+												type='email'
+												placeholder='Enter your email'
+												value={formData.email}
+												onChange={handleChange}
+												required
+												className='pl-10 h-11 rounded-xl border-slate-200 bg-[#fdf8f1]/40 focus:bg-white focus:border-orange-400 focus:ring-orange-400'
+											/>
+										</div>
+									</div>
+								</div>
+
+								<div className='space-y-2'>
+									<label
+										htmlFor='subject'
+										className='text-sm font-semibold text-[#0b1220]'>
+										Subject
+									</label>
+									<div className='relative'>
+										<MessageSquare
+											className='absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400'
+											size={17}
+										/>
+										<Input
+											id='subject'
+											name='subject'
+											placeholder='What is this regarding?'
+											value={formData.subject}
 											onChange={handleChange}
 											required
-											rows={6}
-											className="border-slate-300 focus:border-slate-400 focus:ring-slate-400"
+											className='pl-10 h-11 rounded-xl border-slate-200 bg-[#fdf8f1]/40 focus:bg-white focus:border-orange-400 focus:ring-orange-400'
 										/>
 									</div>
-									
-									<Button
-										type="submit"
-										disabled={isSubmitting}
-										className="w-full bg-gradient-to-r from-slate-800 to-slate-900 hover:from-slate-900 hover:to-slate-950 text-white h-12 text-base font-medium shadow-md hover:shadow-lg transition-all duration-300"
-									>
-										{isSubmitting ? (
-											<>
-												<svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-													<circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-													<path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-												</svg>
-												Sending...
-											</>
-										) : (
-											<>
-												<Send className="mr-2" size={18} />
-												Send Message
-											</>
-										)}
-									</Button>
-								</form>
-							</CardContent>
-						</Card>
+								</div>
+
+								<div className='space-y-2'>
+									<label
+										htmlFor='message'
+										className='text-sm font-semibold text-[#0b1220]'>
+										Message
+									</label>
+									<Textarea
+										id='message'
+										name='message'
+										placeholder='Type your message here...'
+										value={formData.message}
+										onChange={handleChange}
+										required
+										rows={5}
+										className='rounded-xl border-slate-200 bg-[#fdf8f1]/40 focus:bg-white focus:border-orange-400 focus:ring-orange-400'
+									/>
+								</div>
+
+								<Button
+									type='submit'
+									disabled={isSubmitting}
+									className='w-full bg-[#0b1220] hover:bg-slate-800 text-white h-12 rounded-xl text-sm font-semibold shadow-xs transition-colors cursor-pointer'>
+									{isSubmitting ? (
+										<>
+											<svg
+												className='animate-spin -ml-1 mr-2.5 h-4 w-4 text-white'
+												xmlns='http://www.w3.org/2000/svg'
+												fill='none'
+												viewBox='0 0 24 24'>
+												<circle
+													className='opacity-25'
+													cx='12'
+													cy='12'
+													r='10'
+													stroke='currentColor'
+													strokeWidth='4'></circle>
+												<path
+													className='opacity-75'
+													fill='currentColor'
+													d='M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z'></path>
+											</svg>
+											Sending...
+										</>
+									) : (
+										<>
+											<Send className='mr-2' size={16} />
+											Send Message
+										</>
+									)}
+								</Button>
+							</form>
+						</div>
 					</div>
+				</div>
+
+				{/* FAQ / Response-Time Strip */}
+				<div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
+					{faqStrip.map((item) => {
+						const Icon = item.icon;
+						return (
+							<div
+								key={item.title}
+								className='bg-white rounded-2xl border border-slate-200 p-5 flex items-start gap-3.5 shadow-xs'>
+								<div className='w-10 h-10 rounded-xl bg-orange-50 border border-orange-200/80 text-orange-600 flex items-center justify-center shrink-0'>
+									<Icon size={18} />
+								</div>
+								<div>
+									<h3 className='text-sm font-bold text-[#0b1220]'>
+										{item.title}
+									</h3>
+									<p className='text-xs text-slate-600 mt-1 leading-relaxed'>
+										{item.description}
+									</p>
+								</div>
+							</div>
+						);
+					})}
 				</div>
 			</div>
 		</div>

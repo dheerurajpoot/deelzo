@@ -1,157 +1,196 @@
 import Link from "next/link";
-import { Card, CardContent } from "@/components/ui/card";
-import { Shield, Clock, AlertTriangle, FileText, Mail, Phone, Zap, XCircle, CheckCircle } from "lucide-react";
 import type { Metadata } from "next";
 import { EMAIL, PHONE } from "@/lib/constant";
+import {
+	Shield,
+	AlertTriangle,
+	FileText,
+	Mail,
+	MessageCircle,
+	Zap,
+	XCircle,
+	CheckCircle2,
+	ChevronRight,
+	Clock,
+} from "lucide-react";
+
+const ogImage =
+	"/api/og?title=Refund+Policy&subtitle=Digital+delivery+guidelines%2C+no-refund+terms%2C+and+access+protection.&badge=REFUND+POLICY";
 
 export const metadata: Metadata = {
-  title: "Refund Policy | Deelzo",
-  description: "Learn about Deelzo's strictly no-refund policy for digital assets and software products.",
+	title: "Refund Policy",
+	description:
+		"Learn about Deelzo's digital product refund policy, access protection guarantee, and buyer pre-purchase checklist.",
+	alternates: { canonical: "/refund-policy" },
+	openGraph: {
+		title: "Refund Policy | Deelzo",
+		description:
+			"Digital product refund policy, access protection guarantee, and support resolution on Deelzo.",
+		url: "/refund-policy",
+		images: [{ url: ogImage, width: 1200, height: 630, alt: "Deelzo Refund Policy" }],
+	},
+	twitter: {
+		card: "summary_large_image",
+		title: "Refund Policy | Deelzo",
+		description:
+			"Digital product refund policy, access protection guarantee, and support resolution on Deelzo.",
+		images: [ogImage],
+	},
 };
 
 export default function RefundPolicy() {
-  const policySections = [
-    {
-      title: "Digital Nature",
-      icon: Zap,
-      content: "All products sold on Deelzo are digital in nature (scripts, software, templates, tools). Unlike physical goods, digital assets are permanently accessible once purchased and cannot be 'returned' in the traditional sense."
-    },
-    {
-      title: "No-Refund Policy",
-      icon: XCircle,
-      content: "Due to the non-tangible and irrevocable nature of digital downloads, Deelzo maintains a strict NO REFUND policy once a purchase is completed. By making a purchase, you acknowledge and agree to this condition."
-    },
-    {
-      title: "Access Protection",
-      icon: Shield,
-      content: "We ensure that you receive full access to the product you purchased. If there is a technical failure on our end preventing your download or access, our support team will resolve it within 24-48 hours."
-    },
-    {
-      title: "Pre-Purchase Duty",
-      icon: FileText,
-      content: "It is the buyer's responsibility to review product descriptions, live demos, requirements, and compatibility before purchase. 'Change of mind' or 'accidental purchase' does not qualify for a refund."
-    }
-  ];
+	const policySections = [
+		{
+			title: "Digital Nature of Products",
+			icon: Zap,
+			content:
+				"All products sold in the Deelzo Shop are digital (code scripts, software tools, templates). Once unlocked or downloaded, digital goods cannot be physically returned.",
+		},
+		{
+			title: "Strict No-Refund Policy",
+			icon: XCircle,
+			content:
+				"Because digital files are immediately accessible after checkout, Deelzo maintains a strict no-refund policy once an order is completed and access is granted.",
+		},
+		{
+			title: "24–48h Access Protection",
+			icon: Shield,
+			content:
+				"If a technical issue on our end prevents you from downloading or accessing your purchased files, our support team will fix it or provide direct delivery within 24–48 hours.",
+		},
+		{
+			title: "Pre-Purchase Responsibility",
+			icon: FileText,
+			content:
+				"Buyers are responsible for reviewing product descriptions, live demos, screenshots, and technical requirements prior to checkout. Change of mind does not qualify for a refund.",
+		},
+	];
 
-  return (
-    <div className='min-h-screen bg-white'>
-      {/* Premium Hero Section */}
-      <div className='relative overflow-hidden bg-slate-900 py-20 md:py-32'>
-        <div className='absolute top-0 right-0 w-[500px] h-[500px] bg-orange-500/10 rounded-full blur-[120px]' />
-        <div className='absolute bottom-0 left-0 w-[500px] h-[500px] bg-rose-500/10 rounded-full blur-[120px]' />
-        
-        <div className='max-w-5xl mx-auto px-4 md:px-8 text-center relative z-10'>
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10 text-white/60 text-xs font-bold uppercase tracking-widest mb-8">
-            <Shield size={14} className="text-orange-500" />
-            Terms of Purchase
-          </div>
-          <h1 className='text-4xl md:text-6xl font-black text-white mb-6 tracking-tight'>
-            Refund <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-rose-400">Policy</span>
-          </h1>
-          <p className='text-white/60 text-lg md:text-xl max-w-2xl mx-auto leading-relaxed'>
-            Transparency is key to our marketplace. Please read our digital product return guidelines carefully before completing your transaction.
-          </p>
-        </div>
-      </div>
+	return (
+		<div className='min-h-screen bg-[#fdf8f1] pb-20'>
+			{/* Dark Navy Hero */}
+			<section className='relative overflow-hidden bg-[#0b1220] text-white border-b border-white/10'>
+				<div className='pointer-events-none absolute -top-24 right-0 w-96 h-96 rounded-full bg-orange-500/20 blur-3xl' />
+				<div className='relative max-w-5xl mx-auto px-4 md:px-8 py-10 md:py-14'>
+					<nav className='flex items-center gap-1.5 text-xs text-slate-400 mb-5'>
+						<Link href='/' className='hover:text-white transition-colors'>
+							Home
+						</Link>
+						<ChevronRight size={13} className='text-slate-600' />
+						<span className='text-slate-200 font-medium'>Refund Policy</span>
+					</nav>
 
-      {/* Main Content */}
-      <div className='max-w-6xl mx-auto px-4 md:px-8 -mt-16 pb-24 relative z-20'>
-        
-        {/* Core Notice Card */}
-        <Card className='bg-white border-0 shadow-2xl rounded-[2.5rem] overflow-hidden mb-12'>
-          <CardContent className='p-8 md:p-12'>
-            <div className='flex flex-col md:flex-row items-center gap-8'>
-              <div className='w-24 h-24 rounded-[2rem] bg-rose-50 flex items-center justify-center shrink-0 border border-rose-100'>
-                <AlertTriangle size={40} className='text-rose-500' />
-              </div>
-              <div className="text-center md:text-left">
-                <h2 className='text-2xl md:text-4xl font-black text-slate-900 mb-4 tracking-tight'>
-                  Strict No-Refund Policy
-                </h2>
-                <p className='text-slate-500 leading-relaxed text-base md:text-xl'>
-                  Since Deelzo offers non-tangible, irrevocable digital products, we <span className="text-slate-900 font-bold underline decoration-rose-500/30">do not issue refunds</span> once the order is accomplished and the product is sent or downloaded. As a customer, you are responsible for understanding this upon purchasing any item at our site.
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+					<span className='inline-flex items-center gap-1.5 rounded-full bg-orange-500/15 border border-orange-500/30 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-orange-300 mb-4'>
+						<Shield size={12} /> Terms of Purchase
+					</span>
+					<h1 className='text-3xl md:text-5xl font-bold tracking-tight mb-3'>
+						Refund Policy
+					</h1>
+					<p className='text-slate-400 text-sm md:text-base max-w-2xl'>
+						Transparency is key to our marketplace. Please review our digital product return
+						and access-protection guidelines carefully before purchasing.
+					</p>
+					<p className='mt-4 inline-flex items-center gap-1.5 text-xs text-slate-400'>
+						<Clock size={13} className='text-orange-400' />
+						Last updated: December 2026
+					</p>
+				</div>
+			</section>
 
-        {/* Policy Grid */}
-        <div className='grid grid-cols-1 md:grid-cols-2 gap-6 mb-16'>
-          {policySections.map((section, index) => {
-            const Icon = section.icon;
-            return (
-              <div 
-                key={index}
-                className='group bg-slate-50/50 border border-slate-100 rounded-[2rem] p-8 hover:bg-white hover:shadow-xl transition-all duration-500'
-              >
-                <div className='w-14 h-14 rounded-2xl bg-white shadow-sm flex items-center justify-center mb-6 group-hover:scale-110 transition-transform'>
-                  <Icon size={28} className='text-slate-900' />
-                </div>
-                <h3 className='text-xl font-black text-slate-900 mb-3'>
-                  {section.title}
-                </h3>
-                <p className='text-slate-500 leading-relaxed font-medium'>
-                  {section.content}
-                </p>
-              </div>
-            );
-          })}
-        </div>
+			{/* Main Content */}
+			<div className='max-w-5xl mx-auto px-4 md:px-8 py-10 space-y-8'>
+				{/* Core Notice */}
+				<div className='rounded-2xl border border-rose-200 bg-white p-6 sm:p-8 shadow-xs flex flex-col sm:flex-row items-start sm:items-center gap-5'>
+					<div className='w-14 h-14 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-center shrink-0'>
+						<AlertTriangle size={26} className='text-rose-600' />
+					</div>
+					<div>
+						<h2 className='text-xl font-bold text-[#0b1220] mb-1.5'>
+							Strict No-Refund Policy on Digital Downloads
+						</h2>
+						<p className='text-sm text-slate-600 leading-relaxed'>
+							Since Deelzo delivers non-tangible, irrevocable digital assets, we{" "}
+							<strong className='text-slate-900'>do not issue refunds</strong> once an order is
+							completed and the product is unlocked or downloaded. By completing checkout, you
+							acknowledge and agree to this policy.
+						</p>
+					</div>
+				</div>
 
-        {/* Exceptions & Support */}
-        <div className="grid lg:grid-cols-3 gap-8 mb-16">
-          <div className="lg:col-span-2 space-y-8">
-            <h2 className='text-3xl font-black text-slate-900 tracking-tight'>Exceptions to the Rule</h2>
-            <div className="space-y-4">
-              {[
-                { title: "Technical Non-Functionality", desc: "If the product is completely non-functional and the seller cannot provide a fix within 7 days, a store credit may be issued at our discretion." },
-                { title: "Misleading Descriptions", desc: "If the product significantly differs from the description and live demo provided on the product page." },
-                { title: "Non-Delivery", desc: "If you fail to receive the download link or license key due to a mailing issue from our side." }
-              ].map((item, i) => (
-                <div key={i} className="flex gap-4 p-6 bg-white border border-slate-100 rounded-2xl">
-                  <div className="mt-1"><CheckCircle size={20} className="text-emerald-500" /></div>
-                  <div>
-                    <h4 className="font-bold text-slate-900 mb-1">{item.title}</h4>
-                    <p className="text-slate-500 text-sm leading-relaxed">{item.desc}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+				{/* 4 Policy Cards */}
+				<div className='grid md:grid-cols-2 gap-5'>
+					{policySections.map((sec) => {
+						const Icon = sec.icon;
+						return (
+							<div
+								key={sec.title}
+								className='rounded-2xl border border-slate-200 bg-white p-6 shadow-xs'>
+								<div className='w-10 h-10 rounded-xl bg-[#0b1220] text-orange-400 flex items-center justify-center mb-4'>
+									<Icon size={18} />
+								</div>
+								<h3 className='text-base font-bold text-[#0b1220] mb-2'>{sec.title}</h3>
+								<p className='text-sm text-slate-600 leading-relaxed'>{sec.content}</p>
+							</div>
+						);
+					})}
+				</div>
 
-          <div className="bg-slate-900 rounded-[2.5rem] p-8 text-white flex flex-col justify-between">
-            <div>
-              <Mail className="text-orange-400 mb-6" size={32} />
-              <h3 className="text-2xl font-black mb-4 tracking-tight">Need Support?</h3>
-              <p className="text-white/60 text-sm leading-relaxed mb-8">
-                If you encounter any issues with your purchase, our support team is available to assist with technical troubleshooting.
-              </p>
-            </div>
-            
-            <div className="space-y-4">
-              <div className="p-4 bg-white/5 rounded-2xl border border-white/10">
-                <p className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-1">Email Registry</p>
-                <p className="text-sm font-bold">{EMAIL}</p>
-              </div>
-              <div className="p-4 bg-white/5 rounded-2xl border border-white/10">
-                <p className="text-[10px] font-black text-white/40 uppercase tracking-widest mb-1">Instant Contact</p>
-                <p className="text-sm font-bold">{PHONE}</p>
-              </div>
-              <Link href="/contact" className="block w-full py-4 bg-gradient-to-r from-orange-500 to-rose-500 rounded-2xl text-center font-black uppercase text-xs tracking-widest hover:opacity-90 transition-opacity">
-                Contact Helpdesk
-              </Link>
-            </div>
-          </div>
-        </div>
+				{/* Marketplace Escrow Exception & Pre-Purchase Checklist */}
+				<div className='grid md:grid-cols-2 gap-5'>
+					<div className='rounded-2xl border border-slate-200 bg-white p-6 shadow-xs'>
+						<h3 className='text-base font-bold text-[#0b1220] mb-3'>
+							Marketplace Asset Handovers
+						</h3>
+						<p className='text-sm text-slate-600 leading-relaxed'>
+							For high-value marketplace acquisitions (websites, YouTube channels, SaaS),
+							admin-assisted escrow protects both parties until the agreed domain, codebase, and
+							account credentials are verified and transferred.
+						</p>
+					</div>
 
-        {/* Final Disclaimer */}
-        <div className='text-center'>
-          <p className='text-slate-400 text-sm font-medium'>
-            By continuing with your purchase on Deelzo, you agree to these terms. Last updated: May 2026.
-          </p>
-        </div>
-      </div>
-    </div>
-  );
+					<div className='rounded-2xl border border-slate-200 bg-white p-6 shadow-xs'>
+						<h3 className='text-base font-bold text-[#0b1220] mb-3'>
+							Before You Buy Checklist
+						</h3>
+						<ul className='space-y-2 text-xs text-slate-600'>
+							{[
+								"Check live demo links and screenshots on the product page",
+								"Confirm tech stack & server/hosting requirements",
+								"Contact support first if you have any pre-sale questions",
+							].map((item) => (
+								<li key={item} className='flex items-start gap-2'>
+									<CheckCircle2 size={14} className='text-emerald-600 shrink-0 mt-0.5' />
+									<span>{item}</span>
+								</li>
+							))}
+						</ul>
+					</div>
+				</div>
+
+				{/* Support CTA */}
+				<div className='rounded-2xl bg-[#0b1220] text-white p-6 sm:p-8 shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-5'>
+					<div>
+						<h2 className='text-xl font-bold mb-1'>Need Help With a Download or Order?</h2>
+						<p className='text-sm text-slate-400'>
+							Share your Order ID with our support team and we&apos;ll resolve any access issue quickly.
+						</p>
+					</div>
+					<div className='flex flex-wrap gap-3 shrink-0'>
+						<a
+							href={`mailto:${EMAIL}`}
+							className='inline-flex items-center gap-2 rounded-xl bg-orange-600 hover:bg-orange-700 px-4 py-2.5 text-xs font-semibold text-white transition-colors'>
+							<Mail size={14} /> Email Support
+						</a>
+						<a
+							href={`https://wa.me/${PHONE.replace(/\D/g, "")}`}
+							target='_blank'
+							rel='noopener noreferrer'
+							className='inline-flex items-center gap-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 px-4 py-2.5 text-xs font-semibold text-white transition-colors'>
+							<MessageCircle size={14} className='text-emerald-400' /> WhatsApp
+						</a>
+					</div>
+				</div>
+			</div>
+		</div>
+	);
 }

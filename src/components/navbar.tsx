@@ -8,14 +8,14 @@ import {
 	Menu,
 	X,
 	LogOut,
-	User,
 	ShoppingBag,
 	BookOpen,
 	LayoutDashboard,
 	Shield,
 	Book,
-	TrendingUp,
 	Briefcase,
+	Store,
+	ArrowRight,
 } from "lucide-react";
 import { userContext } from "@/context/userContext";
 import { useCart } from "@/context/CartContext";
@@ -30,230 +30,241 @@ export default function Navbar() {
 
 	const handleLogout = async () => {
 		await signOut();
+		setIsOpen(false);
 		router.push("/");
 	};
 
 	const navLinks = [
+		{ href: "/marketplace", label: "Marketplace", icon: Store },
 		{ href: "/shop", label: "Shop", icon: ShoppingBag },
 		{ href: "/services", label: "Services", icon: Briefcase },
 		{ href: "/blogs", label: "Blogs", icon: Book },
-		{ href: "/marketplace", label: "Marketplace", icon: ShoppingBag },
 		{ href: "/guide", label: "Guide", icon: BookOpen },
 	];
 
+	const hideAnnouncement =
+		pathname?.startsWith("/admin") || pathname?.startsWith("/dashboard");
+
 	return (
-		<nav className='sticky top-0 z-50 bg-white/95 backdrop-blur-lg border-b border-slate-200/80 shadow-lg shadow-slate-900/5'>
-			<div className='max-w-7xl mx-auto px-4 md:px-6 lg:px-8'>
-				<div className='flex justify-between items-center h-16 md:h-20'>
-					{/* Logo */}
-					<Link href='/' className='flex items-center gap-2 group'>
-						<Image
-							src='/plogo.png'
-							alt='Deelzo'
-							width={120}
-							height={120}
-							className='transition-transform duration-300 group-hover:scale-105'
-						/>
-					</Link>
-
-					{/* Desktop Menu */}
-					<div className='hidden md:flex items-center gap-1'>
-						{navLinks.map((link) => {
-							const Icon = link.icon;
-							const isActive = pathname === link.href;
-							return (
-								<Link
-									key={link.href}
-									href={link.href}
-									className={`relative flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
-										isActive
-											? "text-sky-600 bg-linear-to-r from-sky-50 to-blue-50"
-											: "text-slate-700 hover:text-sky-600 hover:bg-slate-50"
-									}`}>
-									<Icon
-										size={16}
-										className={
-											isActive
-												? "text-sky-600"
-												: "text-slate-500"
-										}
-									/>
-									<span>{link.label}</span>
-									{isActive && (
-										<div className='absolute bottom-0 left-1/2 transform -translate-x-1/2 w-8 h-0.5 bg-linear-to-r from-sky-500 to-blue-500 rounded-full' />
-									)}
-								</Link>
-							);
-						})}
-					</div>
-
-					{/* Cart & Auth Buttons */}
-					<div className='hidden md:flex items-center gap-3'>
-						{/* Cart Icon */}
-						<Link href='/shop/cart' className='relative p-2 text-slate-600 hover:text-sky-600 hover:bg-slate-50 rounded-lg transition-all duration-200 group'>
-							<ShoppingBag size={22} className='transition-transform group-hover:scale-110' />
-							{itemCount > 0 && (
-								<span className='absolute top-0 right-0 flex h-5 w-5 items-center justify-center rounded-full bg-linear-to-r from-orange-500 to-rose-500 text-[10px] font-bold text-white shadow-lg shadow-orange-500/20 animate-in zoom-in duration-300'>
-									{itemCount}
-								</span>
-							)}
+		<header className='sticky top-0 z-50'>
+			{/* Top Announcement Strip */}
+			{!hideAnnouncement && (
+				<div className='bg-[#0b1220] text-slate-300 border-b border-white/10 px-4 py-1.5 text-[11px] sm:text-xs'>
+					<div className='max-w-7xl mx-auto flex items-center justify-center gap-2 text-center'>
+						<span className='rounded bg-orange-500/20 border border-orange-500/40 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-orange-300 shrink-0'>
+							NEW
+						</span>
+						<span className='truncate'>
+							Buy &amp; sell verified digital assets, scripts &amp; tools with a low 5% platform fee
+						</span>
+						<Link
+							href='/marketplace'
+							className='inline-flex items-center gap-1 font-semibold text-white hover:text-orange-300 transition-colors shrink-0'>
+							Explore <ArrowRight size={12} />
 						</Link>
-
-						<div className='w-px h-6 bg-slate-200 mx-1' />
-
-						{user ? (
-							<div className='flex items-center gap-3'>
-								{user.role === "admin" && (
-									<Link href='/admin'>
-										<Button
-											variant='outline'
-											className='border-sky-200 text-sky-700 hover:bg-sky-50 gap-2'>
-											<Shield size={16} />
-											Admin
-										</Button>
-									</Link>
-								)}
-								<Link href='/dashboard'>
-									<Button className='bg-linear-to-r from-sky-500 to-blue-500 hover:from-sky-600 hover:to-blue-600 text-white gap-2 shadow-lg shadow-sky-500/20'>
-										<LayoutDashboard size={16} />
-										Dashboard
-									</Button>
-								</Link>
-								<Button
-									onClick={handleLogout}
-									variant='outline'
-									size='icon'
-									className='border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-all duration-200'>
-									<LogOut size={18} />
-								</Button>
-							</div>
-						) : (
-							<div className='flex items-center gap-2'>
-								<Link href='/login'>
-									<Button
-										variant='outline'
-										className='border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-all duration-200'>
-										Login
-									</Button>
-								</Link>
-								<Link href='/signup'>
-									<Button className='bg-linear-to-r from-sky-500 to-blue-500 hover:from-sky-600 hover:to-blue-600 text-white shadow-lg shadow-sky-500/20 transition-all duration-200'>
-										Sign Up
-									</Button>
-								</Link>
-							</div>
-						)}
-					</div>
-
-					{/* Mobile Menu */}
-					<div className='md:hidden flex items-center gap-3'>
-						<Link href='/shop/cart' className='relative p-2 text-slate-600 hover:bg-slate-100 rounded-lg'>
-							<ShoppingBag size={22} />
-							{itemCount > 0 && (
-								<span className='absolute top-0 right-0 flex h-5 w-5 items-center justify-center rounded-full bg-linear-to-r from-orange-500 to-rose-500 text-[10px] font-bold text-white shadow-lg shadow-orange-500/20'>
-									{itemCount}
-								</span>
-							)}
-						</Link>
-						{user && (
-							<Link href='/dashboard'>
-								<Button
-									variant='ghost'
-									size='icon'
-									className='text-slate-600 hover:bg-slate-100'>
-									<LayoutDashboard size={20} />
-								</Button>
-							</Link>
-						)}
-						<Button
-							variant='ghost'
-							size='icon'
-							onClick={() => setIsOpen(!isOpen)}
-							className='text-slate-600 hover:bg-slate-100'>
-							{isOpen ? <X size={24} /> : <Menu size={24} />}
-						</Button>
 					</div>
 				</div>
+			)}
 
-				{/* Mobile Menu Dropdown */}
-				{isOpen && (
-					<div className='md:hidden border-t border-slate-200 bg-white'>
-						<div className='px-4 py-4 space-y-1'>
+			{/* Main Navigation */}
+			<nav className='bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs'>
+				<div className='max-w-7xl mx-auto px-4 md:px-6 lg:px-8'>
+					<div className='flex justify-between items-center h-16 md:h-[72px]'>
+						{/* Logo */}
+						<Link href='/' className='flex items-center gap-2 group shrink-0'>
+							<Image
+								src='/plogo.png'
+								alt='Deelzo'
+								width={116}
+								height={36}
+								className='transition-transform duration-300 group-hover:scale-[1.03]'
+							/>
+						</Link>
+
+						{/* Desktop Menu */}
+						<div className='hidden md:flex items-center gap-1'>
 							{navLinks.map((link) => {
-								const Icon = link.icon;
-								const isActive = pathname === link.href;
+								const isActive =
+									pathname === link.href ||
+									pathname?.startsWith(link.href + "/");
 								return (
 									<Link
 										key={link.href}
 										href={link.href}
-										onClick={() => setIsOpen(false)}
-										className={`flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-all duration-200 ${
+										className={`relative px-3.5 py-2 rounded-lg text-sm font-medium transition-colors ${
 											isActive
-												? "text-sky-600 bg-linear-to-r from-sky-50 to-blue-50"
-												: "text-slate-700 hover:bg-slate-50"
+												? "text-orange-600 bg-orange-50/80"
+												: "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
 										}`}>
-										<Icon size={18} />
-										<span>{link.label}</span>
+										{link.label}
+										{isActive && (
+											<span className='absolute bottom-0.5 left-1/2 -translate-x-1/2 w-5 h-0.5 bg-orange-500 rounded-full' />
+										)}
 									</Link>
 								);
 							})}
-							<div className='border-t border-slate-200 my-2' />
+						</div>
+
+						{/* Cart & Auth Buttons */}
+						<div className='hidden md:flex items-center gap-2.5'>
+							<Link
+								href='/shop/cart'
+								aria-label='Shopping cart'
+								className='relative p-2 text-slate-600 hover:text-orange-600 hover:bg-slate-100 rounded-lg transition-colors'>
+								<ShoppingBag size={20} />
+								{itemCount > 0 && (
+									<span className='absolute -top-0.5 -right-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-orange-600 text-[10px] font-bold text-white'>
+										{itemCount}
+									</span>
+								)}
+							</Link>
+
+							<div className='w-px h-5 bg-slate-200 mx-1' />
+
 							{user ? (
-								<>
-									<Link
-										href={`/profile/${user?._id}`}
-										onClick={() => setIsOpen(false)}
-										className='flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition-all duration-200'>
-										<User size={18} />
-										<span>Profile</span>
-									</Link>
-									<Link
-										href={`/dashboard/upgrade`}
-										onClick={() => setIsOpen(false)}
-										className='flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition-all duration-200'>
-										<TrendingUp size={18} />
-										<span>Upgrade</span>
-									</Link>
+								<div className='flex items-center gap-2'>
 									{user.role === "admin" && (
-										<Link
-											href='/admin'
-											onClick={() => setIsOpen(false)}
-											className='flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-sky-700 hover:bg-sky-50 transition-all duration-200'>
-											<Shield size={18} />
-											<span>Admin Panel</span>
+										<Link href='/admin'>
+											<Button
+												variant='outline'
+												size='sm'
+												className='border-orange-200 text-orange-700 hover:bg-orange-50 gap-1.5 rounded-full px-3.5 cursor-pointer'>
+												<Shield size={14} />
+												Admin
+											</Button>
 										</Link>
 									)}
-									<button
-										onClick={() => {
-											setIsOpen(false);
-											handleLogout();
-										}}
-										className='w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-rose-600 hover:bg-rose-50 transition-all duration-200'>
-										<LogOut size={18} />
-										<span>Logout</span>
-									</button>
-								</>
+									<Link href='/dashboard'>
+										<Button
+											size='sm'
+											className='bg-[#0b1220] hover:bg-slate-800 text-white gap-1.5 rounded-full px-4 cursor-pointer'>
+											<LayoutDashboard size={14} />
+											Dashboard
+										</Button>
+									</Link>
+									<Button
+										onClick={handleLogout}
+										variant='ghost'
+										size='icon'
+										title='Sign out'
+										className='text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-full cursor-pointer'>
+										<LogOut size={17} />
+									</Button>
+								</div>
 							) : (
-								<>
+								<div className='flex items-center gap-2'>
 									<Link
 										href='/login'
-										onClick={() => setIsOpen(false)}
-										className='flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition-all duration-200'>
-										<User size={18} />
-										<span>Login</span>
+										className='px-3.5 py-2 text-sm font-medium text-slate-700 hover:text-slate-900 transition-colors'>
+										Sign In
 									</Link>
-									<Link
-										href='/signup'
-										onClick={() => setIsOpen(false)}
-										className='flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium bg-linear-to-r from-sky-500 to-blue-500 text-white hover:from-sky-600 hover:to-blue-600 transition-all duration-200'>
-										<span>Sign Up</span>
+									<Link href='/signup'>
+										<Button
+											size='sm'
+											className='bg-blue-600 hover:bg-blue-700 text-white rounded-full px-5 h-9 font-medium gap-1.5 shadow-sm cursor-pointer'>
+											Get Started
+											<ArrowRight size={14} />
+										</Button>
 									</Link>
+								</div>
+							)}
+						</div>
+
+						{/* Mobile Menu Trigger */}
+						<div className='md:hidden flex items-center gap-2'>
+							<Link
+								href='/shop/cart'
+								aria-label='Shopping cart'
+								className='relative p-2 text-slate-600 hover:bg-slate-100 rounded-lg'>
+								<ShoppingBag size={20} />
+								{itemCount > 0 && (
+									<span className='absolute top-0 right-0 flex h-4 w-4 items-center justify-center rounded-full bg-orange-600 text-[10px] font-bold text-white'>
+										{itemCount}
+									</span>
+								)}
+							</Link>
+							{user && (
+								<Link href='/dashboard'>
+									<Button
+										size='sm'
+										className='h-8 px-3 rounded-full bg-[#0b1220] text-white text-xs'>
+										Dashboard
+									</Button>
+								</Link>
+							)}
+							<button
+								onClick={() => setIsOpen(!isOpen)}
+								aria-label='Toggle menu'
+								className='p-2 text-slate-700 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer'>
+								{isOpen ? <X size={22} /> : <Menu size={22} />}
+							</button>
+						</div>
+					</div>
+				</div>
+
+				{/* Mobile Menu Drawer */}
+				{isOpen && (
+					<div className='md:hidden border-t border-slate-200 bg-white px-4 py-4 space-y-2 shadow-lg'>
+						{navLinks.map((link) => {
+							const Icon = link.icon;
+							const isActive =
+								pathname === link.href ||
+								pathname?.startsWith(link.href + "/");
+							return (
+								<Link
+									key={link.href}
+									href={link.href}
+									onClick={() => setIsOpen(false)}
+									className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+										isActive
+											? "bg-orange-50 text-orange-700"
+											: "text-slate-700 hover:bg-slate-50"
+									}`}>
+									<Icon size={17} />
+									{link.label}
+								</Link>
+							);
+						})}
+
+						<div className='pt-3 mt-2 border-t border-slate-100 space-y-2'>
+							{user ? (
+								<>
+									{user.role === "admin" && (
+										<Link href='/admin' onClick={() => setIsOpen(false)} className='block'>
+											<Button
+												variant='outline'
+												className='w-full justify-start gap-2 border-orange-200 text-orange-700'>
+												<Shield size={16} />
+												Admin Console
+											</Button>
+										</Link>
+									)}
+									<Button
+										onClick={handleLogout}
+										variant='outline'
+										className='w-full justify-start gap-2 border-rose-200 text-rose-600 hover:bg-rose-50'>
+										<LogOut size={16} />
+										Sign Out
+									</Button>
 								</>
+							) : (
+								<div className='grid grid-cols-2 gap-2'>
+									<Link href='/login' onClick={() => setIsOpen(false)}>
+										<Button variant='outline' className='w-full rounded-xl'>
+											Sign In
+										</Button>
+									</Link>
+									<Link href='/signup' onClick={() => setIsOpen(false)}>
+										<Button className='w-full rounded-xl bg-blue-600 hover:bg-blue-700 text-white'>
+											Get Started
+										</Button>
+									</Link>
+								</div>
 							)}
 						</div>
 					</div>
 				)}
-			</div>
-		</nav>
+			</nav>
+		</header>
 	);
 }

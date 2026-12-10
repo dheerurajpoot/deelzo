@@ -4,7 +4,7 @@ import AddBlogForm from "@/components/add-blog-form";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, Suspense } from "react";
 import { Loader2 } from "lucide-react";
-import AdminSidebar from "@/components/admin-sidebar";
+import { DashboardShell } from "@/components/dashboard-ui";
 import { blogService } from "@/services/blogService";
 
 function AddBlogContent() {
@@ -44,18 +44,15 @@ function AddBlogContent() {
 
 export default function AdminAddBlogPage() {
 	return (
-		<div className='flex min-h-[calc(100vh-92px)] bg-linear-to-br from-slate-50 via-white to-slate-100'>
-			<AdminSidebar />
-			<div className='flex-1 md:ml-64 p-4 md:p-6 lg:p-8'>
-				<Suspense
-					fallback={
-						<div className='flex justify-center p-8'>
-							<Loader2 className='animate-spin' />
-						</div>
-					}>
-					<AddBlogContent />
-				</Suspense>
-			</div>
-		</div>
+		<DashboardShell role='admin' title='Blog Editor' breadcrumb={["Admin", "Blogs", "Editor"]}>
+			<Suspense
+				fallback={
+					<div className='flex justify-center p-8'>
+						<Loader2 className='animate-spin' />
+					</div>
+				}>
+				<AddBlogContent />
+			</Suspense>
+		</DashboardShell>
 	);
 }

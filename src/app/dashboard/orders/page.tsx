@@ -1,32 +1,39 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { Fragment, useState, useEffect, useMemo } from "react";
+import Link from "next/link";
+import Image from "next/image";
 import { Button } from "@/components/ui/button";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@/components/ui/select";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import {
+	DashboardShell,
+	StatCard,
+	StatusBadge,
+	EmptyState,
+	TableCard,
+	thCls,
+	tdCls,
+} from "@/components/dashboard-ui";
+import {
 	ShoppingBag,
-	Loader2,
 	CheckCircle,
 	Download,
 	Package,
-	LayoutGrid,
 	ExternalLink,
 	Shield,
+	Search,
+	Clock,
+	DollarSign,
+	Eye,
+	Store,
+	ChevronDown,
+	Copy,
+	Maximize2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { orderService } from "@/services/orderService";
 import { getDownloadUrl } from "@/app/actions/productActions";
-import Link from "next/link";
-import AdminSidebar from "@/components/admin-sidebar";
 import InvoiceGenerator from "@/components/InvoiceGenerator";
-import Image from "next/image";
 import { userContext } from "@/context/userContext";
 
 interface Order {
@@ -71,11 +78,22 @@ interface Order {
 		| string;
 }
 
+const STATUS_TABS = [
+	{ key: "all", label: "All" },
+	{ key: "completed", label: "Completed" },
+	{ key: "pending", label: "Pending" },
+	{ key: "processing", label: "Processing" },
+	{ key: "cancelled", label: "Cancelled" },
+] as const;
+
 export default function MyOrdersPage() {
 	const { user } = userContext();
 	const [orders, setOrders] = useState<Order[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [selectedStatus, setSelectedStatus] = useState<string>("all");
+	const [searchTerm, setSearchTerm] = useState<string>("");
+	const [sortBy, setSortBy] = useState<string>("newest");
+	const [expandedId, setExpandedId] = useState<string | null>(null);
 	const [viewingOrder, setViewingOrder] = useState<Order | null>(null);
 	const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
 
@@ -84,13 +102,7 @@ export default function MyOrdersPage() {
 			setLoading(true);
 			if (!user) return;
 			const allOrders = await orderService.getUserOrders(user._id);
-
-			let filtered = allOrders;
-			if (selectedStatus !== "all") {
-				filtered = allOrders.filter((o) => o.status === selectedStatus);
-			}
-
-			setOrders(filtered);
+			setOrders(allOrders || []);
 		} catch (error) {
 			toast.error("Failed to fetch orders");
 		} finally {
@@ -100,35 +112,14 @@ export default function MyOrdersPage() {
 
 	useEffect(() => {
 		fetchOrders();
-	}, [selectedStatus, user?._id]);
-
-	const getStatusBadge = (status: string) => {
-		const colors = {
-			completed: "text-emerald-500",
-			pending: "text-amber-500",
-			failed: "text-rose-500",
-			processing: "text-blue-500",
-			cancelled: "text-slate-400",
-		};
-		const color = colors[status as keyof typeof colors] || colors.pending;
-		return (
-			<div className={`flex items-center gap-1.5 ${color}`}>
-				<div className={`w-1.5 h-1.5 rounded-full bg-current mr-1`} />
-				<span className='text-[10px] font-black uppercase tracking-widest'>
-					{status}
-				</span>
-			</div>
-		);
-	};
+	}, [user?._id]);
 
 	const formatDate = (dateString: string) => {
-		return new Date(dateString)
-			.toLocaleDateString("en-US", {
-				day: "numeric",
-				month: "short",
-				year: "numeric",
-			})
-			.toUpperCase();
+		return new Date(dateString).toLocaleDateString("en-US", {
+			day: "numeric",
+			month: "short",
+			year: "numeric",
+		});
 	};
 
 	const handleDownload = async (
@@ -188,405 +179,719 @@ export default function MyOrdersPage() {
 		return [];
 	};
 
+	const stats = useMemo(() => {
+		const counts: Record<string, number> = {
+			all: orders.length,
+			completed: 0,
+			pending: 0,
+			processing: 0,
+			cancelled: 0,
+		};
+		let totalSpent = 0;
+		for (const o of orders) {
+			const s = (o.status || "").toLowerCase();
+			if (counts[s] !== undefined) counts[s] += 1;
+			if (o.paymentStatus === "completed" || o.status === "completed") {
+				totalSpent += o.finalAmount || 0;
+			}
+		}
+		const primaryCurrency = orders[0]?.currency || "USD";
+		return { counts, totalSpent, primaryCurrency };
+	}, [orders]);
+
+	const filteredOrders = useMemo(() => {
+		const q = searchTerm.trim().toLowerCase();
+		const out = orders.filter((order) => {
+			if (selectedStatus !== "all" && order.status !== selectedStatus) {
+				return false;
+			}
+			if (!q) return true;
+			const items = getOrderItems(order);
+			const titles = items
+				.map((i) => i.snapshot?.title?.toLowerCase() || "")
+				.join(" ");
+			return (
+				(order.orderId?.toLowerCase() || "").includes(q) ||
+				titles.includes(q) ||
+				(order.transactionId?.toLowerCase() || "").includes(q)
+			);
+		});
+
+		const cmp: Record<string, (a: Order, b: Order) => number> = {
+			newest: (a, b) => +new Date(b.createdAt) - +new Date(a.createdAt),
+			oldest: (a, b) => +new Date(a.createdAt) - +new Date(b.createdAt),
+			"amount-high": (a, b) => (b.finalAmount || 0) - (a.finalAmount || 0),
+			"amount-low": (a, b) => (a.finalAmount || 0) - (b.finalAmount || 0),
+		};
+		return out.sort(cmp[sortBy] || cmp.newest);
+	}, [orders, selectedStatus, searchTerm, sortBy]);
+
 	return (
-		<div className='min-h-screen bg-white'>
-			<AdminSidebar role='user' />
-			<div className='md:ml-64 p-4 sm:p-10 lg:p-16'>
-				{/* Integrated Header */}
-				<div className='max-w-6xl mx-auto mb-4'>
-					<div className='flex flex-col sm:flex-row sm:items-end justify-between gap-8 pb-8 border-b border-slate-100'>
-						<div>
-							<h1 className='text-4xl font-black text-slate-900 tracking-tighter mb-2'>
-								Orders
-							</h1>
-							<p className='text-slate-400 font-bold text-xs uppercase tracking-[0.2em]'>
-								Manage purchases and access items
-							</p>
-						</div>
-						<div className='flex items-center gap-4'>
-							<Select
-								value={selectedStatus}
-								onValueChange={setSelectedStatus}>
-								<SelectTrigger className='w-[180px] h-11 rounded-xl border border-slate-100 bg-slate-50/50 font-black text-[9px] tracking-[0.2em] px-4'>
-									<SelectValue placeholder='FILTER STATUS' />
-								</SelectTrigger>
-								<SelectContent className='rounded-xl border-slate-100 shadow-2xl'>
-									<SelectItem value='all'>
-										ALL TRANSACTIONS
-									</SelectItem>
-									<SelectItem value='completed'>
-										COMPLETED
-									</SelectItem>
-									<SelectItem value='pending'>
-										PENDING
-									</SelectItem>
-									<SelectItem value='processing'>
-										PROCESSING
-									</SelectItem>
-								</SelectContent>
-							</Select>
-						</div>
+		<DashboardShell
+			role='user'
+			title='My Orders'
+			breadcrumb={["Dashboard", "My Orders"]}
+			description='Track purchases, download digital assets, and export order invoices.'
+			actions={
+				<Link href='/shop'>
+					<Button className='bg-orange-600 hover:bg-orange-700 text-white rounded-lg px-4 py-2 text-sm font-medium shadow-sm'>
+						<Store size={16} className='mr-1.5' />
+						Explore Shop
+					</Button>
+				</Link>
+			}>
+			{/* Stat Cards */}
+			<div className='grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6'>
+				<StatCard
+					label='Total Orders'
+					value={loading ? "—" : stats.counts.all}
+					icon={ShoppingBag}
+					hint='All recorded transactions'
+				/>
+				<StatCard
+					label='Total Spent'
+					value={
+						loading
+							? "—"
+							: `${stats.primaryCurrency} ${stats.totalSpent.toLocaleString()}`
+					}
+					icon={DollarSign}
+					tone='emerald'
+					hint='Completed payments'
+				/>
+				<StatCard
+					label='Completed'
+					value={loading ? "—" : stats.counts.completed}
+					icon={CheckCircle}
+					tone='sky'
+					hint='Ready to download'
+				/>
+				<StatCard
+					label='Pending'
+					value={loading ? "—" : stats.counts.pending}
+					icon={Clock}
+					tone='amber'
+					hint='Awaiting confirmation'
+				/>
+			</div>
+
+			{/* Search & Status Tabs */}
+			<div className='rounded-xl border border-slate-200 bg-white p-4 shadow-sm mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between'>
+				<div className='flex flex-wrap items-center gap-1.5'>
+					{STATUS_TABS.map((tab) => {
+						const active = selectedStatus === tab.key;
+						return (
+							<button
+								key={tab.key}
+								type='button'
+								onClick={() => setSelectedStatus(tab.key)}
+								className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
+									active
+										? "bg-orange-600 text-white shadow-sm"
+										: "bg-slate-100 text-slate-600 hover:bg-slate-200/80 hover:text-slate-900"
+								}`}>
+								<span>{tab.label}</span>
+								<span
+									className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${
+										active
+											? "bg-white/20 text-white"
+											: "bg-white text-slate-500"
+									}`}>
+									{stats.counts[tab.key] ?? 0}
+								</span>
+							</button>
+						);
+					})}
+				</div>
+
+				<div className='flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full lg:w-auto'>
+					<div className='relative w-full sm:w-64'>
+						<Search
+							className='absolute left-3 top-1/2 -translate-y-1/2 text-slate-400'
+							size={16}
+						/>
+						<input
+							type='text'
+							placeholder='Search order ID, product...'
+							value={searchTerm}
+							onChange={(e) => setSearchTerm(e.target.value)}
+							className='h-9 w-full rounded-lg border border-slate-200 bg-slate-50/60 pl-9 pr-3 text-sm text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500/30 focus:border-orange-500 transition'
+						/>
 					</div>
+					<select
+						value={sortBy}
+						onChange={(e) => setSortBy(e.target.value)}
+						className='h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-orange-400'>
+						<option value='newest'>Newest first</option>
+						<option value='oldest'>Oldest first</option>
+						<option value='amount-high'>Amount: high to low</option>
+						<option value='amount-low'>Amount: low to high</option>
+					</select>
 				</div>
+			</div>
 
-				<div className='max-w-6xl mb-24 mx-auto'>
-					{loading ? (
-						<div className='flex flex-col items-center justify-center py-32 gap-6'>
-							<Loader2
-								className='animate-spin text-slate-900/10'
-								size={48}
-							/>
-							<p className='text-[10px] font-black text-slate-300 uppercase tracking-[0.3em]'>
-								Synching with registry...
-							</p>
-						</div>
-					) : orders.length === 0 ? (
-						<div className='py-32 text-center flex flex-col items-center border-2 border-dashed border-slate-50 rounded-[3rem]'>
-							<div className='w-16 h-16 rounded-2xl bg-slate-50 flex items-center justify-center text-slate-300 mb-6'>
-								<ShoppingBag size={32} />
+			{/* Orders Table */}
+			<TableCard>
+				{loading ? (
+					<div className='divide-y divide-slate-100'>
+						{[...Array(5)].map((_, index) => (
+							<div
+								key={index}
+								className='flex items-center gap-4 px-4 py-3.5 animate-pulse'>
+								<div className='h-4 w-20 bg-slate-200 rounded' />
+								<div className='w-10 h-10 bg-slate-200 rounded-lg shrink-0' />
+								<div className='flex-1 space-y-2'>
+									<div className='h-4 w-48 bg-slate-200 rounded' />
+									<div className='h-3 w-28 bg-slate-100 rounded' />
+								</div>
+								<div className='h-4 w-20 bg-slate-200 rounded' />
+								<div className='h-6 w-20 bg-slate-200 rounded-full' />
+								<div className='h-6 w-20 bg-slate-200 rounded-full' />
+								<div className='h-8 w-24 bg-slate-200 rounded-lg' />
 							</div>
-							<h3 className='text-xl font-black text-slate-900 tracking-tight mb-2'>
-								No Orders Found
-							</h3>
-							<p className='text-slate-400 font-bold text-xs mb-8 uppercase tracking-widest'>
-								Your purchase history is empty
-							</p>
-							<Link href='/shop'>
-								<Button className='h-12 px-8 rounded-xl bg-slate-900 border-0 text-white font-black uppercase text-[10px] tracking-widest hover:scale-105 active:scale-95 transition-all'>
-									Explore Shop
-								</Button>
-							</Link>
-						</div>
-					) : (
-						<div className='space-y-4'>
-							{/* Table Header Labels - Desktop only */}
-							<div className='hidden lg:grid grid-cols-12 gap-6 px-10 py-3 text-[9px] font-black text-slate-300 uppercase tracking-[0.2em] border-b border-slate-50'>
-								<div className='col-span-1'>Ref</div>
-								<div className='col-span-5'>
-									Product Details
-								</div>
-								<div className='col-span-2 text-center'>
-									Date
-								</div>
-								<div className='col-span-2 text-center'>
-									Status
-								</div>
-								<div className='col-span-2 text-right'>
-									Total
-								</div>
+						))}
+					</div>
+				) : filteredOrders.length === 0 ? (
+					<div className='px-4 pb-10'>
+						<EmptyState
+							icon={ShoppingBag}
+							title='No orders found'
+							text={
+								searchTerm || selectedStatus !== "all"
+									? "Try adjusting your search query or status filter."
+									: "Your purchase history is empty."
+							}
+						/>
+						{!searchTerm && selectedStatus === "all" && (
+							<div className='flex justify-center -mt-4'>
+								<Link href='/shop'>
+									<Button className='bg-orange-600 hover:bg-orange-700 text-white rounded-lg px-4 py-2 text-sm font-medium'>
+										Explore Shop
+									</Button>
+								</Link>
 							</div>
-
-							<div className='divide-y divide-slate-50'>
-								{orders.map((order) => {
+						)}
+					</div>
+				) : (
+					<div className='overflow-x-auto'>
+						<table className='w-full min-w-[880px] border-collapse'>
+							<thead className='border-b border-slate-200'>
+								<tr>
+									<th className={thCls}>Order ID</th>
+									<th className={thCls}>Product / Item</th>
+									<th className={thCls}>Amount</th>
+									<th className={thCls}>Payment</th>
+									<th className={thCls}>Order Status</th>
+									<th className={thCls}>Date</th>
+									<th className={`${thCls} text-right`}>
+										Actions
+									</th>
+								</tr>
+							</thead>
+							<tbody className='divide-y divide-slate-100'>
+								{filteredOrders.map((order) => {
 									const items = getOrderItems(order);
-									const isCompleted =
-										order.paymentStatus === "completed";
+									const primaryItem = items[0];
+									const isOpen = expandedId === order._id;
+									const isDownloadable =
+										order.paymentStatus === "completed" &&
+										order.status === "completed";
 									return (
-										<div
-											key={order._id}
-											onClick={() => {
-												setViewingOrder(order);
-												setIsViewDialogOpen(true);
-											}}
-											className='group flex flex-col lg:grid lg:grid-cols-12 lg:items-center gap-6 px-4 py-8 lg:px-10 lg:py-6 bg-white hover:bg-slate-50/50 transition-all cursor-pointer border lg:border-0 rounded-3xl lg:rounded-none mb-4 lg:mb-0'>
-											{/* Reference */}
-											<div className='col-span-1'>
-												<span className='font-mono text-[10px] font-black text-slate-400 group-hover:text-slate-900 transition-colors uppercase'>
-													#{order.orderId.slice(-4)}
-												</span>
-											</div>
-
-											{/* Product info */}
-											<div className='col-span-5 flex items-center gap-5'>
-												<div className='relative w-12 h-12 flex-shrink-0 bg-slate-50 rounded-xl overflow-hidden border border-slate-100 flex items-center justify-center'>
-													{items[0]?.snapshot
-														?.thumbnail ? (
-														<Image
-															src={
-																items[0]
-																	.snapshot
-																	.thumbnail
+										<Fragment key={order._id}>
+											<tr
+												onClick={() => {
+													setViewingOrder(order);
+													setIsViewDialogOpen(true);
+												}}
+												className='hover:bg-orange-50/20 transition-colors cursor-pointer'>
+												{/* Order ID + Method */}
+												<td
+													className={`${tdCls} whitespace-nowrap`}
+													onClick={(e) => e.stopPropagation()}>
+													<div className='flex items-center gap-2'>
+														<button
+															type='button'
+															onClick={() =>
+																setExpandedId(isOpen ? null : order._id)
 															}
-															alt=''
-															fill
-															className='object-cover opacity-90 group-hover:opacity-100 group-hover:scale-110 transition-all'
-														/>
-													) : (
-														<Package
-															size={20}
-															className='text-slate-200'
-														/>
-													)}
-													{items.length > 1 && (
-														<div className='absolute inset-0 bg-slate-900/60 flex items-center justify-center text-[10px] font-black text-white'>
-															+{items.length - 1}
+															className='text-slate-400 hover:text-orange-600 cursor-pointer'
+															aria-label='Toggle order details'>
+															<ChevronDown
+																size={15}
+																className={`transition ${
+																	isOpen ? "rotate-180" : "-rotate-90"
+																}`}
+															/>
+														</button>
+														<div>
+															<div className='flex items-center gap-1'>
+																<span className='font-mono text-xs font-semibold text-slate-900'>
+																	#{order.orderId}
+																</span>
+																<button
+																	type='button'
+																	title='Copy Order ID'
+																	onClick={() => {
+																		navigator.clipboard.writeText(
+																			order.orderId
+																		);
+																		toast.success("Order ID copied");
+																	}}
+																	className='text-slate-400 hover:text-orange-600 cursor-pointer'>
+																	<Copy size={11} />
+																</button>
+															</div>
+															<p className='text-[11px] uppercase text-slate-400 mt-0.5'>
+																{order.paymentMethod || "SECURE"}
+															</p>
 														</div>
-													)}
-												</div>
-												<div className='min-w-0'>
-													<p className='text-[13px] font-black text-slate-900 truncate leading-none mb-1'>
-														{items.length > 1
-															? `${items[0].snapshot.title} & Bundle`
-															: items[0]?.snapshot
-																	?.title}
-													</p>
-													<p className='text-[10px] font-bold text-slate-400 uppercase tracking-widest'>
-														{items[0]?.snapshot
-															?.category ||
-															"DIGITAL ASSET"}
-													</p>
-												</div>
-											</div>
-
-											{/* Date */}
-											<div className='col-span-2 lg:text-center'>
-												<p className='text-[10px] font-black text-slate-900 uppercase tracking-widest'>
-													{formatDate(
-														order.createdAt,
-													)}
-												</p>
-											</div>
-
-											{/* Status */}
-											<div className='col-span-2 flex lg:justify-center'>
-												{getStatusBadge(
-													order.paymentStatus,
-												)}
-											</div>
-
-											{/* Total */}
-											<div className='col-span-2 text-right'>
-												<div className='flex flex-row lg:flex-col items-center lg:items-end justify-between lg:justify-center gap-4'>
-													<p className='text-base font-black text-slate-900'>
-														{order.currency}{" "}
-														{order.finalAmount.toLocaleString()}
-													</p>
-													<div className='lg:hidden'>
-														<LayoutGrid
-															size={16}
-															className='text-slate-300 transform group-hover:rotate-90 transition-transform'
-														/>
 													</div>
-												</div>
-											</div>
-										</div>
-									);
-								})}
-							</div>
-						</div>
-					)}
-				</div>
+												</td>
 
-				{/* Refined Modular Detail Modal */}
-				<Dialog
-					open={isViewDialogOpen}
-					onOpenChange={setIsViewDialogOpen}>
-					<DialogContent className='max-w-2xl rounded-[2rem] p-0 border-0 shadow-2xl overflow-hidden bg-white'>
-						{viewingOrder && (
-							<div className='flex flex-col h-full max-h-[90vh]'>
-								{/* Sticky Modal Header */}
-								<div className='p-4 md:p-8 pb-2 border-b border-slate-50 flex items-center justify-between'>
-									<div className='flex items-center gap-4'>
-										<div className='w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center'>
-											<CheckCircle size={20} />
-										</div>
-										<div>
-											<DialogTitle className='text-xl font-black text-slate-900 tracking-tight leading-none mb-1'>
-												Receipt Details
-											</DialogTitle>
-											<p className='text-[10px] font-black text-slate-300 uppercase tracking-widest'>
-												Verify and access purchases
-											</p>
-										</div>
-									</div>
-									<div className='flex items-center gap-2'>
-										<InvoiceGenerator
-											order={viewingOrder as any}
-											variant='icon'
-										/>
-									</div>
-								</div>
-
-								{/* Scrollable Content */}
-								<div className='p-4 md:p-8 space-y-10 overflow-y-auto no-scrollbar pb-12'>
-									{/* Info Strip */}
-									<div className='grid grid-cols-2 sm:grid-cols-4 gap-6 p-6 bg-slate-50/50 rounded-3xl border border-slate-100'>
-										<div className='space-y-1'>
-											<p className='text-[9px] font-black text-slate-400 uppercase tracking-wider'>
-												REF ID
-											</p>
-											<p className='font-mono text-[10px] font-black text-slate-900 uppercase'>
-												#{viewingOrder.orderId}
-											</p>
-										</div>
-										<div className='space-y-1'>
-											<p className='text-[9px] font-black text-slate-400 uppercase tracking-wider'>
-												DATE
-											</p>
-											<p className='text-[10px] font-black text-slate-900 uppercase'>
-												{new Date(
-													viewingOrder.createdAt,
-												).toLocaleDateString()}
-											</p>
-										</div>
-										<div className='space-y-1'>
-											<p className='text-[9px] font-black text-slate-400 uppercase tracking-wider'>
-												GATEWAY
-											</p>
-											<p className='text-[10px] font-black text-slate-900 uppercase'>
-												{viewingOrder.paymentMethod ||
-													"SECURE"}
-											</p>
-										</div>
-										<div className='space-y-1'>
-											<p className='text-[9px] font-black text-slate-400 uppercase tracking-wider'>
-												STATUS
-											</p>
-											<div className='flex'>
-												{getStatusBadge(
-													viewingOrder.paymentStatus,
-												)}
-											</div>
-										</div>
-									</div>
-
-									{/* Item Breakdown */}
-									<div className='space-y-2'>
-										<div className='flex items-center justify-between px-2'>
-											<p className='text-[10px] font-black text-slate-900 uppercase tracking-widest'>
-												Digital Licenses
-											</p>
-											<p className='text-[10px] font-black text-slate-300 uppercase tracking-widest'>
-												{
-													getOrderItems(viewingOrder)
-														.length
-												}{" "}
-												POSITIONS
-											</p>
-										</div>
-										<div className='space-y-2'>
-											{getOrderItems(viewingOrder).map(
-												(item, idx) => (
-													<div
-														key={idx}
-														className='group bg-white p-5 rounded-2xl border border-slate-100 flex flex-col sm:flex-row items-center gap-6 transition-all hover:bg-slate-50/30'>
-														<div className='w-14 h-14 rounded-xl bg-slate-50 flex-shrink-0 relative overflow-hidden'>
-															{item.snapshot
-																.thumbnail ? (
+												{/* Product / Item */}
+												<td className={tdCls}>
+													<div className='flex items-center gap-3 min-w-0'>
+														<div className='relative w-10 h-10 shrink-0 rounded-lg bg-slate-100 border border-slate-200 overflow-hidden flex items-center justify-center'>
+															{primaryItem?.snapshot?.thumbnail ? (
 																<Image
-																	fill
-																	src={
-																		item
-																			.snapshot
-																			.thumbnail
+																	src={primaryItem.snapshot.thumbnail}
+																	alt={
+																		primaryItem.snapshot.title ||
+																		"Order item"
 																	}
-																	alt=''
-																	className='object-cover group-hover:scale-110 transition-transform duration-500'
+																	fill
+																	className='object-cover'
 																/>
 															) : (
-																<Package
-																	size={20}
-																	className='text-slate-200'
-																/>
+																<Package size={16} className='text-slate-400' />
+															)}
+															{items.length > 1 && (
+																<div className='absolute inset-0 bg-slate-900/60 flex items-center justify-center text-[10px] font-bold text-white'>
+																	+{items.length - 1}
+																</div>
 															)}
 														</div>
-														<div className='flex-1 text-center sm:text-left'>
-															<p className='text-[9px] font-black text-slate-300 tracking-widest uppercase mb-0.5'>
-																{item.snapshot
-																	.category ||
-																	"ASSET"}
+														<div className='min-w-0'>
+															<p className='font-medium text-slate-900 truncate max-w-[230px]'>
+																{items.length > 1
+																	? `${primaryItem?.snapshot?.title} & ${items.length - 1} more`
+																	: primaryItem?.snapshot?.title ||
+																	  "Digital Asset"}
 															</p>
-															<h4 className='text-[15px] font-black text-slate-900 leading-tight mb-1'>
-																{
-																	item
-																		.snapshot
-																		.title
-																}
-															</h4>
-															<p className='text-[10px] font-bold text-slate-400 italic'>
-																Universal
-																Digital Rights
-																Verified
+															<p className='text-xs text-slate-500 capitalize'>
+																{primaryItem?.snapshot?.category ||
+																	"Digital Asset"}
 															</p>
 														</div>
-														{viewingOrder.paymentStatus ===
-															"completed" &&
-														viewingOrder.status ===
-															"completed" ? (
-															<Button
-																size='sm'
-																className='h-10 px-6 cursor-pointer rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-black uppercase text-[10px] tracking-widest gap-2 shadow-sm'
-																onClick={() =>
-																	handleDownload(
-																		viewingOrder,
-																		item
-																			.product
-																			._id,
-																	)
-																}>
-																<Download
-																	size={12}
-																/>{" "}
-																Download
-															</Button>
-														) : (
-															<div className='px-4 py-2 rounded-lg bg-slate-50 border border-slate-100 text-[9px] font-black text-slate-300 uppercase tracking-widest'>
-																Locked until
-																verified
+													</div>
+												</td>
+
+												{/* Amount */}
+												<td className={`${tdCls} whitespace-nowrap`}>
+													<p className='font-semibold text-slate-900'>
+														{order.currency} {order.finalAmount.toLocaleString()}
+													</p>
+													{order.discountApplied && order.discountApplied > 0 ? (
+														<p className='text-[11px] text-emerald-600 font-medium'>
+															Saved {order.currency}{" "}
+															{order.discountApplied.toLocaleString()}
+														</p>
+													) : null}
+												</td>
+
+												{/* Payment Status */}
+												<td className={tdCls}>
+													<StatusBadge status={order.paymentStatus} />
+												</td>
+
+												{/* Order Status */}
+												<td className={tdCls}>
+													<StatusBadge status={order.status} />
+												</td>
+
+												{/* Date */}
+												<td className={`${tdCls} text-xs text-slate-500 whitespace-nowrap`}>
+													<p>{formatDate(order.createdAt)}</p>
+													{order.paidAt && (
+														<p className='text-[11px] text-slate-400 mt-0.5'>
+															Paid {formatDate(order.paidAt)}
+														</p>
+													)}
+												</td>
+
+												{/* Actions */}
+												<td
+													className={`${tdCls} text-right whitespace-nowrap`}
+													onClick={(e) => e.stopPropagation()}>
+													<div className='inline-flex items-center justify-end gap-1'>
+														<button
+															type='button'
+															title='View full order details'
+															onClick={() => {
+																setViewingOrder(order);
+																setIsViewDialogOpen(true);
+															}}
+															className='rounded-lg p-1.5 text-slate-600 hover:bg-slate-100 hover:text-orange-600 transition cursor-pointer'>
+															<Maximize2 size={15} />
+														</button>
+														{isDownloadable &&
+															items.length === 1 &&
+															primaryItem?.product?._id && (
+																<button
+																	type='button'
+																	title='Download asset'
+																	onClick={(e) =>
+																		handleDownload(
+																			order,
+																			primaryItem.product._id,
+																			e
+																		)
+																	}
+																	className='rounded-lg p-1.5 text-orange-600 hover:bg-orange-50 transition cursor-pointer'>
+																	<Download size={15} />
+																</button>
+															)}
+														<InvoiceGenerator order={order as any} variant='icon' />
+													</div>
+												</td>
+											</tr>
+
+											{/* Expandable Order Breakdown */}
+											{isOpen && (
+												<tr className='bg-[#fdf8f1]/70'>
+													<td colSpan={7} className='px-5 py-4'>
+														<div className='grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3'>
+															<div className='rounded-lg border border-slate-200 bg-white p-3'>
+																<p className='text-[10px] font-semibold uppercase tracking-wider text-slate-400'>
+																	Subtotal
+																</p>
+																<p className='text-sm font-semibold text-slate-900 mt-0.5'>
+																	{order.currency}{" "}
+																	{(order.amount || order.finalAmount).toLocaleString()}
+																</p>
+															</div>
+															<div className='rounded-lg border border-slate-200 bg-white p-3'>
+																<p className='text-[10px] font-semibold uppercase tracking-wider text-slate-400'>
+																	Discount
+																</p>
+																<p className='text-sm font-semibold text-emerald-700 mt-0.5'>
+																	{order.discountApplied
+																		? `-${order.currency} ${order.discountApplied.toLocaleString()}`
+																		: "None"}
+																</p>
+															</div>
+															<div className='rounded-lg border border-slate-200 bg-white p-3'>
+																<p className='text-[10px] font-semibold uppercase tracking-wider text-slate-400'>
+																	Payment Method
+																</p>
+																<p className='text-sm font-semibold text-slate-900 uppercase mt-0.5'>
+																	{order.paymentMethod || "SECURE"}
+																</p>
+															</div>
+															<div className='rounded-lg border border-slate-200 bg-white p-3'>
+																<p className='text-[10px] font-semibold uppercase tracking-wider text-slate-400'>
+																	Transaction ID
+																</p>
+																<p className='text-xs font-mono font-medium text-slate-700 truncate mt-1'>
+																	{order.transactionId || "INTERNAL_LEDGER"}
+																</p>
+															</div>
+														</div>
+
+														{items.length > 0 && (
+															<div className='space-y-2'>
+																{items.map((item, idx) => (
+																	<div
+																		key={idx}
+																		className='flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5'>
+																		<div className='min-w-0'>
+																			<p className='text-sm font-medium text-slate-900 truncate'>
+																				{item.snapshot.title}
+																			</p>
+																			<p className='text-xs text-slate-500'>
+																				Qty: {item.quantity} ·{" "}
+																				{item.snapshot.currency || order.currency}{" "}
+																				{item.snapshot.price?.toLocaleString()}
+																			</p>
+																		</div>
+																		{isDownloadable && item.product?._id ? (
+																			<Button
+																				size='sm'
+																				onClick={(e) =>
+																					handleDownload(
+																						order,
+																						item.product._id,
+																						e
+																					)
+																				}
+																				className='h-8 px-3 bg-orange-600 hover:bg-orange-700 text-white text-xs gap-1.5 cursor-pointer shrink-0'>
+																				<Download size={12} />
+																				Download
+																			</Button>
+																		) : (
+																			<span className='text-[11px] font-medium text-slate-400 shrink-0'>
+																				{isDownloadable
+																					? "No file"
+																					: "Locked until completed"}
+																			</span>
+																		)}
+																	</div>
+																))}
 															</div>
 														)}
-													</div>
-												),
+													</td>
+												</tr>
+											)}
+										</Fragment>
+									);
+								})}
+							</tbody>
+						</table>
+					</div>
+				)}
+			</TableCard>
+
+			{/* Order Detail Modal */}
+			<Dialog
+				open={isViewDialogOpen}
+				onOpenChange={setIsViewDialogOpen}>
+				<DialogContent className='w-[calc(100vw-1.5rem)] sm:max-w-2xl rounded-2xl p-0 border border-slate-200 shadow-2xl overflow-hidden bg-white'>
+					{viewingOrder && (
+						<div className='flex flex-col max-h-[88vh] w-full min-w-0'>
+							{/* Dark Navy Modal Header */}
+							<div className='px-4 sm:px-6 py-4 bg-[#0b1220] text-white flex items-center justify-between gap-3 shrink-0'>
+								<div className='flex items-center gap-3 min-w-0'>
+									<div className='w-9 h-9 rounded-lg bg-orange-500/20 text-orange-400 flex items-center justify-center shrink-0'>
+										<ShoppingBag size={18} />
+									</div>
+									<div className='min-w-0'>
+										<div className='flex items-center gap-2'>
+											<DialogTitle className='text-sm sm:text-base font-semibold text-white truncate'>
+												Order #{viewingOrder.orderId}
+											</DialogTitle>
+											<button
+												type='button'
+												title='Copy Order ID'
+												onClick={() => {
+													navigator.clipboard.writeText(viewingOrder.orderId);
+													toast.success("Order ID copied");
+												}}
+												className='text-slate-400 hover:text-white cursor-pointer shrink-0'>
+												<Copy size={12} />
+											</button>
+										</div>
+										<p className='text-[11px] sm:text-xs text-slate-400 truncate'>
+											Receipt, payment status &amp; digital downloads
+										</p>
+									</div>
+								</div>
+								<div className='flex items-center gap-2 pr-7 shrink-0'>
+									<InvoiceGenerator
+										order={viewingOrder as any}
+										variant='icon'
+									/>
+								</div>
+							</div>
+
+							{/* Scrollable Content */}
+							<div className='p-4 sm:p-6 space-y-5 overflow-y-auto overflow-x-hidden min-w-0'>
+								{/* Info Strip */}
+								<div className='grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 p-3.5 sm:p-4 bg-[#fdf8f1] rounded-xl border border-slate-200'>
+									<div className='min-w-0'>
+										<p className='text-[10px] font-semibold uppercase tracking-wider text-slate-400'>
+											Order Date
+										</p>
+										<p className='text-xs font-medium text-slate-800 mt-0.5'>
+											{formatDate(viewingOrder.createdAt)}
+										</p>
+									</div>
+									<div className='min-w-0'>
+										<p className='text-[10px] font-semibold uppercase tracking-wider text-slate-400'>
+											Paid Date
+										</p>
+										<p className='text-xs font-medium text-slate-800 mt-0.5'>
+											{viewingOrder.paidAt ? formatDate(viewingOrder.paidAt) : "—"}
+										</p>
+									</div>
+									<div className='min-w-0'>
+										<p className='text-[10px] font-semibold uppercase tracking-wider text-slate-400'>
+											Payment Method
+										</p>
+										<p className='text-xs font-medium text-slate-800 uppercase mt-0.5'>
+											{viewingOrder.paymentMethod || "SECURE"}
+										</p>
+									</div>
+									<div className='min-w-0'>
+										<p className='text-[10px] font-semibold uppercase tracking-wider text-slate-400'>
+											Payment Status
+										</p>
+										<div className='mt-1'>
+											<StatusBadge status={viewingOrder.paymentStatus} />
+										</div>
+									</div>
+									<div className='min-w-0'>
+										<p className='text-[10px] font-semibold uppercase tracking-wider text-slate-400'>
+											Order Status
+										</p>
+										<div className='mt-1'>
+											<StatusBadge status={viewingOrder.status} />
+										</div>
+									</div>
+									<div className='min-w-0 col-span-2 sm:col-span-1'>
+										<p className='text-[10px] font-semibold uppercase tracking-wider text-slate-400'>
+											Transaction ID
+										</p>
+										<div className='flex items-center gap-1.5 mt-0.5'>
+											<p className='font-mono text-xs text-slate-700 truncate'>
+												{viewingOrder.transactionId || "INTERNAL_LEDGER"}
+											</p>
+											{viewingOrder.transactionId && (
+												<button
+													type='button'
+													title='Copy Transaction ID'
+													onClick={() => {
+														navigator.clipboard.writeText(
+															viewingOrder.transactionId || ""
+														);
+														toast.success("Transaction ID copied");
+													}}
+													className='text-slate-400 hover:text-orange-600 shrink-0 cursor-pointer'>
+													<Copy size={11} />
+												</button>
 											)}
 										</div>
 									</div>
+								</div>
 
-									{/* Total Financial Block */}
-									<div className='bg-slate-900 rounded-[2rem] m-0 p-4 md:p-10 text-white relative overflow-hidden shadow-2xl'>
-										<div className='absolute top-0 right-0 p-8 opacity-5 scale-150 rotate-12'>
-											<Shield size={100} />
+								{/* Item Breakdown */}
+								<div className='space-y-2.5 min-w-0'>
+									<div className='flex items-center justify-between'>
+										<p className='text-xs font-semibold uppercase tracking-wider text-slate-500'>
+											Purchased Items
+										</p>
+										<p className='text-xs text-slate-400'>
+											{getOrderItems(viewingOrder).length}{" "}
+											{getOrderItems(viewingOrder).length === 1 ? "item" : "items"}
+										</p>
+									</div>
+									<div className='space-y-2.5'>
+										{getOrderItems(viewingOrder).map((item, idx) => (
+											<div
+												key={idx}
+												className='bg-white p-3.5 rounded-xl border border-slate-200 flex flex-col sm:flex-row sm:items-center gap-3 min-w-0'>
+												<div className='flex items-center gap-3 flex-1 min-w-0'>
+													<div className='w-12 h-12 rounded-lg bg-slate-100 border border-slate-200 shrink-0 relative overflow-hidden flex items-center justify-center'>
+														{item.snapshot.thumbnail ? (
+															<Image
+																fill
+																src={item.snapshot.thumbnail}
+																alt={item.snapshot.title || ""}
+																className='object-cover'
+															/>
+														) : (
+															<Package size={18} className='text-slate-400' />
+														)}
+													</div>
+													<div className='flex-1 min-w-0'>
+														<p className='text-[10px] font-semibold text-orange-600 uppercase tracking-wider'>
+															{item.snapshot.category || "Asset"}
+														</p>
+														<h4 className='text-sm font-semibold text-slate-900 break-words leading-snug'>
+															{item.snapshot.title}
+														</h4>
+														<p className='text-xs text-slate-500 mt-0.5'>
+															Qty: {item.quantity} &middot;{" "}
+															{item.snapshot.currency || viewingOrder.currency}{" "}
+															{item.snapshot.price?.toLocaleString()}
+														</p>
+													</div>
+												</div>
+
+												{viewingOrder.paymentStatus === "completed" &&
+												viewingOrder.status === "completed" ? (
+													<Button
+														size='sm'
+														className='w-full sm:w-auto h-9 px-4 rounded-lg bg-orange-600 hover:bg-orange-700 text-white font-medium text-xs gap-1.5 shrink-0 cursor-pointer'
+														onClick={() =>
+															handleDownload(viewingOrder, item.product._id)
+														}>
+														<Download size={13} />
+														Download
+													</Button>
+												) : (
+													<div className='w-full sm:w-auto text-center px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-xs font-medium text-slate-500 shrink-0'>
+														Locked until verified
+													</div>
+												)}
+											</div>
+										))}
+									</div>
+								</div>
+
+								{/* Financial Summary Block */}
+								<div className='bg-[#0b1220] rounded-xl p-4 sm:p-5 text-white relative overflow-hidden'>
+									<div className='pointer-events-none absolute -top-12 -right-12 w-40 h-40 rounded-full bg-orange-500/20 blur-2xl' />
+									<div className='relative z-10 space-y-3'>
+										<div className='space-y-1.5 text-xs border-b border-white/10 pb-3'>
+											<div className='flex items-center justify-between text-slate-300'>
+												<span>Subtotal</span>
+												<span className='font-medium text-white'>
+													{viewingOrder.currency}{" "}
+													{(
+														viewingOrder.amount ?? viewingOrder.finalAmount
+													).toLocaleString()}
+												</span>
+											</div>
+											{viewingOrder.discountApplied &&
+											viewingOrder.discountApplied > 0 ? (
+												<div className='flex items-center justify-between text-emerald-400'>
+													<span>Discount Applied</span>
+													<span className='font-medium'>
+														-{viewingOrder.currency}{" "}
+														{viewingOrder.discountApplied.toLocaleString()}
+													</span>
+												</div>
+											) : null}
 										</div>
-										<div className='flex flex-col sm:flex-row justify-between items-end gap-6 relative z-10'>
+
+										<div className='flex flex-col sm:flex-row sm:items-end justify-between gap-2'>
 											<div>
-												<p className='text-[10px] font-black text-white/40 uppercase tracking-[0.2em] mb-2'>
-													Funds Remitted
+												<p className='text-[11px] font-medium text-slate-400'>
+													Total Paid
 												</p>
-												<p className='text-5xl font-black tracking-tighter'>
-													<span className='text-base font-medium text-white/30 mr-2'>
+												<p className='text-2xl sm:text-3xl font-semibold tracking-tight'>
+													<span className='text-xs sm:text-sm font-normal text-slate-400 mr-1.5'>
 														{viewingOrder.currency}
 													</span>
 													{viewingOrder.finalAmount.toLocaleString()}
 												</p>
 											</div>
-											<div className='flex flex-col items-center sm:items-end gap-3 w-full sm:w-auto'>
-												<div className='bg-emerald-500/10 text-emerald-400 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest border border-emerald-500/20'>
-													SETTLED
-												</div>
-												<p className='text-[9px] font-mono text-white/20 uppercase tracking-tighter break-all'>
+											<div className='flex flex-wrap sm:flex-col sm:items-end gap-1.5'>
+												<StatusBadge status={viewingOrder.paymentStatus} />
+												<p className='text-[11px] font-mono text-slate-400 break-all'>
 													TXID:{" "}
-													{viewingOrder.transactionId ||
-														"INTERNAL_LEDGER"}
+													{viewingOrder.transactionId || "INTERNAL_LEDGER"}
 												</p>
 											</div>
 										</div>
 									</div>
+								</div>
 
-									{/* Support Link */}
-									<div className='text-center pt-4'>
-										<Link
-											href='https://wa.me/919999999999'
-											target='_blank'
-											className='inline-flex items-center gap-2 text-slate-400 hover:text-slate-900 transition-colors uppercase font-black text-[10px] tracking-widest'>
-											Dispute or Support Issue?{" "}
-											<ExternalLink size={12} />
-										</Link>
-									</div>
+								{/* Support Link */}
+								<div className='text-center pt-1'>
+									<Link
+										href='https://wa.me/16824640435'
+										target='_blank'
+										className='inline-flex items-center gap-1.5 text-slate-500 hover:text-orange-600 transition-colors font-medium text-xs'>
+										Dispute or Support Issue?
+										<ExternalLink size={12} />
+									</Link>
 								</div>
 							</div>
-						)}
-					</DialogContent>
-				</Dialog>
-			</div>
-		</div>
+						</div>
+					)}
+				</DialogContent>
+			</Dialog>
+		</DashboardShell>
 	);
 }
