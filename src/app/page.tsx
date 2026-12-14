@@ -380,6 +380,83 @@ export default function Home() {
 				</div>
 			</section>
 
+			{/* Infinite Marquee Strip */}
+			<div className='bg-[#0b1220] text-slate-300 border-b border-white/10 overflow-hidden py-3.5'>
+				<style jsx>{`
+					@keyframes deelzo-marquee {
+						0% { transform: translateX(0%); }
+						100% { transform: translateX(-50%); }
+					}
+					.marquee-track {
+						display: flex;
+						width: max-content;
+						animation: deelzo-marquee 28s linear infinite;
+					}
+					.marquee-track:hover {
+						animation-play-state: paused;
+					}
+				`}</style>
+				<div className='marquee-track'>
+					{[
+						"Verified Websites",
+						"YouTube Channels",
+						"AdSense Dashboards",
+						"SaaS Businesses",
+						"Shopify Stores",
+						"Play Console Accounts",
+						"Next.js Code Scripts",
+						"SEO & Automation Tools",
+						"Escrow Protected Handover",
+						"Flat 5% Platform Fee",
+					]
+						.concat([
+							"Verified Websites",
+							"YouTube Channels",
+							"AdSense Dashboards",
+							"SaaS Businesses",
+							"Shopify Stores",
+							"Play Console Accounts",
+							"Next.js Code Scripts",
+							"SEO & Automation Tools",
+							"Escrow Protected Handover",
+							"Flat 5% Platform Fee",
+						])
+						.map((label, idx) => (
+							<span
+								key={`${label}-${idx}`}
+								className='inline-flex items-center gap-3 px-6 text-xs font-semibold uppercase tracking-wider text-slate-300 whitespace-nowrap'>
+								<span className='w-1.5 h-1.5 rounded-full bg-orange-400' />
+								{label}
+							</span>
+						))}
+				</div>
+			</div>
+
+			{/* Platform Metrics Highlight Strip */}
+			<section className='max-w-7xl mx-auto px-4 md:px-6 lg:px-8 pt-10'>
+				<div className='grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4'>
+					{[
+						{ value: "10,000+", label: "Active Entrepreneurs", sub: "Buyers, sellers & builders" },
+						{ value: "5%", label: "Flat Platform Fee", sub: "No hidden commissions" },
+						{ value: "13+", label: "Asset Categories", sub: "Websites, apps & social" },
+						{ value: "24/7", label: "Escrow Support", sub: "Guided safe handovers" },
+					].map((stat) => (
+						<div
+							key={stat.label}
+							className='group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition-all hover:border-orange-300 hover:shadow-md'>
+							<div className='pointer-events-none absolute -top-8 -right-8 w-20 h-20 rounded-full bg-orange-500/5 group-hover:bg-orange-500/10 transition-colors' />
+							<p className='text-2xl sm:text-3xl font-bold tracking-tight text-[#0b1220]'>
+								{stat.value}
+							</p>
+							<p className='text-xs sm:text-sm font-semibold text-orange-600 mt-1'>
+								{stat.label}
+							</p>
+							<p className='text-[11px] text-slate-500 mt-0.5'>{stat.sub}</p>
+						</div>
+					))}
+				</div>
+			</section>
+
 			{/* Live Marketplace Listings Preview */}
 			{featuredListings.length > 0 && (
 				<section className='max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-14'>

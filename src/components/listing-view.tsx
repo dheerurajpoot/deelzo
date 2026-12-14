@@ -29,6 +29,7 @@ import {
 	AlertTriangle,
 	Layers,
 	Maximize2,
+	Lock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -653,7 +654,18 @@ export function ListingMobilePrice({ listing }: { listing: any }) {
 	);
 }
 
-export function ListingInfo({ listing }: { listing: any }) {
+export function ListingInfo({
+	listing,
+	isRegistered = false,
+}: {
+	listing: any;
+	isRegistered?: boolean;
+}) {
+	const { user } = userContext();
+	const canViewUrl = Boolean((isRegistered || user) && listing.metrics?.assetLink);
+	const showLockedUrl = Boolean(listing.hasAssetLink && !canViewUrl);
+	const redirectPath = encodeURIComponent(`/marketplace/${listing.slug || listing._id}`);
+
 	const m = listing.metrics || {};
 	const d = listing.details || {};
 	const annualRevenue = m.monthlyRevenue > 0 ? m.monthlyRevenue * 12 : null;
@@ -711,11 +723,11 @@ export function ListingInfo({ listing }: { listing: any }) {
 			{/* Key Metrics */}
 			{kpis.length > 0 && (
 				<section className='rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden'>
-					<div className='px-5 py-4 border-b border-slate-100 flex items-center justify-between'>
+					<div className='px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2'>
 						<h2 className='text-sm font-semibold text-slate-900'>
 							Financial &amp; Performance Metrics
 						</h2>
-						{m.assetLink && (
+						{canViewUrl ? (
 							<a
 								href={sanitizeUrl(m.assetLink)}
 								target='_blank'
@@ -724,7 +736,12 @@ export function ListingInfo({ listing }: { listing: any }) {
 								Visit Live Asset
 								<ArrowUpRight size={13} />
 							</a>
-						)}
+						) : showLockedUrl ? (
+							<span className='inline-flex items-center gap-1 text-[11px] font-medium text-slate-500'>
+								<Lock size={12} className='text-orange-500' />
+								URL hidden for guests
+							</span>
+						) : null}
 					</div>
 					<div className='p-5'>
 						<div className='grid grid-cols-2 sm:grid-cols-3 gap-3'>
@@ -749,23 +766,71 @@ export function ListingInfo({ listing }: { listing: any }) {
 							))}
 						</div>
 
-						{m.assetLink && (
+						{canViewUrl ? (
 							<div className='mt-3 flex items-center justify-between gap-3 rounded-lg border border-sky-200 bg-sky-50/60 px-4 py-2.5'>
 								<div className='flex items-center gap-2 min-w-0'>
 									<LinkIcon size={14} className='text-sky-600 shrink-0' />
-									<span className='text-xs text-slate-600 truncate'>
+									<span className='text-xs text-slate-700 font-medium truncate'>
 										{m.assetLink}
 									</span>
 								</div>
-								<a
-									href={sanitizeUrl(m.assetLink)}
-									target='_blank'
-									rel='noopener noreferrer'
-									className='text-xs font-semibold text-sky-700 hover:underline shrink-0 inline-flex items-center gap-1'>
-									Open <ArrowUpRight size={12} />
-								</a>
+								<div className='flex items-center gap-2 shrink-0'>
+									<button
+										type='button'
+										onClick={() => {
+											navigator.clipboard.writeText(sanitizeUrl(m.assetLink));
+											toast.success("Asset URL copied");
+										}}
+										className='text-slate-500 hover:text-sky-700 cursor-pointer'
+										title='Copy URL'>
+										<Copy size={13} />
+									</button>
+									<a
+										href={sanitizeUrl(m.assetLink)}
+										target='_blank'
+										rel='noopener noreferrer'
+										className='text-xs font-semibold text-sky-700 hover:underline inline-flex items-center gap-1'>
+										Open <ArrowUpRight size={12} />
+									</a>
+								</div>
 							</div>
-						)}
+						) : showLockedUrl ? (
+							<div className='mt-3 rounded-xl border border-orange-200 bg-[#fdf8f1] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3'>
+								<div className='flex items-start gap-3 min-w-0'>
+									<div className='w-9 h-9 rounded-lg bg-[#0b1220] text-orange-400 flex items-center justify-center shrink-0'>
+										<Lock size={16} />
+									</div>
+									<div className='min-w-0'>
+										<p className='text-xs font-semibold text-[#0b1220]'>
+											Listing URL is Protected
+										</p>
+										<p className='text-xs font-mono text-slate-400 select-none blur-[3px] mt-0.5'>
+											https://verified-asset-domain.com
+										</p>
+										<p className='text-[11px] text-slate-500 mt-0.5'>
+											Sign in or create a free account to inspect the live asset URL.
+										</p>
+									</div>
+								</div>
+								<div className='flex items-center gap-2 shrink-0'>
+									<Link href={`/login?redirect=${redirectPath}`}>
+										<Button
+											variant='outline'
+											size='sm'
+											className='h-8 px-3 border-slate-300 text-slate-800 hover:bg-white text-xs font-semibold cursor-pointer'>
+											Sign In
+										</Button>
+									</Link>
+									<Link href={`/signup?redirect=${redirectPath}`}>
+										<Button
+											size='sm'
+											className='h-8 px-3 bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold cursor-pointer'>
+											Sign Up Free
+										</Button>
+									</Link>
+								</div>
+							</div>
+						) : null}
 					</div>
 				</section>
 			)}

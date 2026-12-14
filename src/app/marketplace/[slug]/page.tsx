@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
+import { cookies } from "next/headers";
 import { listingService } from "@/services/listingService";
 import { bidService } from "@/services/bidService";
+import { auth as adminAuth } from "@/lib/firebaseAdmin";
 import Link from "next/link";
 import {
 	ChevronRight,
@@ -89,6 +91,31 @@ export default async function ListingPage({
 	if (!listing) {
 		notFound();
 	}
+
+	// Server-side auth check so assetLink is never leaked to unauthenticated visitors
+	let isRegisteredUser = false;
+	try {
+		const cookieStore = await cookies();
+		const token = cookieStore.get("token")?.value;
+		if (token) {
+			await adminAuth.verifyIdToken(token);
+			isRegisteredUser = true;
+		}
+	} catch {
+		isRegisteredUser = false;
+	}
+
+	const hasAssetLink = Boolean(listing.metrics?.assetLink);
+	const safeListing = isRegisteredUser
+		? { ...listing, hasAssetLink }
+		: {
+				...listing,
+				hasAssetLink,
+				metrics: {
+					...(listing.metrics || {}),
+					assetLink: "",
+				},
+		  };
 
 	// Non-blocking view increment so SSR TTFB stays fast
 	listingService
@@ -208,16 +235,16 @@ export default async function ListingPage({
 				<div className='grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8'>
 					{/* Main Content */}
 					<div className='lg:col-span-2 space-y-6 min-w-0'>
-						<ListingGalleryWrapper listing={listing}>
-							<ListingMobilePrice listing={listing} />
-							<ListingInfo listing={listing} />
+						<ListingGalleryWrapper listing={safeListing}>
+							<ListingMobilePrice listing={safeListing} />
+							<ListingInfo listing={safeListing} isRegistered={isRegisteredUser} />
 						</ListingGalleryWrapper>
 					</div>
 
 					{/* Sticky Sidebar */}
 					<div className='lg:col-span-1'>
 						<div className='sticky top-24'>
-							<ListingSidebar listing={listing} />
+							<ListingSidebar listing={safeListing} />
 						</div>
 					</div>
 				</div>
