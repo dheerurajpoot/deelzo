@@ -36,7 +36,6 @@ export async function GET(req: NextRequest) {
 					justifyContent: "space-between",
 					backgroundColor: "#0b1220",
 					backgroundImage:
-						"radial-gradient(circle at 88% 15%, rgba(249,115,22,0.28) 0%, rgba(11,18,32,0) 48%), radial-gradient(circle at 12% 85%, rgba(59,130,246,0.18) 0%, rgba(11,18,32,0) 45%)",
 						"radial-gradient(circle at 88% 15%, rgba(249,115,22,0.30) 0%, rgba(11,18,32,0) 48%), radial-gradient(circle at 12% 85%, rgba(59,130,246,0.20) 0%, rgba(11,18,32,0) 45%)",
 					color: "#ffffff",
 					padding: "48px 56px",
