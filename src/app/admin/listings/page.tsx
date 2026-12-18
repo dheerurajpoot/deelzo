@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
 	Trash2, Edit2, Eye, FileText, CheckCircle, XCircle, Clock, ShoppingBag, Search,
 	DollarSign, TrendingUp, Globe, ChevronLeft, ChevronRight, ChevronDown, Tag, Activity,
@@ -55,7 +55,6 @@ export default function AdminListingsPage() {
 	const [statsData, setStatsData] = useState<any>(null);
 
 	const [sort, setSort] = useState("newest");
-	const [expanded, setExpanded] = useState<string | null>(null);
 	const [menuOpen, setMenuOpen] = useState<string | null>(null);
 	const [inspectingListing, setInspectingListing] = useState<any | null>(null);
 	const [activeImage, setActiveImage] = useState<string | null>(null);
@@ -267,31 +266,33 @@ export default function AdminListingsPage() {
 				</div>
 
 				<div className='overflow-x-auto'>
-					<table className='w-full min-w-[960px]'>
+					<table className='w-full border-collapse'>
 						<thead>
 							<tr>
-								<th className={thCls}>Listing</th>
-								<th className={`${thCls} hidden md:table-cell`}>Seller</th>
-								<th className={`${thCls} hidden lg:table-cell`}>Site URL</th>
-								<th className={thCls}>Financials</th>
-								<th className={`${thCls} hidden xl:table-cell`}>Metrics</th>
-								<th className={thCls}>Status</th>
-								<th className={`${thCls} hidden md:table-cell`}>Created</th>
-								<th className={`${thCls} text-right`}>Actions</th>
+								<th className={`${thCls} !px-3`}>Listing</th>
+								<th className={`${thCls} !px-3 hidden md:table-cell`}>Seller</th>
+								<th className={`${thCls} !px-3 hidden lg:table-cell`}>Site URL</th>
+								<th className={`${thCls} !px-3`}>Financials</th>
+								<th className={`${thCls} !px-3 hidden 2xl:table-cell`}>Monetization</th>
+								<th className={`${thCls} !px-3 hidden xl:table-cell`}>Metrics</th>
+								<th className={`${thCls} !px-3 hidden lg:table-cell`}>Country</th>
+								<th className={`${thCls} !px-3`}>Status</th>
+								<th className={`${thCls} !px-3 hidden md:table-cell`}>Created</th>
+								<th className={`${thCls} !px-3 text-right`}>Actions</th>
 							</tr>
 						</thead>
 						<tbody className='divide-y divide-slate-100'>
 							{loading ? (
 								Array.from({ length: 6 }).map((_, i) => (
 									<tr key={i}>
-										{Array.from({ length: 8 }).map((__, k) => (
+										{Array.from({ length: 10 }).map((__, k) => (
 											<td key={k} className={tdCls}><div className='h-4 w-full max-w-[140px] animate-pulse rounded bg-slate-100' /></td>
 										))}
 									</tr>
 								))
 							) : filteredListings.length === 0 ? (
 								<tr>
-									<td colSpan={8}>
+									<td colSpan={10}>
 										<EmptyState
 											icon={Inbox}
 											title={searchTerm ? "No listings found" : "No listings available"}
@@ -301,36 +302,28 @@ export default function AdminListingsPage() {
 								</tr>
 							) : (
 								filteredListings.map((listing: any) => {
-									const isOpen = expanded === listing._id;
 									const seller = getSeller(listing);
 									const monthlyRevenue = Number(listing.metrics?.monthlyRevenue || 0);
 									const multiple = getRevenueMultiple(listing.price, monthlyRevenue);
 									const bidsCount = Array.isArray(listing.bids) ? listing.bids.length : Number(listing.bids || 0);
 
 									return (
-										<Fragment key={listing._id}>
-											<tr className={`transition hover:bg-slate-50/70 ${isOpen ? "bg-[#fdf8f1]/50" : ""}`}>
-												<td className={tdCls}>
-													<div className='flex items-center gap-3 min-w-0'>
-														<button
-															onClick={() => setExpanded(isOpen ? null : listing._id)}
-															className='rounded-md p-1 text-slate-400 transition hover:bg-orange-50 hover:text-orange-600'
-															aria-label='Toggle details'>
-															<ChevronDown size={16} className={`transition-transform ${isOpen ? "rotate-180 text-orange-600" : "-rotate-90"}`} />
-														</button>
+										<tr key={listing._id} className='transition hover:bg-orange-50/20'>
+												<td className={`${tdCls} !px-3`}>
+													<div className='flex items-center gap-2.5 min-w-0'>
 														<div className='relative shrink-0'>
 															<Image
-																width={64}
-																height={44}
+																width={56}
+																height={40}
 																src={listing.thumbnail || "/deelzobanner.png"}
 																alt={listing.title || "Listing thumbnail"}
-																className='h-11 w-16 rounded-lg border border-slate-200 object-cover'
+																className='h-10 w-14 rounded-lg border border-slate-200 object-cover'
 															/>
 															{listing.featured && (
 																<span
 																	title='Featured listing'
-																	className='absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-white bg-orange-500 text-white shadow-sm'>
-																	<Star size={10} className='fill-current' />
+																	className='absolute -right-1.5 -top-1.5 flex h-4 w-4 items-center justify-center rounded-full border border-white bg-orange-500 text-white shadow-sm'>
+																	<Star size={9} className='fill-current' />
 																</span>
 															)}
 														</div>
@@ -338,12 +331,12 @@ export default function AdminListingsPage() {
 															<div className='flex items-center gap-1.5'>
 																<button
 																	onClick={() => setInspectingListing(listing)}
-																	className='max-w-[230px] truncate text-left font-semibold text-slate-900 hover:text-orange-600'
+																	className='max-w-[165px] xl:max-w-[195px] truncate text-left font-semibold text-slate-900 hover:text-orange-600 cursor-pointer'
 																	title={listing.title}>
 																	{listing.title}
 																</button>
 															</div>
-															<div className='mt-0.5 flex items-center gap-1.5 max-w-[230px]'>
+															<div className='mt-0.5 flex items-center gap-1.5 max-w-[175px]'>
 																<span className='rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium capitalize text-slate-600 shrink-0'>
 																	{listing.category || "Asset"}
 																</span>
@@ -355,26 +348,23 @@ export default function AdminListingsPage() {
 													</div>
 												</td>
 
-												<td className={`${tdCls} hidden md:table-cell`}>
-													<div className='min-w-0 max-w-[190px]'>
+												<td className={`${tdCls} !px-3 hidden md:table-cell`}>
+													<div className='min-w-0 max-w-[145px]'>
 														<div className='flex items-center gap-1'>
 															<span className='truncate font-medium text-slate-800'>{seller?.name || "Anonymous"}</span>
 															{(seller?.verified || seller?.isVerified) && (
-																<ShieldCheck size={13} className='shrink-0 text-emerald-500' aria-label='Verified seller' />
+																<ShieldCheck size={12} className='shrink-0 text-emerald-500' aria-label='Verified seller' />
 															)}
 														</div>
 														{seller?.email && (
 															<p className='truncate text-xs text-slate-500' title={seller.email}>{seller.email}</p>
 														)}
-														{seller?.phone && (
-															<p className='truncate text-[11px] text-slate-400'>{seller.phone}</p>
-														)}
 													</div>
 												</td>
 
-												<td className={`${tdCls} hidden lg:table-cell`}>
+												<td className={`${tdCls} !px-3 hidden lg:table-cell`}>
 													{listing.metrics?.assetLink ? (
-														<div className='flex items-center gap-1.5 max-w-[200px]'>
+														<div className='flex items-center gap-1 max-w-[140px]'>
 															<a
 																href={listing.metrics.assetLink}
 																target='_blank'
@@ -402,12 +392,12 @@ export default function AdminListingsPage() {
 													)}
 												</td>
 
-												<td className={tdCls}>
+												<td className={`${tdCls} !px-3`}>
 													<div className='whitespace-nowrap'>
-														<div className='flex items-center gap-1.5'>
+														<div className='flex items-center gap-1'>
 															<span className='font-semibold text-slate-900'>{formatCurrency(listing.price)}</span>
 															{multiple && (
-																<span className='rounded bg-orange-50 px-1.5 py-0.5 text-[10px] font-semibold text-orange-700 ring-1 ring-inset ring-orange-600/20'>
+																<span className='rounded bg-orange-50 px-1 py-0.5 text-[10px] font-semibold text-orange-700 ring-1 ring-inset ring-orange-600/20'>
 																	{multiple}
 																</span>
 															)}
@@ -418,8 +408,19 @@ export default function AdminListingsPage() {
 													</div>
 												</td>
 
-												<td className={`${tdCls} hidden xl:table-cell`}>
-													<div className='grid grid-cols-2 gap-x-3 gap-y-1 text-xs whitespace-nowrap'>
+												<td className={`${tdCls} !px-3 hidden 2xl:table-cell`}>
+													<div className='space-y-0.5 text-xs max-w-[135px]'>
+														<p className='font-medium text-slate-800 truncate'>
+															{listing.details?.monetization || "—"}
+														</p>
+														<p className='text-[11px] text-slate-500 truncate'>
+															{listing.details?.niche || "—"}
+														</p>
+													</div>
+												</td>
+
+												<td className={`${tdCls} !px-3 hidden xl:table-cell`}>
+													<div className='grid grid-cols-2 gap-x-2.5 gap-y-0.5 text-xs whitespace-nowrap'>
 														<span className='text-slate-600' title='Monthly Traffic'>
 															<span className='text-slate-400'>Trf:</span> {formatNumber(listing.metrics?.monthlyTraffic)}
 														</span>
@@ -435,13 +436,19 @@ export default function AdminListingsPage() {
 													</div>
 												</td>
 
-												<td className={tdCls}><StatusBadge status={listing.status} /></td>
+												<td className={`${tdCls} !px-3 hidden lg:table-cell whitespace-nowrap text-xs text-slate-700`}>
+													<span className='truncate max-w-[100px] block'>
+														{listing.metrics?.country || "—"}
+													</span>
+												</td>
 
-												<td className={`${tdCls} hidden md:table-cell whitespace-nowrap text-xs text-slate-500`}>
+												<td className={`${tdCls} !px-3`}><StatusBadge status={listing.status} /></td>
+
+												<td className={`${tdCls} !px-3 hidden md:table-cell whitespace-nowrap text-xs text-slate-500`}>
 													{listing.createdAt ? new Date(listing.createdAt).toLocaleDateString() : "N/A"}
 												</td>
 
-												<td className={`${tdCls} text-right`}>
+												<td className={`${tdCls} !px-3 text-right`}>
 													<div className='relative inline-flex items-center justify-end'>
 														<button
 															type='button'
@@ -513,146 +520,6 @@ export default function AdminListingsPage() {
 													</div>
 												</td>
 											</tr>
-
-											{isOpen && (
-												<tr className='bg-[#fdf8f1]/80'>
-													<td colSpan={8} className='px-5 py-5'>
-														<div className='space-y-4'>
-															{/* Top bar: Description + Asset Link + Inspect Button */}
-															<div className='flex flex-col gap-3 rounded-xl border border-slate-200/80 bg-white p-4 lg:flex-row lg:items-start lg:justify-between'>
-																<div className='min-w-0 flex-1'>
-																	<p className='text-[11px] font-semibold uppercase tracking-wider text-slate-400'>Description</p>
-																	<p className='mt-1 line-clamp-3 text-sm leading-relaxed text-slate-700'>
-																		{listing.description || "No description provided."}
-																	</p>
-																	{listing.metrics?.assetLink && (
-																		<a
-																			href={listing.metrics.assetLink}
-																			target='_blank'
-																			rel='noopener noreferrer'
-																			className='mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-orange-600 hover:text-orange-700 hover:underline'>
-																			<ExternalLink size={12} />
-																			{listing.metrics.assetLink}
-																		</a>
-																	)}
-																</div>
-																<div className='flex shrink-0 items-center gap-2'>
-																	<button
-																		onClick={() => setInspectingListing(listing)}
-																		className='inline-flex items-center gap-1.5 rounded-lg bg-[#0b1220] px-3 py-2 text-xs font-medium text-white transition hover:bg-slate-800'>
-																		<Maximize2 size={13} /> Open Full Inspector
-																	</button>
-																</div>
-															</div>
-
-															{/* Gallery thumbnails if available */}
-															{(listing.thumbnail || (Array.isArray(listing.images) && listing.images.length > 0)) && (
-																<div className='rounded-xl border border-slate-200/80 bg-white p-3.5'>
-																	<p className='mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400'>
-																		Media Gallery ({(listing.images?.length || 0) + (listing.thumbnail ? 1 : 0)})
-																	</p>
-																	<div className='flex flex-wrap gap-2'>
-																		{listing.thumbnail && (
-																			<Image width={84} height={56} src={listing.thumbnail} alt='Thumbnail' className='h-14 w-21 rounded-lg border-2 border-orange-400 object-cover' />
-																		)}
-																		{Array.isArray(listing.images) &&
-																			listing.images
-																				.filter((img: string) => img && img !== listing.thumbnail)
-																				.map((img: string, idx: number) => (
-																					<Image key={idx} width={84} height={56} src={img} alt={`Gallery ${idx + 1}`} className='h-14 w-21 rounded-lg border border-slate-200 object-cover' />
-																				))}
-																	</div>
-																</div>
-															)}
-
-															{/* Metrics & Financials Grid */}
-															<div className='grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6'>
-																{[
-																	{ l: "Monthly Revenue", i: DollarSign, v: formatCurrency(listing.metrics?.monthlyRevenue) },
-																	{ l: "Annualized Rev", i: BarChart3, v: monthlyRevenue > 0 ? formatCurrency(monthlyRevenue * 12) : "N/A" },
-																	{ l: "Rev Multiple", i: TrendingUp, v: multiple || "N/A" },
-																	{ l: "Monthly Traffic", i: Activity, v: formatNumber(listing.metrics?.monthlyTraffic) },
-																	{ l: "Followers", i: Users, v: formatNumber(listing.metrics?.followers) },
-																	{ l: "Country", i: MapPin, v: listing.metrics?.country || "N/A" },
-																	{ l: "Age (Months)", i: Calendar, v: listing.metrics?.age ? `${listing.metrics.age} mo` : "N/A" },
-																	{ l: "Views", i: Eye, v: formatNumber(listing.views || 0) },
-																	{ l: "Bids Count", i: Gavel, v: bidsCount },
-																	{ l: "Min Bid", i: DollarSign, v: formatCurrency(listing.minBidAmount) },
-																	{ l: "Allow Bidding", i: Sparkles, v: listing.allowBidding ? "Yes" : "No" },
-																	{ l: "Featured", i: Star, v: listing.featured ? "Yes" : "No" },
-																].map((d) => (
-																	<div key={d.l} className='rounded-lg border border-slate-200 bg-white p-3'>
-																		<p className='mb-1 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400'>
-																			<d.i size={11} className='text-orange-500' />{d.l}
-																		</p>
-																		<p className='truncate text-sm font-semibold text-slate-800' title={String(d.v)}>{d.v}</p>
-																	</div>
-																))}
-															</div>
-
-															{/* Technical & Business Details Grid */}
-															<div className='grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5'>
-																{[
-																	{ l: "Niche", i: Tag, v: listing.details?.niche || "N/A" },
-																	{ l: "Monetization", i: CreditCard, v: listing.details?.monetization || "N/A" },
-																	{ l: "Traffic Source", i: HardDrive, v: listing.details?.trafficSource || "N/A" },
-																	{ l: "Growth Potential", i: TrendingUp, v: listing.details?.growthPotential || "N/A" },
-																	{ l: "Payment Received", i: DollarSign, v: listing.details?.paymentReceived || "N/A" },
-																	{ l: "Ad Manager", i: Activity, v: listing.details?.adManager || "N/A" },
-																	{ l: "Domain Provider", i: Globe, v: listing.details?.domainProvider || "N/A" },
-																	{ l: "Domain Expiry", i: Calendar, v: listing.details?.domainExpiry || "N/A" },
-																	{ l: "Platform", i: Layers, v: listing.details?.platform || "N/A" },
-																	{ l: "Known Issues", i: AlertTriangle, v: listing.details?.issue || listing.details?.knownIssues || "None reported" },
-																].map((d) => (
-																	<div key={d.l} className='rounded-lg border border-slate-200 bg-white p-3'>
-																		<p className='mb-1 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400'>
-																			<d.i size={11} className='text-orange-500' />{d.l}
-																		</p>
-																		<p className='truncate text-xs font-medium text-slate-800' title={String(d.v)}>{d.v}</p>
-																	</div>
-																))}
-															</div>
-
-															{/* Seller Info Strip */}
-															<div className='flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs'>
-																<div className='flex flex-wrap items-center gap-4'>
-																	<div className='flex items-center gap-1.5 font-semibold text-slate-800'>
-																		<span>Seller: {seller?.name || "Anonymous"}</span>
-																		{(seller?.verified || seller?.isVerified) && (
-																			<span className='inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700'>
-																				<ShieldCheck size={11} /> Verified
-																			</span>
-																		)}
-																		{seller?.role && (
-																			<span className='rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] uppercase text-slate-600'>{seller.role}</span>
-																		)}
-																	</div>
-																	{seller?.email && (
-																		<button
-																			onClick={() => handleCopy(seller.email, `row-email-${listing._id}`)}
-																			className='inline-flex items-center gap-1 text-slate-600 hover:text-orange-600'>
-																			<Mail size={12} /> {seller.email}
-																			{copiedField === `row-email-${listing._id}` ? <Check size={11} className='text-emerald-500' /> : <Copy size={11} className='text-slate-400' />}
-																		</button>
-																	)}
-																	{seller?.phone && (
-																		<button
-																			onClick={() => handleCopy(seller.phone, `row-phone-${listing._id}`)}
-																			className='inline-flex items-center gap-1 text-slate-600 hover:text-orange-600'>
-																			<Phone size={12} /> {seller.phone}
-																			{copiedField === `row-phone-${listing._id}` ? <Check size={11} className='text-emerald-500' /> : <Copy size={11} className='text-slate-400' />}
-																		</button>
-																	)}
-																</div>
-																<span className='text-slate-400'>
-																	Created {listing.createdAt ? new Date(listing.createdAt).toLocaleString() : "N/A"}
-																</span>
-															</div>
-														</div>
-													</td>
-												</tr>
-											)}
-										</Fragment>
 									);
 								})
 							)}

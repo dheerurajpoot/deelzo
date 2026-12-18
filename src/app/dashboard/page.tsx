@@ -1,95 +1,102 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
 	Plus,
 	Eye,
-	DollarSign,
 	TrendingUp,
 	BookOpen,
 	Loader2,
 	FileText,
-	CheckCircle,
-	Clock,
 	ShoppingBag,
 	Star,
-	ArrowUpRight,
 	Package,
 	BarChart3,
 	Wallet,
-	Sparkles,
 	Target,
+	RefreshCw,
+	ExternalLink,
+	ShieldCheck,
+	Clock,
+	Edit,
+	Globe,
+	Award,
 } from "lucide-react";
+import {
+	DashboardShell,
+	Hero,
+	StatCard,
+	Panel,
+	StatusBadge,
+	EmptyState,
+	thCls,
+	tdCls,
+} from "@/components/dashboard-ui";
 import { userContext } from "@/context/userContext";
 import { userService } from "@/services/userService";
 import { listingService } from "@/services/listingService";
 import { orderService } from "@/services/orderService";
 import { blogService } from "@/services/blogService";
+import { convertPrice } from "@/lib/currencyUtils";
+import { toast } from "sonner";
 import Image from "next/image";
-import { DashboardShell, Hero, StatCard, Panel, StatusBadge, EmptyState, thCls, tdCls } from "@/components/dashboard-ui";
+
+const sanitizeUrl = (url?: string) => {
+	if (!url) return "";
+	const s = url.trim();
+	if (/^https?:\/\//i.test(s)) return s;
+	if (/^www\./i.test(s)) return `https://${s}`;
+	return `https://${s}`;
+};
 
 export default function Dashboard() {
 	const { user } = userContext();
-	const [profile, setProfile] = useState<any>();
-	const [listings, setListings] = useState([]);
-	const [orders, setOrders] = useState([]);
-	const [blogs, setBlogs] = useState([]);
+	const [profile, setProfile] = useState<any>(null);
+	const [listings, setListings] = useState<any[]>([]);
+	const [orders, setOrders] = useState<any[]>([]);
+	const [blogs, setBlogs] = useState<any[]>([]);
 	const [loading, setLoading] = useState(true);
-	const [recentActivity, setRecentActivity] = useState<any[]>([]);
+	const [refreshing, setRefreshing] = useState(false);
 
-	const fetchDashboardData = async () => {
-		try {
-			if (!user) return;
+	const loadData = useCallback(
+		async (isManual = false) => {
+			try {
+				if (!user?._id) return;
+				if (isManual) setRefreshing(true);
+				else setLoading(true);
 
-            const [userData, userListings, userOrders] = await Promise.all([
-                userService.getUser(user._id),
-                listingService.getListings({ seller: user._id }),
-                orderService.getUserOrders(user._id)
-            ]);
-			setProfile(userData);
-			setListings(userListings.listings as any || []);
-            setOrders(userOrders as any || []);
-		} catch (error) {
-			console.error("Failed to fetch dashboard data:", error);
-		}
-	};
+				const [userData, userListings, userOrders, allBlogs] = await Promise.all([
+					userService.getUser(user._id).catch(() => null),
+					listingService.getListings({ seller: user._id, limit: 500 }).catch(() => ({ listings: [] })),
+					orderService.getUserOrders(user._id).catch(() => []),
+					blogService.getBlogs().catch(() => []),
+				]);
 
-	const fetchBlogs = async () => {
-		try {
-			if (!user) return;
-            const allBlogs = await blogService.getBlogs();
-            const userBlogs = allBlogs.filter(b => b.author === user._id || b.author?._id === user._id);
-			setBlogs(userBlogs as any);
-		} catch (err) {
-			console.log(err);
-		}
-	};
+				setProfile(userData);
+				setListings(Array.isArray(userListings?.listings) ? userListings.listings : []);
+				setOrders(Array.isArray(userOrders) ? userOrders : []);
+				const userBlogs = (Array.isArray(allBlogs) ? allBlogs : []).filter(
+					(b: any) => b.author === user._id || b.author?._id === user._id
+				);
+				setBlogs(userBlogs);
 
-	const fetchRecentActivity = async () => {
-		try {
-			if (!user) return;
-            // Activity logic can be expanded here if we add an activity service
-            setRecentActivity([]);
-		} catch (error) {
-			console.log("No recent activity");
-		}
-	};
+				if (isManual) toast.success("Workspace refreshed");
+			} catch (error) {
+				console.error("Failed to fetch dashboard data:", error);
+				toast.error("Failed to load workspace data");
+			} finally {
+				setLoading(false);
+				setRefreshing(false);
+			}
+		},
+		[user?._id]
+	);
 
 	useEffect(() => {
-		const loadData = async () => {
-			await Promise.all([
-				fetchDashboardData(),
-				fetchBlogs(),
-				fetchRecentActivity(),
-			]);
-			setLoading(false);
-		};
-		loadData();
-	}, [user?._id]);
-
+		loadData(false);
+	}, [loadData]);
 
 	if (loading) {
 		return (
@@ -101,131 +108,378 @@ export default function Dashboard() {
 		);
 	}
 
-	const L: any[] = listings;
-	const B: any[] = blogs;
-	const O: any[] = orders;
-	const totalListings = L.length;
-	const activeListings = L.filter((l) => l.status === "active").length;
-	const pendingListings = L.filter((l) => l.status === "pending").length;
-	const soldListings = L.filter((l) => l.status === "sold").length;
-	const totalViews = L.reduce((s, l) => s + (l.views || 0), 0);
-	const totalBids = L.reduce((s, l) => s + (l.bids?.length || 0), 0);
-	const totalValue = L.reduce((s, l) => s + (l.price || 0), 0);
-	const publishedBlogs = B.filter((b) => b.status === "published").length;
-	const recentListings = L.slice(0, 5);
-	const recentBlogs = B.slice(0, 4);
-	const recentOrders = O.slice(0, 5);
-	const plan = user?.currentPlan && user.currentPlan !== "free" ? user.currentPlan : null;
+	const sortedListings = [...listings].sort(
+		(a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+	);
+	const sortedOrders = [...orders].sort(
+		(a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+	);
+	const sortedBlogs = [...blogs].sort(
+		(a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime()
+	);
+
+	const totalListings = listings.length;
+	const activeListings = listings.filter((l) => l.status === "active").length;
+	const pendingListings = listings.filter((l) => l.status === "pending").length;
+	const draftListings = listings.filter((l) => l.status === "draft").length;
+	const soldListings = listings.filter((l) => l.status === "sold").length;
+	const rejectedListings = listings.filter((l) => l.status === "rejected").length;
+	const featuredListings = listings.filter((l) => l.featured).length;
+
+	const totalViews = listings.reduce((s, l) => s + (Number(l.views) || 0), 0);
+	const totalBids = listings.reduce((s, l) => s + (l.bids?.length ?? l.bidsCount ?? 0), 0);
+	const totalValue = listings.reduce((s, l) => s + (Number(l.price) || 0), 0);
+	const avgListingPrice = totalListings > 0 ? Math.round(totalValue / totalListings) : 0;
+	const totalMonthlyRev = listings.reduce(
+		(s, l) => s + (Number(l.metrics?.monthlyRevenue) || 0),
+		0
+	);
+
+	const completedOrders = orders.filter((o) => o.paymentStatus === "completed" || o.status === "completed");
+	const totalSpentINR = completedOrders.reduce(
+		(s, o) => s + convertPrice(o.finalAmount || 0, o.currency || "INR", "INR"),
+		0
+	);
+
+	const publishedBlogs = blogs.filter((b) => b.status === "published").length;
+	const pendingBlogs = blogs.filter((b) => b.status === "draft" || b.status === "pending").length;
+
+	// Category distribution
+	const catMap = new Map<string, number>();
+	listings.forEach((l) => {
+		const cat = l.category || "Other";
+		catMap.set(cat, (catMap.get(cat) || 0) + 1);
+	});
+	const categories = Array.from(catMap.entries())
+		.map(([name, count]) => ({ name, count }))
+		.sort((a, b) => b.count - a.count)
+		.slice(0, 5);
+
+	const recentListings = sortedListings.slice(0, 6);
+	const recentBlogs = sortedBlogs.slice(0, 4);
+	const recentOrders = sortedOrders.slice(0, 5);
+
+	const planRaw = profile?.currentPlan || profile?.plan || user?.currentPlan || "free";
+	const planLabel = planRaw && planRaw !== "free" ? planRaw.charAt(0).toUpperCase() + planRaw.slice(1) : "Free";
+	const isVerified = Boolean(profile?.verified ?? (user as any)?.verified);
+	const rating = Number(profile?.rating || 0).toFixed(1);
+	const reviewsCount = Number(profile?.reviews || 0);
 
 	return (
 		<DashboardShell
 			role='user'
-			title='My Dashboard'
+			title='My Workspace'
 			breadcrumb={["Workspace", "Dashboard"]}
-			description="Track your listings, orders and content performance in one place."
+			description='Monitor your digital asset portfolio, incoming bids, shop purchases, and editorial articles.'
 			actions={
 				<>
+					<Button
+						variant='outline'
+						size='sm'
+						onClick={() => loadData(true)}
+						disabled={refreshing}
+						className='gap-2 cursor-pointer'>
+						<RefreshCw size={14} className={refreshing ? "animate-spin" : ""} />
+						Refresh
+					</Button>
 					<Link href='/dashboard/add-blog'>
-						<Button variant='outline' size='sm' className='gap-2'><BookOpen size={14} /> Write blog</Button>
+						<Button variant='outline' size='sm' className='gap-2 cursor-pointer'>
+							<BookOpen size={14} /> Write blog
+						</Button>
 					</Link>
 					<Link href='/dashboard/create-listing'>
-						<Button size='sm' className='gap-2 bg-orange-600 hover:bg-orange-700 text-white'><Plus size={14} /> Create listing</Button>
+						<Button size='sm' className='gap-2 bg-orange-600 hover:bg-orange-700 text-white cursor-pointer'>
+							<Plus size={14} /> Create listing
+						</Button>
 					</Link>
 				</>
 			}>
 			<Hero
 				chips={[
-					"MY WORKSPACE",
-					plan ? `${plan.charAt(0).toUpperCase() + plan.slice(1)} Plan` : "Free Plan",
-					`${activeListings} Active Listings`,
+					"SELLER WORKSPACE",
+					`${planLabel} Plan`,
+					isVerified ? "Verified Seller" : "Standard Account",
+					`${activeListings} Live Assets`,
 				]}
-				title={<>Welcome back, <span className='text-orange-400'>{user?.name?.split(" ")[0] || "there"}</span></>}
-				subtitle='Manage your digital asset listings, monitor incoming bids, track your orders and publish blog articles from one workspace.'>
+				title={
+					<>
+						Welcome back,{" "}
+						<span className='text-orange-400'>{user?.name?.split(" ")[0] || "Creator"}</span>
+					</>
+				}
+				subtitle='Track your live marketplace listings, inspect site performance, manage shop orders, and publish articles from one unified dashboard.'>
 				<Link href='/dashboard/create-listing'>
-					<Button className='bg-blue-600 hover:bg-blue-700 text-white gap-2'><Plus size={14} /> New listing</Button>
+					<Button className='bg-orange-600 hover:bg-orange-700 text-white gap-2 cursor-pointer'>
+						<Plus size={14} /> New Listing
+					</Button>
 				</Link>
-				<Link href='/dashboard/profile'>
-					<Button variant='outline' className='bg-white/5 border-white/15 text-white hover:bg-white/10 hover:text-white'>Profile</Button>
+				<Link href='/dashboard/listings'>
+					<Button
+						variant='outline'
+						className='bg-white/5 border-white/15 text-white hover:bg-white/10 hover:text-white cursor-pointer'>
+						Manage Listings
+					</Button>
+				</Link>
+				<Link href={`/profile/${user?._id}`}>
+					<Button
+						variant='outline'
+						className='bg-white/5 border-white/15 text-white hover:bg-white/10 hover:text-white cursor-pointer'>
+						Public Profile
+					</Button>
 				</Link>
 			</Hero>
 
-			<div className='grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6'>
-				<StatCard label='Total listings' value={totalListings} icon={Package} tone='sky' hint={`${activeListings} active · ${pendingListings} pending`} href='/dashboard/listings' />
-				<StatCard label='Total views' value={totalViews >= 1000 ? `${(totalViews / 1000).toFixed(1)}K` : totalViews} icon={Eye} tone='emerald' hint='All time' />
-				<StatCard label='Bids received' value={totalBids} icon={Target} tone='violet' hint={`${soldListings} sold`} />
-				<StatCard label='Portfolio value' value={`$${totalValue.toLocaleString()}`} icon={Wallet} tone='amber' hint='Sum of your listing prices' />
+			{/* Primary KPIs */}
+			<div className='grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-4'>
+				<StatCard
+					label='Portfolio Value'
+					value={`$${totalValue.toLocaleString()}`}
+					icon={Wallet}
+					tone='emerald'
+					hint={`Avg $${avgListingPrice.toLocaleString()} · $${totalMonthlyRev.toLocaleString()}/mo rev`}
+					href='/dashboard/listings'
+				/>
+				<StatCard
+					label='My Listings'
+					value={totalListings}
+					icon={Package}
+					tone='sky'
+					hint={`${activeListings} active · ${pendingListings} pending · ${featuredListings} featured`}
+					href='/dashboard/listings'
+				/>
+				<StatCard
+					label='Total Views & Bids'
+					value={totalViews >= 1000 ? `${(totalViews / 1000).toFixed(1)}K` : totalViews.toLocaleString()}
+					icon={Eye}
+					tone='violet'
+					hint={`${totalBids} bids received · ${soldListings} sold`}
+					href='/dashboard/listings'
+				/>
+				<StatCard
+					label='Shop Orders'
+					value={orders.length}
+					icon={ShoppingBag}
+					tone='amber'
+					hint={`${completedOrders.length} completed · ₹${Math.round(totalSpentINR).toLocaleString("en-IN")} spent`}
+					href='/dashboard/orders'
+				/>
+			</div>
+
+			{/* Secondary Account & Content KPIs */}
+			<div className='grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6'>
+				<StatCard
+					label='Active Listings'
+					value={activeListings}
+					icon={TrendingUp}
+					tone='emerald'
+					hint={`${totalListings ? Math.round((activeListings / totalListings) * 100) : 0}% live rate`}
+					href='/dashboard/listings'
+				/>
+				<StatCard
+					label='Pending Review'
+					value={pendingListings}
+					icon={Clock}
+					tone='amber'
+					hint={`${draftListings} drafts · ${rejectedListings} rejected`}
+					href='/dashboard/listings'
+				/>
+				<StatCard
+					label='Published Blogs'
+					value={publishedBlogs}
+					icon={BookOpen}
+					tone='sky'
+					hint={`${blogs.length} total · ${pendingBlogs} draft/pending`}
+					href='/dashboard/blogs'
+				/>
+				<StatCard
+					label='Seller Rating'
+					value={`${rating} ★`}
+					icon={Award}
+					tone='violet'
+					hint={`${reviewsCount} reviews · ${isVerified ? "Verified" : "Unverified"}`}
+					href='/dashboard/profile'
+				/>
 			</div>
 
 			<div className='grid gap-6 lg:grid-cols-3'>
-				<div className='lg:col-span-2 space-y-6'>
-					<Panel title='Your listings' subtitle='Most recent assets' action={{ label: "Manage all", href: "/dashboard/listings" }} flush>
+				{/* Left 2 Columns */}
+				<div className='lg:col-span-2 space-y-6 min-w-0'>
+					{/* Recent Listings */}
+					<Panel
+						title='Your Recent Listings'
+						subtitle={`Showing latest ${recentListings.length} of ${totalListings} assets`}
+						action={{ label: "Manage all", href: "/dashboard/listings" }}
+						flush>
 						{recentListings.length === 0 ? (
 							<div>
-								<EmptyState icon={FileText} title='No listings yet' text='Create your first listing to start selling.' />
+								<EmptyState
+									icon={FileText}
+									title='No listings yet'
+									text='Create your first listing to start selling on Deelzo.'
+								/>
 								<div className='pb-8 text-center'>
-									<Link href='/dashboard/create-listing'><Button size='sm' className='bg-emerald-600 hover:bg-emerald-700 text-white'>Create listing</Button></Link>
+									<Link href='/dashboard/create-listing'>
+										<Button size='sm' className='bg-orange-600 hover:bg-orange-700 text-white cursor-pointer'>
+											<Plus size={14} className='mr-1.5' /> Create listing
+										</Button>
+									</Link>
 								</div>
 							</div>
 						) : (
 							<div className='overflow-x-auto'>
-								<table className='w-full text-sm'>
+								<table className='w-full text-sm border-collapse min-w-[640px]'>
 									<thead>
-										<tr>
-											<th className={thCls}>Listing</th>
-											<th className={`${thCls} hidden sm:table-cell`}>Category</th>
-											<th className={thCls}>Price</th>
-											<th className={`${thCls} hidden md:table-cell`}>Engagement</th>
+										<tr className='border-b border-slate-200'>
+											<th className={thCls}>Asset</th>
+											<th className={thCls}>Site URL</th>
+											<th className={thCls}>Price &amp; Rev</th>
+											<th className={thCls}>Engagement</th>
 											<th className={thCls}>Status</th>
+											<th className={`${thCls} text-right`}>Actions</th>
 										</tr>
 									</thead>
 									<tbody className='divide-y divide-slate-100'>
-										{recentListings.map((l) => (
-											<tr key={l._id} className='hover:bg-slate-50/70 transition-colors'>
-												<td className={tdCls}>
-													<div className='flex items-center gap-3 min-w-0'>
-														<Image src={l.thumbnail || "/deelzobanner.png"} alt={l.title} width={40} height={40} className='w-10 h-10 rounded-lg object-cover border border-slate-100 shrink-0' />
-														<span className='font-medium text-slate-900 truncate max-w-[200px]'>{l.title}</span>
-													</div>
-												</td>
-												<td className={`${tdCls} hidden sm:table-cell text-slate-500`}>{l.category}</td>
-												<td className={`${tdCls} font-semibold text-slate-900`}>${l.price?.toLocaleString()}</td>
-												<td className={`${tdCls} hidden md:table-cell text-xs text-slate-500`}>
-													<span className='inline-flex items-center gap-1 mr-3'><Eye size={12} /> {l.views || 0}</span>
-													<span>{l.bids?.length || 0} bids</span>
-												</td>
-												<td className={tdCls}><StatusBadge status={l.status} /></td>
-											</tr>
-										))}
+										{recentListings.map((l) => {
+											const siteUrl = l.metrics?.assetLink;
+											const bidsCount = l.bids?.length ?? l.bidsCount ?? 0;
+											return (
+												<tr key={l._id} className='hover:bg-orange-50/30 transition-colors'>
+													<td className={tdCls}>
+														<div className='flex items-center gap-3 min-w-0'>
+															<Image
+																src={l.thumbnail || l.images?.[0] || "/deelzobanner.png"}
+																alt={l.title}
+																width={40}
+																height={40}
+																className='w-10 h-10 rounded-lg object-cover border border-slate-200 shrink-0'
+															/>
+															<div className='min-w-0'>
+																<div className='flex items-center gap-1'>
+																	<p className='font-semibold text-slate-900 truncate max-w-[180px]'>
+																		{l.title}
+																	</p>
+																	{l.featured && (
+																		<Star
+																			size={11}
+																			className='text-orange-500 fill-orange-500 shrink-0'
+																		/>
+																	)}
+																</div>
+																<p className='text-[11px] text-slate-500'>
+																	{l.category} ·{" "}
+																	{l.createdAt
+																		? new Date(l.createdAt).toLocaleDateString("en-IN")
+																		: "N/A"}
+																</p>
+															</div>
+														</div>
+													</td>
+													<td className={tdCls}>
+														{siteUrl ? (
+															<a
+																href={sanitizeUrl(siteUrl)}
+																target='_blank'
+																rel='noopener noreferrer'
+																className='inline-flex items-center gap-1 text-xs font-medium text-orange-600 hover:underline max-w-[150px] truncate'>
+																<Globe size={11} className='shrink-0' />
+																<span className='truncate'>
+																	{siteUrl.replace(/^https?:\/\/(www\.)?/i, "")}
+																</span>
+															</a>
+														) : (
+															<span className='text-xs text-slate-400'>—</span>
+														)}
+													</td>
+													<td className={`${tdCls} whitespace-nowrap`}>
+														<p className='font-semibold text-slate-900'>
+															${Number(l.price || 0).toLocaleString()}
+														</p>
+														{l.metrics?.monthlyRevenue ? (
+															<p className='text-[11px] text-emerald-700 font-medium'>
+																${Number(l.metrics.monthlyRevenue).toLocaleString()}/mo
+															</p>
+														) : null}
+													</td>
+													<td className={`${tdCls} whitespace-nowrap text-xs text-slate-600`}>
+														<span className='inline-flex items-center gap-1 mr-2'>
+															<Eye size={12} className='text-slate-400' />
+															{(l.views || 0).toLocaleString()}
+														</span>
+														<span className='text-slate-400'>· {bidsCount} bids</span>
+													</td>
+													<td className={tdCls}>
+														<StatusBadge status={l.status} />
+													</td>
+													<td className={`${tdCls} text-right whitespace-nowrap`}>
+														<div className='inline-flex items-center gap-1'>
+															<Link
+																href={`/dashboard/edit-listing/${l._id}`}
+																className='rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:border-orange-300 hover:text-orange-600 inline-flex items-center gap-1'>
+																<Edit size={11} /> Edit
+															</Link>
+															<Link
+																href={`/marketplace/${l.slug || l._id}`}
+																target='_blank'
+																className='rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:border-slate-300 inline-flex items-center gap-1'>
+																<ExternalLink size={11} />
+															</Link>
+														</div>
+													</td>
+												</tr>
+											);
+										})}
 									</tbody>
 								</table>
 							</div>
 						)}
 					</Panel>
 
-					<Panel title='Recent orders' subtitle='Your latest purchases' action={{ label: "View all", href: "/dashboard/orders" }} flush>
+					{/* Recent Orders */}
+					<Panel
+						title='Recent Purchases & Orders'
+						subtitle={`Showing latest ${recentOrders.length} of ${orders.length} orders`}
+						action={{ label: "View all", href: "/dashboard/orders" }}
+						flush>
 						{recentOrders.length === 0 ? (
-							<EmptyState icon={ShoppingBag} title='No orders yet' text='Purchases you make will show up here.' />
+							<EmptyState
+								icon={ShoppingBag}
+								title='No orders yet'
+								text='Digital products and services you purchase will appear here.'
+							/>
 						) : (
 							<div className='overflow-x-auto'>
-								<table className='w-full text-sm'>
+								<table className='w-full text-sm border-collapse min-w-[540px]'>
 									<thead>
-										<tr>
+										<tr className='border-b border-slate-200'>
 											<th className={thCls}>Order</th>
 											<th className={thCls}>Amount</th>
+											<th className={thCls}>Payment</th>
 											<th className={thCls}>Status</th>
-											<th className={`${thCls} hidden sm:table-cell`}>Date</th>
+											<th className={`${thCls} text-right`}>Date</th>
 										</tr>
 									</thead>
 									<tbody className='divide-y divide-slate-100'>
 										{recentOrders.map((o) => (
-											<tr key={o._id} className='hover:bg-slate-50/70 transition-colors'>
+											<tr key={o._id} className='hover:bg-orange-50/30 transition-colors'>
 												<td className={tdCls}>
-													<p className='font-medium text-slate-900 truncate max-w-[220px]'>{o.productSnapshot?.title || `Order #${o.orderId}`}</p>
-													<p className='text-xs text-slate-500'>#{o.orderId}</p>
+													<p className='font-semibold text-slate-900 truncate max-w-[220px]'>
+														{o.productSnapshot?.title || `Order #${o.orderId}`}
+													</p>
+													<p className='text-[11px] text-slate-500'>#{o.orderId}</p>
 												</td>
-												<td className={`${tdCls} font-semibold text-slate-900`}>{o.currency === "USD" ? "$" : "₹"}{(o.finalAmount || 0).toLocaleString()}</td>
-												<td className={tdCls}><StatusBadge status={o.status} /></td>
-												<td className={`${tdCls} hidden sm:table-cell text-slate-500`}>{new Date(o.createdAt).toLocaleDateString()}</td>
+												<td className={`${tdCls} font-semibold text-slate-900 whitespace-nowrap`}>
+													{o.currency === "USD" ? "$" : "₹"}
+													{(o.finalAmount || 0).toLocaleString()}
+												</td>
+												<td className={tdCls}>
+													<StatusBadge status={o.paymentStatus || "pending"} />
+												</td>
+												<td className={tdCls}>
+													<StatusBadge status={o.status} />
+												</td>
+												<td className={`${tdCls} text-right text-xs text-slate-500 whitespace-nowrap`}>
+													{new Date(o.createdAt).toLocaleDateString("en-IN")}
+												</td>
 											</tr>
 										))}
 									</tbody>
@@ -235,28 +489,74 @@ export default function Dashboard() {
 					</Panel>
 				</div>
 
+				{/* Right Column */}
 				<div className='space-y-6'>
-					<Panel title='Listing breakdown'>
-						<div className='space-y-4'>
+					{/* Listing Breakdown */}
+					<Panel title='Portfolio Status' subtitle={`${totalListings} total listings`}>
+						<div className='space-y-3.5'>
 							{[
 								{ l: "Active", n: activeListings, c: "bg-emerald-500" },
-								{ l: "Pending review", n: pendingListings, c: "bg-amber-500" },
+								{ l: "Pending Review", n: pendingListings, c: "bg-amber-500" },
+								{ l: "Draft", n: draftListings, c: "bg-slate-400" },
 								{ l: "Sold", n: soldListings, c: "bg-violet-500" },
+								{ l: "Rejected", n: rejectedListings, c: "bg-rose-500" },
 							].map((r) => (
 								<div key={r.l}>
-									<div className='flex justify-between text-sm mb-1.5'>
-										<span className='text-slate-600'>{r.l}</span>
-										<span className='font-medium text-slate-900'>{r.n}</span>
+									<div className='flex justify-between text-xs sm:text-sm mb-1'>
+										<span className='text-slate-600 font-medium'>{r.l}</span>
+										<span className='font-semibold text-slate-900'>
+											{r.n}{" "}
+											<span className='text-[11px] font-normal text-slate-400'>
+												({totalListings ? Math.round((r.n / totalListings) * 100) : 0}%)
+											</span>
+										</span>
 									</div>
-									<div className='h-1.5 rounded-full bg-slate-100 overflow-hidden'>
-										<div className={`h-full rounded-full ${r.c}`} style={{ width: `${totalListings ? (r.n / totalListings) * 100 : 0}%` }} />
+									<div className='h-2 rounded-full bg-slate-100 overflow-hidden'>
+										<div
+											className={`h-full rounded-full ${r.c}`}
+											style={{ width: `${totalListings ? (r.n / totalListings) * 100 : 0}%` }}
+										/>
 									</div>
 								</div>
 							))}
 						</div>
 					</Panel>
 
-					<Panel title='Your blogs' subtitle={`${publishedBlogs} of ${B.length} published`} action={{ label: "Manage", href: "/dashboard/blogs" }} flush>
+					{/* Portfolio Categories */}
+					{categories.length > 0 && (
+						<Panel title='Asset Categories' subtitle='Your listings by asset type'>
+							<div className='space-y-3'>
+								{categories.map((cat) => {
+									const pct = totalListings ? Math.round((cat.count / totalListings) * 100) : 0;
+									return (
+										<div key={cat.name}>
+											<div className='flex justify-between text-xs mb-1'>
+												<span className='font-medium text-slate-700 truncate max-w-[160px]'>
+													{cat.name}
+												</span>
+												<span className='text-slate-500'>
+													<strong className='text-slate-900'>{cat.count}</strong> ({pct}%)
+												</span>
+											</div>
+											<div className='h-1.5 rounded-full bg-slate-100 overflow-hidden'>
+												<div
+													className='h-full rounded-full bg-[#0b1220]'
+													style={{ width: `${pct}%` }}
+												/>
+											</div>
+										</div>
+									);
+								})}
+							</div>
+						</Panel>
+					)}
+
+					{/* Your Blogs */}
+					<Panel
+						title='Your Blog Articles'
+						subtitle={`${publishedBlogs} of ${blogs.length} published`}
+						action={{ label: "Manage", href: "/dashboard/blogs" }}
+						flush>
 						{recentBlogs.length === 0 ? (
 							<EmptyState icon={BookOpen} title='No posts yet' />
 						) : (
@@ -264,8 +564,10 @@ export default function Dashboard() {
 								{recentBlogs.map((b) => (
 									<li key={b._id} className='px-5 py-3 flex items-center justify-between gap-3'>
 										<div className='min-w-0'>
-											<p className='text-sm font-medium text-slate-900 truncate'>{b.title}</p>
-											<p className='text-xs text-slate-500'>{new Date(b.createdAt).toLocaleDateString()}</p>
+											<p className='text-xs font-semibold text-slate-900 truncate'>{b.title}</p>
+											<p className='text-[11px] text-slate-500'>
+												{new Date(b.createdAt).toLocaleDateString("en-IN")}
+											</p>
 										</div>
 										<StatusBadge status={b.status} />
 									</li>
@@ -274,17 +576,23 @@ export default function Dashboard() {
 						)}
 					</Panel>
 
-					<Panel title='Quick links'>
+					{/* Quick Links */}
+					<Panel title='Quick Actions'>
 						<div className='grid grid-cols-2 gap-2'>
 							{[
-								{ l: "Browse market", h: "/marketplace", i: Star },
-								{ l: "My profile", h: "/dashboard/profile", i: BarChart3 },
-								{ l: "Orders", h: "/dashboard/orders", i: ShoppingBag },
 								{ l: "New listing", h: "/dashboard/create-listing", i: Plus },
+								{ l: "My listings", h: "/dashboard/listings", i: Package },
+								{ l: "My orders", h: "/dashboard/orders", i: ShoppingBag },
+								{ l: "Edit profile", h: "/dashboard/profile", i: BarChart3 },
+								{ l: "Browse market", h: "/marketplace", i: Star },
+								{ l: "Verified status", h: "/dashboard/profile", i: ShieldCheck },
 							].map((a) => (
-								<Link key={a.l} href={a.h} className='flex flex-col gap-2 rounded-lg border border-slate-200 p-3 text-sm font-medium text-slate-700 hover:border-orange-300 hover:bg-orange-50/50 transition'>
-									<a.i size={16} className='text-orange-600' />
-									{a.l}
+								<Link
+									key={a.l}
+									href={a.h}
+									className='flex items-center gap-2 rounded-lg border border-slate-200 p-2.5 text-xs font-semibold text-slate-700 hover:border-orange-300 hover:bg-orange-50/50 hover:text-orange-700 transition'>
+									<a.i size={15} className='text-orange-600 shrink-0' />
+									<span className='truncate'>{a.l}</span>
 								</Link>
 							))}
 						</div>

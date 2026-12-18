@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -39,7 +39,7 @@ import {
 	AlertTriangle,
 	Maximize2,
 	Wallet,
-	MoreHorizontal,
+	Copy,
 	ChevronLeft,
 	ChevronRight,
 } from "lucide-react";
@@ -115,7 +115,6 @@ export default function ListingsPage() {
 	const [searchTerm, setSearchTerm] = useState("");
 	const [filterStatus, setFilterStatus] = useState("all");
 	const [sortBy, setSortBy] = useState("newest");
-	const [expandedId, setExpandedId] = useState<string | null>(null);
 	const [inspectingListing, setInspectingListing] = useState<Listing | null>(null);
 	const [activeModalImg, setActiveModalImg] = useState<string>("");
 	const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
@@ -440,16 +439,18 @@ export default function ListingsPage() {
 					</div>
 				) : (
 					<div className='overflow-x-auto'>
-						<table className='w-full min-w-[880px] border-collapse'>
+						<table className='w-full border-collapse'>
 							<thead className='border-b border-slate-200'>
 								<tr>
-									<th className={thCls}>Listing</th>
-									<th className={thCls}>Category &amp; Niche</th>
-									<th className={thCls}>Financials</th>
-									<th className={thCls}>Traffic &amp; Engagement</th>
-									<th className={thCls}>Status</th>
-									<th className={thCls}>Created</th>
-									<th className={`${thCls} text-right`}>Actions</th>
+									<th className={`${thCls} !px-3`}>Listing</th>
+									<th className={`${thCls} !px-3 hidden md:table-cell`}>Site URL</th>
+									<th className={`${thCls} !px-3`}>Financials</th>
+									<th className={`${thCls} !px-3 hidden xl:table-cell`}>Monetization</th>
+									<th className={`${thCls} !px-3 hidden lg:table-cell`}>Engagement</th>
+									<th className={`${thCls} !px-3 hidden lg:table-cell`}>Country</th>
+									<th className={`${thCls} !px-3`}>Status</th>
+									<th className={`${thCls} !px-3 hidden sm:table-cell`}>Created</th>
+									<th className={`${thCls} !px-3 text-right`}>Actions</th>
 								</tr>
 							</thead>
 							<tbody className='divide-y divide-slate-100'>
@@ -460,7 +461,6 @@ export default function ListingsPage() {
 											? listing.images[0]
 											: "");
 									const isBusy = updatingStatus === listing._id;
-									const isOpen = expandedId === listing._id;
 									const rev = listing.metrics?.monthlyRevenue;
 									const multiple =
 										rev && rev > 0 && listing.price
@@ -470,147 +470,165 @@ export default function ListingsPage() {
 										listing.bids?.length ?? listing.bidsCount ?? 0;
 
 									return (
-										<Fragment key={listing._id}>
-											<tr className='hover:bg-orange-50/20 transition-colors'>
+										<tr
+											key={listing._id}
+											className='hover:bg-orange-50/20 transition-colors'>
 												{/* Listing */}
-												<td className={tdCls}>
-													<div className='flex items-center gap-3 min-w-0'>
-														<button
-															type='button'
-															onClick={() =>
-																setExpandedId(isOpen ? null : listing._id)
-															}
-															className='text-slate-400 hover:text-orange-600 cursor-pointer'
-															aria-label='Toggle details'>
-															<ChevronDown
-																size={16}
-																className={`transition ${
-																	isOpen ? "rotate-180" : "-rotate-90"
-																}`}
-															/>
-														</button>
+												<td className={`${tdCls} !px-3`}>
+													<div className='flex items-center gap-2.5 min-w-0'>
 														{thumb ? (
 															<img
 																src={thumb}
 																alt={listing.title}
-																className='w-12 h-10 rounded-lg object-cover border border-slate-200 shrink-0'
+																className='w-10 h-9 rounded-lg object-cover border border-slate-200 shrink-0'
 															/>
 														) : (
-															<div className='w-12 h-10 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0'>
-																<Package className='text-slate-400' size={16} />
+															<div className='w-10 h-9 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0'>
+																<Package className='text-slate-400' size={15} />
 															</div>
 														)}
 														<div className='min-w-0'>
-															<div className='flex items-center gap-1.5'>
+															<div className='flex items-center gap-1'>
 																<button
 																	type='button'
 																	onClick={() => setInspectingListing(listing)}
-																	className='font-semibold text-slate-900 hover:text-orange-600 truncate max-w-[210px] text-left cursor-pointer'>
+																	className='font-semibold text-slate-900 hover:text-orange-600 truncate max-w-[155px] xl:max-w-[185px] text-left cursor-pointer'>
 																	{listing.title}
 																</button>
 																{listing.featured && (
 																	<Star
-																		size={12}
+																		size={11}
 																		className='text-amber-500 fill-amber-500 shrink-0'
 																	/>
 																)}
 															</div>
-															<p className='text-[11px] text-slate-400 truncate max-w-[230px]'>
-																{listing.slug || listing._id}
+															<p className='text-[11px] text-slate-400 truncate max-w-[175px]'>
+																{listing.category}
+																{listing.details?.niche ? ` · ${listing.details.niche}` : ""}
 															</p>
 														</div>
 													</div>
 												</td>
 
-												{/* Category & Niche */}
-												<td className={tdCls}>
-													<span className='inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700 capitalize'>
-														{listing.category}
-													</span>
-													{listing.details?.niche && (
-														<p className='text-[11px] text-slate-500 mt-1 truncate max-w-[140px]'>
-															{listing.details.niche}
-														</p>
+												{/* Site URL */}
+												<td className={`${tdCls} !px-3 hidden md:table-cell`}>
+													{listing.metrics?.assetLink ? (
+														<div className='flex items-center gap-1 max-w-[140px]'>
+															<a
+																href={sanitizeUrl(listing.metrics.assetLink)}
+																target='_blank'
+																rel='noopener noreferrer'
+																title={listing.metrics.assetLink}
+																className='inline-flex items-center gap-1 text-xs font-medium text-orange-600 hover:text-orange-700 hover:underline truncate'>
+																<ExternalLink size={11} className='shrink-0' />
+																<span className='truncate'>
+																	{listing.metrics.assetLink.replace(/^https?:\/\/(www\.)?/i, "")}
+																</span>
+															</a>
+															<button
+																type='button'
+																title='Copy Site URL'
+																onClick={() => {
+																	navigator.clipboard.writeText(
+																		listing.metrics?.assetLink || ""
+																	);
+																	toast.success("Site URL copied");
+																}}
+																className='p-1 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-100 shrink-0 cursor-pointer'>
+																<Copy size={11} />
+															</button>
+														</div>
+													) : (
+														<span className='text-xs text-slate-400'>—</span>
 													)}
 												</td>
 
 												{/* Financials */}
-												<td className={`${tdCls} whitespace-nowrap`}>
+												<td className={`${tdCls} !px-3 whitespace-nowrap`}>
 													<p className='font-semibold text-slate-900'>
 														${fmt(listing.price)}
 													</p>
-													<div className='flex items-center gap-1.5 text-[11px] text-slate-500 mt-0.5'>
+													<div className='flex items-center gap-1 text-[11px] text-slate-500 mt-0.5'>
 														<span>
-															{rev != null ? `$${fmt(rev)}/mo` : "Rev: N/A"}
+															{rev != null ? `$${fmt(rev)}/mo` : "$0/mo"}
 														</span>
 														{multiple && (
-															<span className='rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700'>
+															<span className='rounded bg-emerald-50 px-1 py-0.5 text-[10px] font-medium text-emerald-700'>
 																{multiple}x
 															</span>
 														)}
 													</div>
 												</td>
 
-												{/* Traffic & Engagement */}
-												<td className={`${tdCls} whitespace-nowrap`}>
-													<div className='text-xs text-slate-700 space-y-0.5'>
-														<p className='flex items-center gap-1.5'>
-															<Eye size={12} className='text-slate-400' />
-															<span>{fmt(listing.views)} views</span>
-															<span className='text-slate-300'>•</span>
-															<span>{bidsCount} bids</span>
+												{/* Monetization & Source */}
+												<td className={`${tdCls} !px-3 hidden xl:table-cell`}>
+													<div className='space-y-0.5 text-xs max-w-[130px]'>
+														<p className='font-medium text-slate-800 truncate'>
+															{listing.details?.monetization || "—"}
 														</p>
-														<p className='text-[11px] text-slate-500'>
-															{listing.metrics?.monthlyTraffic
-																? `${fmt(listing.metrics.monthlyTraffic)} traffic/mo`
-																: listing.metrics?.followers
-																? `${fmt(listing.metrics.followers)} followers`
-																: "No traffic metric"}
+														<p className='text-[11px] text-slate-500 truncate'>
+															{listing.details?.trafficSource || "—"}
 														</p>
 													</div>
 												</td>
 
+												{/* Traffic & Engagement */}
+												<td className={`${tdCls} !px-3 hidden lg:table-cell whitespace-nowrap`}>
+													<div className='text-xs text-slate-700 space-y-0.5'>
+														<p className='flex items-center gap-1'>
+															<Eye size={11} className='text-slate-400' />
+															<span>{fmt(listing.views)}</span>
+															<span className='text-slate-300'>·</span>
+															<span>{bidsCount} bids</span>
+														</p>
+														<p className='text-[11px] text-slate-500'>
+															{listing.metrics?.monthlyTraffic
+																? `${fmt(listing.metrics.monthlyTraffic)} trf`
+																: listing.metrics?.followers
+																? `${fmt(listing.metrics.followers)} fol`
+																: "—"}
+														</p>
+													</div>
+												</td>
+
+												{/* Country */}
+												<td className={`${tdCls} !px-3 hidden lg:table-cell text-xs text-slate-700 whitespace-nowrap`}>
+													<span className='truncate max-w-[100px] block'>
+														{listing.metrics?.country || "—"}
+													</span>
+												</td>
+
 												{/* Status */}
-												<td className={tdCls}>
+												<td className={`${tdCls} !px-3`}>
 													<StatusBadge status={listing.status} />
 												</td>
 
 												{/* Date */}
-												<td className={`${tdCls} text-xs text-slate-500 whitespace-nowrap`}>
+												<td className={`${tdCls} !px-3 hidden sm:table-cell text-xs text-slate-500 whitespace-nowrap`}>
 													<p>{formatDate(listing.createdAt)}</p>
-													{listing.metrics?.country && (
+													{listing.details?.paymentReceived && (
 														<p className='text-[11px] text-slate-400 mt-0.5'>
-															{listing.metrics.country}
+															Pay: {listing.details.paymentReceived}
 														</p>
 													)}
 												</td>
 
 												{/* Actions */}
-												<td className={`${tdCls} text-right whitespace-nowrap`}>
-													<div className='relative inline-flex items-center justify-end gap-1'>
+												<td className={`${tdCls} !px-3 text-right whitespace-nowrap`}>
+													<div className='relative inline-flex items-center justify-end'>
 														<button
 															type='button'
-															title='Inspect full details'
-															onClick={() => setInspectingListing(listing)}
-															className='rounded-lg p-1.5 text-slate-600 hover:bg-slate-100 hover:text-orange-600 transition cursor-pointer'>
-															<Maximize2 size={15} />
-														</button>
-
-														<Link
-															href={`/dashboard/edit-listing/${listing._id}`}
-															title='Edit listing'
-															className='rounded-lg p-1.5 text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition'>
-															<Edit size={15} />
-														</Link>
-
-														<button
-															type='button'
-															title='More actions'
 															onClick={() =>
 																setOpenMenuId(openMenuId === listing._id ? null : listing._id)
 															}
-															className='rounded-lg p-1.5 text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition cursor-pointer'>
-															<MoreHorizontal size={16} />
+															className='inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-orange-300 hover:bg-orange-50/60 hover:text-orange-700 transition cursor-pointer'>
+															<span>Manage</span>
+															<ChevronDown
+																size={13}
+																className={`transition-transform ${
+																	openMenuId === listing._id ? "rotate-180" : ""
+																}`}
+															/>
 														</button>
 
 														{openMenuId === listing._id && (
@@ -619,7 +637,7 @@ export default function ListingsPage() {
 																	className='fixed inset-0 z-10'
 																	onClick={() => setOpenMenuId(null)}
 																/>
-																<div className='absolute right-0 top-full z-20 mt-1 w-48 rounded-xl border border-slate-200 bg-white p-1.5 text-left shadow-xl'>
+																<div className='absolute right-0 top-full z-20 mt-1.5 w-52 rounded-xl border border-slate-200 bg-white p-1.5 text-left shadow-xl'>
 																	<button
 																		type='button'
 																		onClick={() => {
@@ -627,7 +645,7 @@ export default function ListingsPage() {
 																			setInspectingListing(listing);
 																		}}
 																		className='flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-slate-700 hover:bg-orange-50 hover:text-orange-700 cursor-pointer'>
-																		<Maximize2 size={13} />
+																		<Maximize2 size={13} className='text-orange-600' />
 																		Inspect Full Details
 																	</button>
 																	<Link
@@ -635,9 +653,21 @@ export default function ListingsPage() {
 																		target='_blank'
 																		onClick={() => setOpenMenuId(null)}
 																		className='flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100'>
-																		<Eye size={13} />
+																		<Eye size={13} className='text-slate-500' />
 																		View Live Listing
 																	</Link>
+																	<Link
+																		href={`/dashboard/edit-listing/${listing._id}`}
+																		onClick={() => setOpenMenuId(null)}
+																		className='flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100'>
+																		<Edit size={13} className='text-slate-500' />
+																		Edit Listing
+																	</Link>
+
+																	<div className='my-1 border-t border-slate-100' />
+																	<p className='px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400'>
+																		Update Status
+																	</p>
 																	{listing.status !== "sold" && (
 																		<button
 																			type='button'
@@ -646,7 +676,7 @@ export default function ListingsPage() {
 																				setOpenMenuId(null);
 																				updateListingStatus(listing._id, "sold");
 																			}}
-																			className='flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-emerald-700 hover:bg-emerald-50 cursor-pointer'>
+																			className='flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50 cursor-pointer'>
 																			<CheckCheck size={13} />
 																			Mark as Sold
 																		</button>
@@ -659,7 +689,7 @@ export default function ListingsPage() {
 																				setOpenMenuId(null);
 																				updateListingStatus(listing._id, "draft");
 																			}}
-																			className='flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 cursor-pointer'>
+																			className='flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 cursor-pointer'>
 																			<Clock size={13} />
 																			Move to Draft
 																		</button>
@@ -672,7 +702,7 @@ export default function ListingsPage() {
 																				setOpenMenuId(null);
 																				updateListingStatus(listing._id, "pending");
 																			}}
-																			className='flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-amber-700 hover:bg-amber-50 cursor-pointer'>
+																			className='flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-amber-700 hover:bg-amber-50 cursor-pointer'>
 																			<Clock size={13} />
 																			Submit for Review
 																		</button>
@@ -695,77 +725,6 @@ export default function ListingsPage() {
 													</div>
 												</td>
 											</tr>
-
-											{/* Expandable Quick Details */}
-											{isOpen && (
-												<tr className='bg-[#fdf8f1]/70'>
-													<td colSpan={7} className='px-5 py-4'>
-														<div className='grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3'>
-															{[
-																{
-																	l: "Monthly Revenue",
-																	i: DollarSign,
-																	v:
-																		listing.metrics?.monthlyRevenue != null
-																			? `$${fmt(listing.metrics.monthlyRevenue)}`
-																			: "N/A",
-																},
-																{
-																	l: "Monthly Traffic",
-																	i: Activity,
-																	v: listing.metrics?.monthlyTraffic
-																		? fmt(listing.metrics.monthlyTraffic)
-																		: "N/A",
-																},
-																{
-																	l: "Followers",
-																	i: Users,
-																	v: listing.metrics?.followers
-																		? fmt(listing.metrics.followers)
-																		: "N/A",
-																},
-																{
-																	l: "Monetization",
-																	i: Tag,
-																	v: listing.details?.monetization || "N/A",
-																},
-																{
-																	l: "Traffic Source",
-																	i: HardDrive,
-																	v: listing.details?.trafficSource || "N/A",
-																},
-																{
-																	l: "Platform / Age",
-																	i: Layers,
-																	v: `${listing.details?.platform || "Web"}${
-																		listing.metrics?.age
-																			? ` · ${listing.metrics.age} mo`
-																			: ""
-																	}`,
-																},
-															].map((item) => (
-																<div
-																	key={item.l}
-																	className='rounded-lg border border-slate-200 bg-white p-3'>
-																	<p className='mb-1 flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400'>
-																		<item.i size={11} className='text-orange-500' />
-																		{item.l}
-																	</p>
-																	<p className='truncate text-sm font-semibold text-slate-800'>
-																		{item.v}
-																	</p>
-																</div>
-															))}
-														</div>
-														{listing.description && (
-															<p className='mt-3 text-xs text-slate-600 line-clamp-2'>
-																{listing.description}
-															</p>
-														)}
-													</td>
-												</tr>
-											)}
-										</Fragment>
 									);
 								})}
 							</tbody>
