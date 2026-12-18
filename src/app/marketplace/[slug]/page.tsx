@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { listingService } from "@/services/listingService";
 import { bidService } from "@/services/bidService";
 import { auth as adminAuth } from "@/lib/firebaseAdmin";
+import { BASE_URL } from "@/lib/constant";
 import Link from "next/link";
 import {
 	ChevronRight,
@@ -43,37 +44,53 @@ export async function generateMetadata({
 		return { title: "Listing Not Found" };
 	}
 
+	const priceText = listing.price ? `$${Number(listing.price).toLocaleString()}` : "";
+	const revText =
+		listing.metrics?.monthlyRevenue != null
+			? `$${Number(listing.metrics.monthlyRevenue).toLocaleString()}/mo revenue`
+			: "";
+	const rawDesc = (listing.description || "")
+		.replace(/\s+/g, " ")
+		.trim()
+		.slice(0, 140);
 	const desc =
-		listing.description?.substring(0, 160) ||
-		"Check out this verified digital asset on Deelzo.com";
+		[priceText && `Price: ${priceText}`, revText, rawDesc]
+			.filter(Boolean)
+			.join(" · ")
+			.slice(0, 160) || "Check out this verified digital asset on Deelzo.com";
+
 	const ogParams = new URLSearchParams({
 		title: listing.title || "Digital Asset",
-		subtitle: desc.slice(0, 130),
+		subtitle: rawDesc || "Verified digital business with transparent metrics & escrow.",
 		badge: listing.category || "Marketplace",
-		price: listing.price ? `$${Number(listing.price).toLocaleString()}` : "",
-		meta:
-			listing.metrics?.monthlyRevenue != null
-				? `Rev: $${Number(listing.metrics.monthlyRevenue).toLocaleString()}/mo • Escrow Protected`
-				: "Verified Listing • Escrow Protected",
+		price: priceText,
+		meta: revText
+			? `${revText} • Escrow Protected`
+			: "Verified Listing • Escrow Protected",
 	});
-	const ogImage = `/api/og?${ogParams.toString()}`;
+	if (listing.thumbnail && /^https:\/\//i.test(listing.thumbnail)) {
+		ogParams.set("img", listing.thumbnail);
+	}
+	const canonicalUrl = `${BASE_URL}/marketplace/${listing.slug || listing._id}`;
+	const ogImage = `${BASE_URL}/api/og?${ogParams.toString()}`;
 
 	return {
-		title: `${listing.title} | Deelzo Marketplace`,
+		title: `${listing.title}${priceText ? ` (${priceText})` : ""} | Deelzo Marketplace`,
 		description: desc,
 		alternates: {
-			canonical: `${process.env.NEXT_PUBLIC_APP_URL}/marketplace/${
-				listing.slug || listing._id
-			}`,
+			canonical: canonicalUrl,
 		},
 		openGraph: {
-			title: listing.title,
+			type: "website",
+			siteName: "Deelzo",
+			url: canonicalUrl,
+			title: `${listing.title}${priceText ? ` — ${priceText}` : ""}`,
 			description: desc,
 			images: [{ url: ogImage, width: 1200, height: 630, alt: listing.title }],
 		},
 		twitter: {
 			card: "summary_large_image",
-			title: listing.title,
+			title: `${listing.title}${priceText ? ` — ${priceText}` : ""}`,
 			description: desc,
 			images: [ogImage],
 		},

@@ -6,14 +6,18 @@ export const runtime = "edge";
 export async function GET(req: NextRequest) {
 	const { searchParams } = new URL(req.url);
 	const title =
-		searchParams.get("title")?.slice(0, 90) ||
+		searchParams.get("title")?.slice(0, 85) ||
 		"Buy & Sell Verified Digital Assets";
 	const subtitle =
-		searchParams.get("subtitle")?.slice(0, 150) ||
-		"Websites, YouTube channels, SaaS apps, and production-ready code scripts — escrow protected.";
-	const badge = searchParams.get("badge")?.slice(0, 40) || "DEELZO.COM";
+		searchParams.get("subtitle")?.slice(0, 140) ||
+		"Verified websites, YouTube channels, SaaS apps, and production-ready code scripts.";
+	const badge = searchParams.get("badge")?.slice(0, 36) || "DEELZO.COM";
 	const price = searchParams.get("price")?.slice(0, 24) || "";
-	const meta = searchParams.get("meta")?.slice(0, 60) || "5% Low Fee • Verified Metrics • Instant Delivery";
+	const meta =
+		searchParams.get("meta")?.slice(0, 70) ||
+		"5% Low Fee • Verified Metrics • Escrow Protected";
+	const img = searchParams.get("img") || "";
+	const safeImg = /^https:\/\//i.test(img) ? img : "";
 
 	return new ImageResponse(
 		(
@@ -25,12 +29,13 @@ export async function GET(req: NextRequest) {
 					flexDirection: "column",
 					justifyContent: "space-between",
 					backgroundColor: "#0b1220",
+					backgroundImage:
+						"radial-gradient(circle at 88% 15%, rgba(249,115,22,0.28) 0%, rgba(11,18,32,0) 48%), radial-gradient(circle at 12% 85%, rgba(59,130,246,0.18) 0%, rgba(11,18,32,0) 45%)",
 					color: "#ffffff",
-					padding: "56px 64px",
+					padding: "48px 56px",
 					fontFamily: "sans-serif",
-					position: "relative",
 				}}>
-				{/* Top Bar */}
+				{/* Top Header */}
 				<div
 					style={{
 						display: "flex",
@@ -40,74 +45,146 @@ export async function GET(req: NextRequest) {
 					<div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
 						<div
 							style={{
-								width: "42px",
-								height: "42px",
-								borderRadius: "10px",
+								width: "44px",
+								height: "44px",
+								borderRadius: "12px",
 								backgroundColor: "#f97316",
 								display: "flex",
 								alignItems: "center",
 								justifyContent: "center",
-								fontSize: "22px",
+								fontSize: "24px",
 								fontWeight: 800,
 								color: "#ffffff",
 							}}>
 							D
 						</div>
-						<span style={{ fontSize: "26px", fontWeight: 700, letterSpacing: "-0.02em" }}>
-							Deelzo
-						</span>
+						<div style={{ display: "flex", flexDirection: "column" }}>
+							<span style={{ fontSize: "26px", fontWeight: 800, letterSpacing: "-0.02em" }}>
+								Deelzo
+							</span>
+							<span style={{ fontSize: "13px", color: "#94a3b8" }}>
+								Verified Digital Assets Marketplace
+							</span>
+						</div>
 					</div>
 
 					<div
 						style={{
 							display: "flex",
 							alignItems: "center",
-							backgroundColor: "rgba(249, 115, 22, 0.16)",
-							border: "1px solid rgba(249, 115, 22, 0.45)",
-							color: "#fdba74",
-							borderRadius: "999px",
-							padding: "8px 18px",
-							fontSize: "16px",
-							fontWeight: 700,
-							letterSpacing: "0.06em",
-							textTransform: "uppercase",
+							gap: "12px",
 						}}>
-						{badge}
+						{price ? (
+							<div
+								style={{
+									display: "flex",
+									alignItems: "center",
+									backgroundColor: "#f97316",
+									color: "#ffffff",
+									borderRadius: "12px",
+									padding: "10px 20px",
+									fontSize: "24px",
+									fontWeight: 800,
+								}}>
+								{price}
+							</div>
+						) : null}
+						<div
+							style={{
+								display: "flex",
+								alignItems: "center",
+								backgroundColor: "rgba(249, 115, 22, 0.16)",
+								border: "1px solid rgba(249, 115, 22, 0.45)",
+								color: "#fdba74",
+								borderRadius: "999px",
+								padding: "9px 18px",
+								fontSize: "15px",
+								fontWeight: 700,
+								letterSpacing: "0.06em",
+								textTransform: "uppercase",
+							}}>
+							{badge}
+						</div>
 					</div>
 				</div>
 
-				{/* Center Headline */}
-				<div style={{ display: "flex", flexDirection: "column", gap: "18px", maxWidth: "980px" }}>
-					<div
-						style={{
-							fontSize: title.length > 52 ? "46px" : "56px",
-							fontWeight: 800,
-							lineHeight: 1.12,
-							letterSpacing: "-0.03em",
-							color: "#ffffff",
-						}}>
-						{title}
-					</div>
-					<div
-						style={{
-							fontSize: "22px",
-							lineHeight: 1.45,
-							color: "#94a3b8",
-						}}>
-						{subtitle}
-					</div>
-				</div>
-
-				{/* Footer Strip */}
+				{/* Middle Content Row */}
 				<div
 					style={{
 						display: "flex",
 						alignItems: "center",
 						justifyContent: "space-between",
-						borderTop: "1px solid rgba(255,255,255,0.12)",
-						paddingTop: "24px",
+						gap: "36px",
 					}}>
-					<div style={{ display: "flex", alignItems: "center", gap: "12px", fontSize: "18px", color: "#cbd5e1" }}>
+					<div
+						style={{
+							display: "flex",
+							flexDirection: "column",
+							gap: "16px",
+							flex: 1,
+						}}>
+						<div
+							style={{
+								fontSize: title.length > 48 ? "40px" : "48px",
+								fontWeight: 800,
+								lineHeight: 1.14,
+								letterSpacing: "-0.03em",
+								color: "#ffffff",
+							}}>
+							{title}
+						</div>
+						<div
+							style={{
+								fontSize: "20px",
+								lineHeight: 1.45,
+								color: "#cbd5e1",
+							}}>
+							{subtitle}
+						</div>
+					</div>
+
+					{safeImg ? (
+						<div
+							style={{
+								width: "340px",
+								height: "230px",
+								borderRadius: "18px",
+								border: "2px solid rgba(255,255,255,0.16)",
+								backgroundColor: "#131d31",
+								overflow: "hidden",
+								display: "flex",
+								flexShrink: 0,
+							}}>
+							<img
+								src={safeImg}
+								alt=''
+								style={{
+									width: "100%",
+									height: "100%",
+									objectFit: "cover",
+								}}
+							/>
+						</div>
+					) : null}
+				</div>
+
+				{/* Bottom Footer Strip */}
+				<div
+					style={{
+						display: "flex",
+						alignItems: "center",
+						justifyContent: "space-between",
+						borderTop: "1px solid rgba(255,255,255,0.14)",
+						paddingTop: "20px",
+					}}>
+					<div
+						style={{
+							display: "flex",
+							alignItems: "center",
+							gap: "10px",
+							fontSize: "18px",
+							color: "#e2e8f0",
+						}}>
 						<div
 							style={{
 								width: "10px",
@@ -118,32 +195,18 @@ export async function GET(req: NextRequest) {
 						/>
 						<span>{meta}</span>
 					</div>
-
-					{price ? (
-						<div
-							style={{
-								display: "flex",
-								alignItems: "center",
-								backgroundColor: "#f97316",
-								color: "#ffffff",
-								borderRadius: "12px",
-								padding: "10px 22px",
-								fontSize: "24px",
-								fontWeight: 800,
-							}}>
-							{price}
-						</div>
-					) : (
-						<div style={{ fontSize: "18px", fontWeight: 600, color: "#fb923c" }}>
-							deelzo.com
-						</div>
-					)}
+					<div style={{ fontSize: "18px", fontWeight: 700, color: "#fb923c" }}>
+						www.deelzo.com
+					</div>
 				</div>
 			</div>
 		),
 		{
 			width: 1200,
 			height: 630,
+			headers: {
+				"Cache-Control": "public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800",
+			},
 		}
 	);
 }

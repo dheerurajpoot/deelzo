@@ -49,6 +49,21 @@ const sanitizeUrl = (url: string | undefined): string => {
 
 const fmt = (n: any) => Number(n || 0).toLocaleString();
 
+function WatermarkShield({ onClick }: { onClick?: () => void }) {
+	return (
+		<div
+			onClick={onClick}
+			onContextMenu={(e) => e.preventDefault()}
+			onDragStart={(e) => e.preventDefault()}
+			className='absolute inset-0 z-10 flex items-center justify-center select-none pointer-events-auto overflow-hidden'
+			style={{ WebkitTouchCallout: "none", WebkitUserSelect: "none" }}>
+			<span className='-rotate-12 text-white/20 text-xs sm:text-sm font-bold uppercase tracking-[0.25em] drop-shadow-sm pointer-events-none'>
+				Deelzo.com · Protected
+			</span>
+		</div>
+	);
+}
+
 export function ListingHero({
 	listing,
 	onPreview,
@@ -66,19 +81,25 @@ export function ListingHero({
 
 	return (
 		<div className='rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden'>
-			<div className='relative w-full h-64 sm:h-80 lg:h-[420px] bg-slate-100 flex items-center justify-center overflow-hidden group'>
+			<div
+				className='relative w-full h-64 sm:h-80 lg:h-[420px] bg-slate-100 flex items-center justify-center overflow-hidden group select-none'
+				onContextMenu={(e) => e.preventDefault()}>
 				{activeImg ? (
 					<>
 						<img
 							src={activeImg}
-							onClick={() => onPreview(activeImg)}
+							draggable={false}
+							onContextMenu={(e) => e.preventDefault()}
+							onDragStart={(e) => e.preventDefault()}
 							alt={listing?.title || "Listing preview"}
-							className='w-full h-full cursor-zoom-in object-cover transition-transform duration-500 group-hover:scale-[1.02]'
+							className='w-full h-full object-cover pointer-events-none select-none transition-transform duration-500 group-hover:scale-[1.02]'
+							style={{ WebkitTouchCallout: "none" }}
 						/>
+						<WatermarkShield onClick={() => onPreview(activeImg)} />
 						<button
 							type='button'
 							onClick={() => onPreview(activeImg)}
-							className='absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-lg bg-[#0b1220]/80 backdrop-blur-sm px-3 py-1.5 text-xs font-medium text-white hover:bg-[#0b1220] transition cursor-pointer'>
+							className='absolute bottom-3 right-3 z-20 inline-flex items-center gap-1.5 rounded-lg bg-[#0b1220]/80 backdrop-blur-sm px-3 py-1.5 text-xs font-medium text-white hover:bg-[#0b1220] transition cursor-pointer'>
 							<Maximize2 size={13} />
 							Expand
 						</button>
@@ -103,7 +124,13 @@ export function ListingHero({
 									? "border-orange-500 ring-2 ring-orange-500/20"
 									: "border-transparent opacity-70 hover:opacity-100"
 							}`}>
-							<img src={img} alt={`Thumbnail ${idx + 1}`} className='w-full h-full object-cover' />
+							<img
+								src={img}
+								draggable={false}
+								onContextMenu={(e) => e.preventDefault()}
+								alt={`Thumbnail ${idx + 1}`}
+								className='w-full h-full object-cover pointer-events-none select-none'
+							/>
 						</button>
 					))}
 				</div>
@@ -141,12 +168,16 @@ export function ListingMasonry({
 						key={idx}
 						type='button'
 						onClick={() => onPreview(img)}
-						className='group relative aspect-video overflow-hidden rounded-lg border border-slate-200 bg-slate-50 cursor-pointer'>
+						onContextMenu={(e) => e.preventDefault()}
+						className='group relative aspect-video overflow-hidden rounded-lg border border-slate-200 bg-slate-50 cursor-pointer select-none'>
 						<img
 							src={img}
+							draggable={false}
+							onDragStart={(e) => e.preventDefault()}
 							alt={`Screenshot ${idx + 1}`}
-							className='w-full h-full object-cover group-hover:scale-105 transition-transform duration-300'
+							className='w-full h-full object-cover pointer-events-none select-none group-hover:scale-105 transition-transform duration-300'
 						/>
+						<WatermarkShield />
 					</button>
 				))}
 			</div>
@@ -162,6 +193,7 @@ export function ListingGalleryWrapper({
 	children: React.ReactNode;
 }) {
 	const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+	const [privacyBlur, setPrivacyBlur] = useState(false);
 
 	useEffect(() => {
 		if (!previewUrl) return;
@@ -172,15 +204,55 @@ export function ListingGalleryWrapper({
 		return () => window.removeEventListener("keydown", onKey);
 	}, [previewUrl]);
 
+	useEffect(() => {
+		const triggerBlur = () => {
+			setPrivacyBlur(true);
+			setTimeout(() => setPrivacyBlur(false), 1800);
+		};
+
+		const onKeyDown = (e: KeyboardEvent) => {
+			const key = e.key.toLowerCase();
+			if (
+				e.key === "PrintScreen" ||
+				((e.ctrlKey || e.metaKey) && ["s", "p", "u"].includes(key)) ||
+				((e.ctrlKey || e.metaKey) && e.shiftKey && ["s", "3", "4", "5"].includes(key))
+			) {
+				e.preventDefault();
+				triggerBlur();
+				if (e.key === "PrintScreen" && navigator.clipboard?.writeText) {
+					navigator.clipboard.writeText("").catch(() => {});
+				}
+				toast.error("Screenshots, printing, and saving are disabled on listing pages.");
+			}
+		};
+
+		window.addEventListener("keydown", onKeyDown);
+		return () => window.removeEventListener("keydown", onKeyDown);
+	}, []);
+
 	return (
-		<>
+		<div
+			className={`listing-protected-root select-none transition-all duration-150 ${
+				privacyBlur ? "blur-xl opacity-20" : ""
+			}`}
+			style={{ WebkitTouchCallout: "none", WebkitUserSelect: "none" }}
+			onContextMenu={(e) => e.preventDefault()}
+			onDragStart={(e) => e.preventDefault()}>
+			<style jsx global>{`
+				@media print {
+					body {
+						display: none !important;
+					}
+				}
+			`}</style>
 			<ListingHero listing={listing} onPreview={setPreviewUrl} />
 			{children}
 			<ListingMasonry listing={listing} onPreview={setPreviewUrl} />
 
 			{previewUrl && (
 				<div
-					className='fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4'
+					className='fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4 select-none'
+					onContextMenu={(e) => e.preventDefault()}
 					onClick={() => setPreviewUrl(null)}>
 					<button
 						type='button'
@@ -188,19 +260,26 @@ export function ListingGalleryWrapper({
 							e.stopPropagation();
 							setPreviewUrl(null);
 						}}
-						className='absolute top-4 right-4 text-slate-900 bg-white hover:bg-slate-100 rounded-full px-4 py-2 text-xs font-semibold shadow-xl flex items-center gap-1.5 cursor-pointer'>
+						className='absolute top-4 right-4 z-20 text-slate-900 bg-white hover:bg-slate-100 rounded-full px-4 py-2 text-xs font-semibold shadow-xl flex items-center gap-1.5 cursor-pointer'>
 						<X size={15} />
 						Close
 					</button>
-					<img
-						src={previewUrl}
-						alt='Preview'
-						onClick={(e) => e.stopPropagation()}
-						className='max-w-[95vw] max-h-[85vh] object-contain shadow-2xl rounded-lg'
-					/>
+					<div
+						className='relative max-w-[95vw] max-h-[85vh] flex items-center justify-center'
+						onClick={(e) => e.stopPropagation()}>
+						<img
+							src={previewUrl}
+							draggable={false}
+							onContextMenu={(e) => e.preventDefault()}
+							onDragStart={(e) => e.preventDefault()}
+							alt='Preview'
+							className='max-w-[95vw] max-h-[85vh] object-contain shadow-2xl rounded-lg pointer-events-none select-none'
+						/>
+						<WatermarkShield />
+					</div>
 				</div>
 			)}
-		</>
+		</div>
 	);
 }
 
