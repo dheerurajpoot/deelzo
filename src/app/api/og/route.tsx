@@ -19,6 +19,12 @@ export async function GET(req: NextRequest) {
 	const img = searchParams.get("img") || "";
 	const safeImg = /^https:\/\//i.test(img) ? img : "";
 
+	const highlights = [
+		{ k: "ASSETS", v: "Websites & Apps" },
+		{ k: "HANDOVER", v: "Escrow Safe" },
+		{ k: "COMMUNITY", v: "10,000+ Users" },
+	];
+
 	return new ImageResponse(
 		(
 			<div
@@ -31,6 +37,7 @@ export async function GET(req: NextRequest) {
 					backgroundColor: "#0b1220",
 					backgroundImage:
 						"radial-gradient(circle at 88% 15%, rgba(249,115,22,0.28) 0%, rgba(11,18,32,0) 48%), radial-gradient(circle at 12% 85%, rgba(59,130,246,0.18) 0%, rgba(11,18,32,0) 45%)",
+						"radial-gradient(circle at 88% 15%, rgba(249,115,22,0.30) 0%, rgba(11,18,32,0) 48%), radial-gradient(circle at 12% 85%, rgba(59,130,246,0.20) 0%, rgba(11,18,32,0) 45%)",
 					color: "#ffffff",
 					padding: "48px 56px",
 					fontFamily: "sans-serif",
@@ -45,8 +52,8 @@ export async function GET(req: NextRequest) {
 					<div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
 						<div
 							style={{
-								width: "44px",
-								height: "44px",
+								width: "46px",
+								height: "46px",
 								borderRadius: "12px",
 								backgroundColor: "#f97316",
 								display: "flex",
@@ -68,12 +75,7 @@ export async function GET(req: NextRequest) {
 						</div>
 					</div>
 
-					<div
-						style={{
-							display: "flex",
-							alignItems: "center",
-							gap: "12px",
-						}}>
+					<div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
 						{price ? (
 							<div
 								style={{
@@ -108,13 +110,13 @@ export async function GET(req: NextRequest) {
 					</div>
 				</div>
 
-				{/* Middle Content Row */}
+				{/* Middle Split Content */}
 				<div
 					style={{
 						display: "flex",
 						alignItems: "center",
 						justifyContent: "space-between",
-						gap: "36px",
+						gap: "40px",
 					}}>
 					<div
 						style={{
@@ -146,8 +148,8 @@ export async function GET(req: NextRequest) {
 					{safeImg ? (
 						<div
 							style={{
-								width: "340px",
-								height: "230px",
+								width: "350px",
+								height: "240px",
 								borderRadius: "18px",
 								border: "2px solid rgba(255,255,255,0.16)",
 								backgroundColor: "#131d31",
@@ -165,7 +167,38 @@ export async function GET(req: NextRequest) {
 								}}
 							/>
 						</div>
-					) : null}
+					) : (
+						<div
+							style={{
+								width: "360px",
+								display: "flex",
+								flexWrap: "wrap",
+								gap: "12px",
+								flexShrink: 0,
+							}}>
+							{highlights.map((h) => (
+								<div
+									key={h.k}
+									style={{
+										width: "174px",
+										display: "flex",
+										flexDirection: "column",
+										gap: "6px",
+										padding: "16px 18px",
+										borderRadius: "14px",
+										backgroundColor: "rgba(255,255,255,0.05)",
+										border: "1px solid rgba(255,255,255,0.12)",
+									}}>
+									<span style={{ fontSize: "11px", fontWeight: 700, letterSpacing: "0.08em", color: "#fb923c" }}>
+										{h.k}
+									</span>
+									<span style={{ fontSize: "17px", fontWeight: 700, color: "#ffffff" }}>
+										{h.v}
+									</span>
+								</div>
+							))}
+						</div>
+					)}
 				</div>
 
 				{/* Bottom Footer Strip */}
