@@ -267,12 +267,12 @@ export default function AdminListingsPage() {
 				</div>
 
 				<div className='overflow-x-auto'>
-					<table className='w-full min-w-[1140px]'>
+					<table className='w-full min-w-[960px]'>
 						<thead>
 							<tr>
 								<th className={thCls}>Listing</th>
 								<th className={`${thCls} hidden md:table-cell`}>Seller</th>
-								<th className={`${thCls} hidden lg:table-cell`}>Category & Niche</th>
+								<th className={`${thCls} hidden lg:table-cell`}>Site URL</th>
 								<th className={thCls}>Financials</th>
 								<th className={`${thCls} hidden xl:table-cell`}>Metrics</th>
 								<th className={thCls}>Status</th>
@@ -343,9 +343,14 @@ export default function AdminListingsPage() {
 																	{listing.title}
 																</button>
 															</div>
-															<p className='mt-0.5 max-w-[230px] truncate font-mono text-[11px] text-slate-400' title={listing.slug || listing._id}>
-																{listing.slug || listing._id}
-															</p>
+															<div className='mt-0.5 flex items-center gap-1.5 max-w-[230px]'>
+																<span className='rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium capitalize text-slate-600 shrink-0'>
+																	{listing.category || "Asset"}
+																</span>
+																<p className='truncate font-mono text-[11px] text-slate-400' title={listing.slug || listing._id}>
+																	{listing.slug || listing._id}
+																</p>
+															</div>
 														</div>
 													</div>
 												</td>
@@ -368,16 +373,33 @@ export default function AdminListingsPage() {
 												</td>
 
 												<td className={`${tdCls} hidden lg:table-cell`}>
-													<div className='flex flex-col items-start gap-1'>
-														<span className='rounded-md bg-[#0b1220]/5 px-2 py-0.5 text-xs font-medium capitalize text-[#0b1220]'>
-															{listing.category || "Uncategorized"}
-														</span>
-														{listing.details?.niche && (
-															<span className='max-w-[160px] truncate text-xs text-slate-500' title={listing.details.niche}>
-																{listing.details.niche}
-															</span>
-														)}
-													</div>
+													{listing.metrics?.assetLink ? (
+														<div className='flex items-center gap-1.5 max-w-[200px]'>
+															<a
+																href={listing.metrics.assetLink}
+																target='_blank'
+																rel='noopener noreferrer'
+																title={listing.metrics.assetLink}
+																className='inline-flex items-center gap-1 text-xs font-medium text-orange-600 hover:text-orange-700 hover:underline truncate'>
+																<ExternalLink size={12} className='shrink-0' />
+																<span className='truncate'>
+																	{listing.metrics.assetLink.replace(/^https?:\/\/(www\.)?/i, "")}
+																</span>
+															</a>
+															<button
+																type='button'
+																title='Copy Site URL'
+																onClick={() => {
+																	navigator.clipboard.writeText(listing.metrics.assetLink);
+																	toast.success("Site URL copied");
+																}}
+																className='p-1 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-100 shrink-0 cursor-pointer'>
+																<Copy size={12} />
+															</button>
+														</div>
+													) : (
+														<span className='text-xs text-slate-400'>—</span>
+													)}
 												</td>
 
 												<td className={tdCls}>
@@ -420,39 +442,73 @@ export default function AdminListingsPage() {
 												</td>
 
 												<td className={`${tdCls} text-right`}>
-													<div className='relative inline-flex items-center gap-1'>
-														{listing.status === "pending" && (
-															<>
-																<button onClick={() => handleUpdateStatus(listing._id, "active")} title='Approve' className='rounded-md p-1.5 text-emerald-600 hover:bg-emerald-50'><CheckCircle size={16} /></button>
-																<button onClick={() => handleUpdateStatus(listing._id, "rejected")} title='Reject' className='rounded-md p-1.5 text-rose-600 hover:bg-rose-50'><XCircle size={16} /></button>
-															</>
-														)}
+													<div className='relative inline-flex items-center justify-end'>
 														<button
-															onClick={() => setInspectingListing(listing)}
-															title='Inspect full listing'
-															className='rounded-md p-1.5 text-orange-600 hover:bg-orange-50'>
-															<Maximize2 size={15} />
+															type='button'
+															onClick={() => setMenuOpen(menuOpen === listing._id ? null : listing._id)}
+															className='inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-orange-300 hover:bg-orange-50/60 hover:text-orange-700 transition cursor-pointer'>
+															<span>Manage</span>
+															<ChevronDown size={13} className={`transition-transform ${menuOpen === listing._id ? "rotate-180" : ""}`} />
 														</button>
-														<Link target='_blank' href={`/marketplace/${listing.slug || listing._id}`} title='View live' className='rounded-md p-1.5 text-slate-500 hover:bg-slate-100'><Eye size={16} /></Link>
-														<Link href={`/dashboard/edit-listing/${listing._id}`} title='Edit' className='rounded-md p-1.5 text-slate-500 hover:bg-slate-100'><Edit2 size={16} /></Link>
-														<button onClick={() => setMenuOpen(menuOpen === listing._id ? null : listing._id)} title='Change status' className='rounded-md p-1.5 text-slate-500 hover:bg-slate-100'><MoreHorizontal size={16} /></button>
-														<button onClick={() => handleDeleteListing(listing._id)} title='Delete' className='rounded-md p-1.5 text-rose-500 hover:bg-rose-50'><Trash2 size={16} /></button>
+
 														{menuOpen === listing._id && (
-															<div className='absolute right-0 top-full z-20 mt-1 w-44 rounded-xl border border-slate-200 bg-white p-1.5 text-left shadow-lg'>
-																<p className='px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400'>Change status</p>
-																{["active", "pending", "sold", "draft", "rejected"].map((status) => {
-																	const Icon = statusIcons[status];
-																	return (
-																		<button
-																			key={status}
-																			onClick={() => { setMenuOpen(null); handleUpdateStatus(listing._id, status); }}
-																			className='flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-xs font-medium text-slate-600 hover:bg-orange-50 hover:text-orange-700'>
-																			<span className='flex items-center gap-2 capitalize'><Icon size={12} />{status}</span>
-																			{listing.status === status && <CheckCircle size={12} className='text-emerald-500' />}
-																		</button>
-																	);
-																})}
-															</div>
+															<>
+																<div
+																	className='fixed inset-0 z-10'
+																	onClick={() => setMenuOpen(null)}
+																/>
+																<div className='absolute right-0 top-full z-20 mt-1.5 w-52 rounded-xl border border-slate-200 bg-white p-1.5 text-left shadow-xl'>
+																	<button
+																		type='button'
+																		onClick={() => { setMenuOpen(null); setInspectingListing(listing); }}
+																		className='flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-slate-700 hover:bg-orange-50 hover:text-orange-700 cursor-pointer'>
+																		<Maximize2 size={13} className='text-orange-600' />
+																		Inspect Full Details
+																	</button>
+																	<Link
+																		target='_blank'
+																		href={`/marketplace/${listing.slug || listing._id}`}
+																		onClick={() => setMenuOpen(null)}
+																		className='flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100'>
+																		<Eye size={13} className='text-slate-500' />
+																		View Live Listing
+																	</Link>
+																	<Link
+																		href={`/dashboard/edit-listing/${listing._id}`}
+																		onClick={() => setMenuOpen(null)}
+																		className='flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100'>
+																		<Edit2 size={13} className='text-slate-500' />
+																		Edit Listing
+																	</Link>
+
+																	<div className='my-1 border-t border-slate-100' />
+																	<p className='px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400'>
+																		Set Status
+																	</p>
+																	{["active", "pending", "sold", "draft", "rejected"].map((status) => {
+																		const Icon = statusIcons[status];
+																		return (
+																			<button
+																				key={status}
+																				type='button'
+																				onClick={() => { setMenuOpen(null); handleUpdateStatus(listing._id, status); }}
+																				className='flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-orange-50 hover:text-orange-700 cursor-pointer'>
+																				<span className='flex items-center gap-2 capitalize'><Icon size={12} />{status}</span>
+																				{listing.status === status && <CheckCircle size={12} className='text-emerald-500' />}
+																			</button>
+																		);
+																	})}
+
+																	<div className='my-1 border-t border-slate-100' />
+																	<button
+																		type='button'
+																		onClick={() => { setMenuOpen(null); handleDeleteListing(listing._id); }}
+																		className='flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 cursor-pointer'>
+																		<Trash2 size={13} />
+																		Delete Listing
+																	</button>
+																</div>
+															</>
 														)}
 													</div>
 												</td>
