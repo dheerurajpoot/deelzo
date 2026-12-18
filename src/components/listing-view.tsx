@@ -49,6 +49,69 @@ const sanitizeUrl = (url: string | undefined): string => {
 
 const fmt = (n: any) => Number(n || 0).toLocaleString();
 
+function buildListingShareText(listing: any, includeGreeting = false) {
+	const listingUrl = typeof window !== "undefined" ? window.location.href : "";
+	const m = listing.metrics || {};
+	const d = listing.details || {};
+
+	const lines = [
+		includeGreeting ? `Hi, I'm interested in your listing on Deelzo:` : `Check out this verified listing on Deelzo:`,
+		``,
+		`*${listing.title}*`,
+		listing.category ? `• Category: ${listing.category}` : "",
+		listing.price != null ? `• Asking Price: $${fmt(listing.price)}` : "",
+		m.followers ? `• Followers: ${fmt(m.followers)}` : "",
+		m.age ? `• Age: ${m.age} months` : "",
+		m.country ? `• Country: ${m.country}` : "",
+		d.niche ? `• Niche: ${d.niche}` : "",
+		d.monetization ? `• Monetization: ${d.monetization}` : "",
+		includeGreeting && m.assetLink ? `• Asset URL: ${sanitizeUrl(m.assetLink)}` : "",
+		listingUrl ? `• Listing Link: ${listingUrl}` : "",
+		includeGreeting ? `` : "",
+		includeGreeting ? `Please share more details so we can proceed.` : "",
+	].filter((line, idx, arr) => {
+		if (line !== "") return true;
+		return idx > 0 && arr[idx - 1] !== "";
+	});
+
+	return { text: lines.join("\n"), url: listingUrl };
+}
+
+function openWhatsAppInquiry(phone: string, listing: any) {
+	if (!phone || !listing?.title) {
+		toast.error("WhatsApp number not available");
+		return;
+	}
+	const cleanPhone = phone.replace(/\D/g, "");
+	const { text } = buildListingShareText(listing, true);
+	window.open(
+		`https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`,
+		"_blank"
+	);
+}
+
+async function shareListingDetails(listing: any) {
+	const { text, url } = buildListingShareText(listing, false);
+	if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+		try {
+			await navigator.share({
+				title: listing.title,
+				text,
+				url,
+			});
+			return;
+		} catch (err: any) {
+			if (err?.name === "AbortError") return;
+		}
+	}
+	try {
+		await navigator.clipboard.writeText(text);
+		toast.success("Listing details & link copied to clipboard!");
+	} catch {
+		toast.error("Failed to copy listing details");
+	}
+}
+
 function WatermarkShield({ onClick }: { onClick?: () => void }) {
 	return (
 		<div
@@ -293,26 +356,9 @@ export function ListingSidebar({ listing: initialListing }: { listing: any }) {
 	const [bidMessage, setBidMessage] = useState("");
 	const [submittingBid, setSubmittingBid] = useState(false);
 
-	const handleContactSeller = (phone: string) => {
-		if (!phone || !listing?.title) {
-			toast.error("WhatsApp number not available");
-			return;
-		}
-		const message = `Hi, I'm interested in your listing: ${listing?.title}`;
-		window.open(
-			`https://wa.me/${phone}?text=${encodeURIComponent(message)}`,
-			"_blank"
-		);
-	};
+	const handleContactSeller = (phone: string) => openWhatsAppInquiry(phone, listing);
 
-	const handleCopyLink = () => {
-		try {
-			navigator.clipboard.writeText(window.location.href);
-			toast.success("Link copied to clipboard");
-		} catch {
-			toast.error("Failed to copy link");
-		}
-	};
+	const handleCopyLink = () => shareListingDetails(listing);
 
 	const handlePlaceBid = async (e: React.FormEvent<HTMLFormElement>) => {
 		e.preventDefault();
@@ -670,17 +716,7 @@ export function ListingSidebar({ listing: initialListing }: { listing: any }) {
 }
 
 export function ListingMobilePrice({ listing }: { listing: any }) {
-	const handleContactSeller = (phone: string) => {
-		if (!phone || !listing?.title) {
-			toast.error("WhatsApp number not available");
-			return;
-		}
-		const message = `Hi, I'm interested in your listing: ${listing?.title}`;
-		window.open(
-			`https://wa.me/${phone}?text=${encodeURIComponent(message)}`,
-			"_blank"
-		);
-	};
+	const handleContactSeller = (phone: string) => openWhatsAppInquiry(phone, listing);
 
 	return (
 		<div className='block lg:hidden rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden'>
@@ -713,14 +749,7 @@ export function ListingMobilePrice({ listing }: { listing: any }) {
 							</Button>
 							<Button
 								variant='outline'
-								onClick={() => {
-									try {
-										navigator.clipboard.writeText(window.location.href);
-										toast.success("Link copied to clipboard");
-									} catch {
-										toast.error("Failed to copy link");
-									}
-								}}
+								onClick={() => shareListingDetails(listing)}
 								className='h-9 border-slate-200 text-slate-700 gap-1.5 cursor-pointer'>
 								<Share2 size={14} />
 								Share
