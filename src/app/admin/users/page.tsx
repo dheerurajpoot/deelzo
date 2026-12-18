@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -35,6 +35,7 @@ import {
 	Clock,
 	DollarSign,
 	Activity,
+	ExternalLink,
 } from "lucide-react";
 import {
 	DashboardShell,
@@ -103,7 +104,7 @@ export default function AdminUsersPage() {
 	const [statsData, setStatsData] = useState<any>(null);
 	const [editingUser, setEditingUser] = useState<any>(null);
 	const [viewingUser, setViewingUser] = useState<any>(null);
-	const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
+	const [openMenuId, setOpenMenuId] = useState<string | null>(null);
 
 	useEffect(() => {
 		const fetchUsers = async () => {
@@ -424,9 +425,6 @@ export default function AdminUsersPage() {
 			if (viewingUser?._id === targetUser._id) {
 				setViewingUser(null);
 			}
-			if (expandedUserId === targetUser._id) {
-				setExpandedUserId(null);
-			}
 			toast.success("User deleted successfully");
 		} catch (err) {
 			toast.error("Failed to delete user");
@@ -608,17 +606,18 @@ export default function AdminUsersPage() {
 			<TableCard>
 				{loading ? (
 					<div className='overflow-x-auto'>
-						<table className='w-full border-collapse min-w-[1100px]'>
+						<table className='w-full border-collapse min-w-[1280px]'>
 							<thead>
 								<tr className='border-b border-slate-200'>
 									<th className={thCls}>User</th>
-									<th className={thCls}>
-										Contact & Location
-									</th>
+									<th className={thCls}>User ID & Profile</th>
+									<th className={thCls}>Phone & Location</th>
 									<th className={thCls}>Role & Plan</th>
-									<th className={thCls}>Activity</th>
+									<th className={thCls}>Listings & Blogs</th>
+									<th className={thCls}>Orders & Spend</th>
+									<th className={thCls}>Sales & Rating</th>
 									<th className={thCls}>Status & Verified</th>
-									<th className={thCls}>Joined</th>
+									<th className={thCls}>Joined & Updated</th>
 									<th className={`${thCls} text-right`}>
 										Actions
 									</th>
@@ -643,6 +642,12 @@ export default function AdminUsersPage() {
 											</div>
 										</td>
 										<td className={tdCls}>
+											<div className='space-y-1.5'>
+												<div className='h-3 w-24 bg-slate-200 rounded' />
+												<div className='h-3 w-32 bg-slate-100 rounded' />
+											</div>
+										</td>
+										<td className={tdCls}>
 											<div className='flex gap-1.5'>
 												<div className='h-5 w-14 bg-slate-200 rounded-full' />
 												<div className='h-5 w-16 bg-slate-100 rounded-md' />
@@ -650,7 +655,19 @@ export default function AdminUsersPage() {
 										</td>
 										<td className={tdCls}>
 											<div className='space-y-1.5'>
-												<div className='h-3 w-28 bg-slate-200 rounded' />
+												<div className='h-3 w-20 bg-slate-200 rounded' />
+												<div className='h-3 w-16 bg-slate-100 rounded' />
+											</div>
+										</td>
+										<td className={tdCls}>
+											<div className='space-y-1.5'>
+												<div className='h-3 w-16 bg-slate-200 rounded' />
+												<div className='h-3 w-20 bg-slate-100 rounded' />
+											</div>
+										</td>
+										<td className={tdCls}>
+											<div className='space-y-1.5'>
+												<div className='h-3 w-16 bg-slate-200 rounded' />
 												<div className='h-3 w-20 bg-slate-100 rounded' />
 											</div>
 										</td>
@@ -661,13 +678,14 @@ export default function AdminUsersPage() {
 											</div>
 										</td>
 										<td className={tdCls}>
-											<div className='h-3.5 w-20 bg-slate-200 rounded' />
+											<div className='space-y-1.5'>
+												<div className='h-3 w-20 bg-slate-200 rounded' />
+												<div className='h-3 w-20 bg-slate-100 rounded' />
+											</div>
 										</td>
 										<td className={`${tdCls} text-right`}>
-											<div className='flex justify-end gap-1.5'>
-												<div className='h-7 w-7 bg-slate-200 rounded-md' />
-												<div className='h-7 w-7 bg-slate-200 rounded-md' />
-												<div className='h-7 w-7 bg-slate-200 rounded-md' />
+											<div className='flex justify-end'>
+												<div className='h-8 w-24 bg-slate-200 rounded-lg' />
 											</div>
 										</td>
 									</tr>
@@ -678,19 +696,32 @@ export default function AdminUsersPage() {
 				) : filteredUsers.length > 0 ? (
 					<>
 						<div className='overflow-x-auto'>
-							<table className='w-full border-collapse min-w-[1120px]'>
+							<table className='w-full border-collapse min-w-[1280px]'>
 								<thead>
 									<tr className='border-b border-slate-200'>
 										<th className={thCls}>User</th>
 										<th className={thCls}>
-											Contact & Location
+											User ID & Profile
+										</th>
+										<th className={thCls}>
+											Phone & Location
 										</th>
 										<th className={thCls}>Role & Plan</th>
-										<th className={thCls}>Activity</th>
+										<th className={thCls}>
+											Listings & Blogs
+										</th>
+										<th className={thCls}>
+											Orders & Spend
+										</th>
+										<th className={thCls}>
+											Sales & Rating
+										</th>
 										<th className={thCls}>
 											Status & Verified
 										</th>
-										<th className={thCls}>Joined</th>
+										<th className={thCls}>
+											Joined & Updated
+										</th>
 										<th className={`${thCls} text-right`}>
 											Actions
 										</th>
@@ -702,52 +733,17 @@ export default function AdminUsersPage() {
 											userItem.role === "admin";
 										const planLabel =
 											getPlanLabel(userItem);
-										const isExpanded =
-											expandedUserId === userItem._id;
 										const shortId = userItem._id
 											? `${userItem._id.slice(0, 8)}...`
 											: "N/A";
 
 										return (
-											<Fragment key={userItem._id}>
-												<tr
-													className={`transition-colors group ${
-														isExpanded
-															? "bg-orange-50/40"
-															: "hover:bg-orange-50/30"
-													}`}>
-													{/* User: Expand + Avatar + Name + Email w/ copy + ID snippet */}
+											<tr
+												key={userItem._id}
+												className='transition-colors group hover:bg-orange-50/30'>
+													{/* User: Avatar + Name + Email w/ copy */}
 													<td className={tdCls}>
 														<div className='flex items-center gap-2.5'>
-															<button
-																type='button'
-																onClick={() =>
-																	setExpandedUserId(
-																		isExpanded
-																			? null
-																			: userItem._id
-																	)
-																}
-																title={
-																	isExpanded
-																		? "Collapse details"
-																		: "Expand details"
-																}
-																aria-label={
-																	isExpanded
-																		? "Collapse details"
-																		: "Expand details"
-																}
-																className='h-6 w-6 rounded-md border border-slate-200 bg-white text-slate-500 hover:text-orange-600 hover:border-orange-300 flex items-center justify-center shrink-0 transition-colors cursor-pointer'>
-																<ChevronDown
-																	size={13}
-																	className={`transition-transform duration-150 ${
-																		isExpanded
-																			? "rotate-180 text-orange-600"
-																			: ""
-																	}`}
-																/>
-															</button>
 															<div className='w-9 h-9 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-700 font-semibold text-sm overflow-hidden shrink-0'>
 																{userItem.avatar ? (
 																	<img
@@ -805,23 +801,51 @@ export default function AdminUsersPage() {
 																		)}
 																	</button>
 																</div>
-																<button
-																	type='button'
-																	onClick={() =>
-																		copyText(
-																			userItem._id,
-																			"User ID"
-																		)
-																	}
-																	title={`Copy full ID: ${userItem._id}`}
-																	className='inline-flex items-center gap-1 text-[10px] font-mono text-slate-400 hover:text-orange-600 mt-0.5 cursor-pointer'>
-																	<Hash
+															</div>
+														</div>
+													</td>
+
+													{/* User ID & Public Profile */}
+													<td className={tdCls}>
+														<div className='space-y-1 text-xs whitespace-nowrap'>
+															<button
+																type='button'
+																onClick={() =>
+																	copyText(
+																		userItem._id,
+																		"User ID"
+																	)
+																}
+																title={`Copy full ID: ${userItem._id}`}
+																className='inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[11px] text-slate-600 hover:border-orange-300 hover:text-orange-600 cursor-pointer transition-colors'>
+																<Hash
+																	size={10}
+																	className='text-slate-400 shrink-0'
+																/>
+																<span>
+																	{shortId}
+																</span>
+																<Copy
+																	size={10}
+																	className='text-slate-400 shrink-0'
+																/>
+															</button>
+															<div>
+																<a
+																	href={`/profile/${userItem._id}`}
+																	target='_blank'
+																	rel='noopener noreferrer'
+																	className='inline-flex items-center gap-1 text-[11px] font-medium text-orange-600 hover:text-orange-700 hover:underline'>
+																	<span>
+																		Public
+																		Profile
+																	</span>
+																	<ExternalLink
 																		size={
 																			10
 																		}
 																	/>
-																	{shortId}
-																</button>
+																</a>
 															</div>
 														</div>
 													</td>
@@ -878,21 +902,6 @@ export default function AdminUsersPage() {
 																		"—"}
 																</span>
 															</div>
-															{userItem.company && (
-																<div className='flex items-center gap-1.5 text-slate-600 font-medium'>
-																	<Building2
-																		size={
-																			11
-																		}
-																		className='text-slate-400 shrink-0'
-																	/>
-																	<span className='truncate max-w-[150px]'>
-																		{
-																			userItem.company
-																		}
-																	</span>
-																</div>
-															)}
 														</div>
 													</td>
 
@@ -941,70 +950,103 @@ export default function AdminUsersPage() {
 														</div>
 													</td>
 
-													{/* Activity */}
+													{/* Listings & Blogs */}
 													<td className={tdCls}>
-														<div className='space-y-1 text-xs'>
-															<div className='flex items-center gap-2.5 text-slate-600'>
-																<span
-																	title='Listings'
-																	className='inline-flex items-center gap-1 font-medium'>
-																	<FileText
-																		size={
-																			11
-																		}
-																		className='text-slate-400'
-																	/>
+														<div className='space-y-1 text-xs whitespace-nowrap'>
+															<div className='flex items-center gap-1.5 text-slate-700 font-medium'>
+																<FileText
+																	size={11}
+																	className='text-slate-400 shrink-0'
+																/>
+																<span>
 																	{userItem.listingsCount ??
-																		0}
+																		0}{" "}
+																	listings
 																</span>
-																<span
-																	title='Orders'
-																	className='inline-flex items-center gap-1 font-medium'>
-																	<ShoppingBag
-																		size={
-																			11
-																		}
-																		className='text-sky-500'
-																	/>
-																	{userItem.ordersCount ??
-																		0}
-																</span>
-																<span
-																	title='Blogs'
-																	className='inline-flex items-center gap-1 font-medium'>
-																	<BookOpen
-																		size={
-																			11
-																		}
-																		className='text-orange-500'
-																	/>
+																{(userItem.activeListingsCount ??
+																	0) > 0 && (
+																	<span className='rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700'>
+																		{
+																			userItem.activeListingsCount
+																		}{" "}
+																		live
+																	</span>
+																)}
+															</div>
+															<div className='flex items-center gap-1.5 text-[11px] text-slate-500'>
+																<BookOpen
+																	size={11}
+																	className='text-orange-500 shrink-0'
+																/>
+																<span>
 																	{userItem.blogsCount ??
-																		0}
+																		0}{" "}
+																	blogs
 																</span>
 															</div>
-															<div className='flex items-center gap-2.5 text-[11px] text-slate-500'>
-																<span className='inline-flex items-center gap-0.5 font-medium text-emerald-700'>
-																	$
+														</div>
+													</td>
+
+													{/* Orders & Spend */}
+													<td className={tdCls}>
+														<div className='space-y-1 text-xs whitespace-nowrap'>
+															<div className='flex items-center gap-1.5 text-slate-700 font-medium'>
+																<ShoppingBag
+																	size={11}
+																	className='text-sky-500 shrink-0'
+																/>
+																<span>
+																	{userItem.ordersCount ??
+																		0}{" "}
+																	orders
+																</span>
+															</div>
+															<div className='text-[11px] font-semibold text-slate-600'>
+																Spent: $
+																{(
+																	userItem.totalSpent ||
+																	0
+																).toLocaleString(
+																	"en-IN"
+																)}
+															</div>
+														</div>
+													</td>
+
+													{/* Sales & Rating */}
+													<td className={tdCls}>
+														<div className='space-y-1 text-xs whitespace-nowrap'>
+															<div className='flex items-center gap-1 font-semibold text-emerald-700'>
+																<DollarSign
+																	size={11}
+																	className='shrink-0'
+																/>
+																<span>
 																	{(
 																		userItem.totalSales ||
 																		0
 																	).toLocaleString(
 																		"en-IN"
-																	)}
+																	)}{" "}
+																	sales
 																</span>
-																<span className='inline-flex items-center gap-0.5 text-amber-600 font-medium'>
-																	<Star
-																		size={
-																			10
-																		}
-																		className='fill-amber-500 text-amber-500'
-																	/>
+															</div>
+															<div className='flex items-center gap-1 text-[11px] text-amber-600 font-medium'>
+																<Star
+																	size={10}
+																	className='fill-amber-500 text-amber-500 shrink-0'
+																/>
+																<span>
 																	{(
 																		userItem.rating ||
 																		0
-																	).toFixed(
-																		1
-																	)}
+																	).toFixed(1)}
+																</span>
+																<span className='text-slate-400 font-normal'>
+																	(
+																	{userItem.reviews ??
+																		0}{" "}
+																	rev)
 																</span>
 															</div>
 														</div>
@@ -1037,301 +1079,167 @@ export default function AdminUsersPage() {
 														</div>
 													</td>
 
-													{/* Joined Date */}
+													{/* Joined & Updated Date */}
 													<td className={tdCls}>
-														<div className='flex items-center gap-1.5 text-xs text-slate-600 whitespace-nowrap'>
-															<Calendar
-																size={12}
-																className='text-slate-400 shrink-0'
-															/>
-															<span>
-																{formatDate(
-																	userItem.createdAt
-																)}
-															</span>
+														<div className='space-y-1 text-xs whitespace-nowrap'>
+															<div className='flex items-center gap-1.5 text-slate-700'>
+																<Calendar
+																	size={11}
+																	className='text-slate-400 shrink-0'
+																/>
+																<span>
+																	{formatDate(
+																		userItem.createdAt
+																	)}
+																</span>
+															</div>
+															{userItem.updatedAt && (
+																<div className='flex items-center gap-1.5 text-[11px] text-slate-400'>
+																	<Clock
+																		size={
+																			10
+																		}
+																		className='shrink-0'
+																	/>
+																	<span>
+																		Upd:{" "}
+																		{formatDate(
+																			userItem.updatedAt
+																		)}
+																	</span>
+																</div>
+															)}
 														</div>
 													</td>
 
 													{/* Actions */}
-													<td
-														className={`${tdCls} text-right`}>
-														<div className='inline-flex items-center justify-end gap-1'>
-															<Button
-																size='sm'
-																variant='ghost'
-																title='Inspect full details'
+													<td className={`${tdCls} text-right`}>
+														<div className='relative inline-flex items-center justify-end'>
+															<button
+																type='button'
 																onClick={() =>
-																	setViewingUser(
-																		userItem
+																	setOpenMenuId(
+																		openMenuId === userItem._id
+																			? null
+																			: userItem._id
 																	)
 																}
-																className='h-8 w-8 p-0 text-slate-500 hover:text-orange-600 hover:bg-orange-50 cursor-pointer'>
-																<Eye
-																	size={14}
+																className='inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-orange-300 hover:bg-orange-50/60 hover:text-orange-700 transition cursor-pointer'>
+																<span>Manage</span>
+																<ChevronDown
+																	size={13}
+																	className={`transition-transform ${
+																		openMenuId === userItem._id
+																			? "rotate-180"
+																			: ""
+																	}`}
 																/>
-															</Button>
-															<Button
-																size='sm'
-																variant='ghost'
-																title='Edit user'
-																onClick={() =>
-																	handleEditUser(
-																		userItem
-																	)
-																}
-																className='h-8 w-8 p-0 text-slate-500 hover:text-orange-600 hover:bg-orange-50 cursor-pointer'>
-																<Edit
-																	size={14}
-																/>
-															</Button>
-															<Button
-																size='sm'
-																variant='ghost'
-																title={
-																	userItem.verified
-																		? "Unverify user"
-																		: "Verify user"
-																}
-																disabled={
-																	userItem.isBlocked
-																}
-																onClick={() =>
-																	handleVerifyUser(
-																		userItem,
-																		!userItem.verified
-																	)
-																}
-																className={`h-8 w-8 p-0 cursor-pointer ${
-																	userItem.verified
-																		? "text-amber-600 hover:bg-amber-50"
-																		: "text-emerald-600 hover:bg-emerald-50"
-																}`}>
-																{userItem.verified ? (
-																	<XCircle
-																		size={
-																			14
-																		}
+															</button>
+
+															{openMenuId === userItem._id && (
+																<>
+																	<div
+																		className='fixed inset-0 z-10'
+																		onClick={() => setOpenMenuId(null)}
 																	/>
-																) : (
-																	<CheckCircle
-																		size={
-																			14
-																		}
-																	/>
-																)}
-															</Button>
-															<Button
-																size='sm'
-																variant='ghost'
-																title={
-																	userItem.isBlocked
-																		? "Unblock user"
-																		: "Block user"
-																}
-																onClick={() =>
-																	handleBlockUser(
-																		userItem,
-																		!userItem.isBlocked
-																	)
-																}
-																className={`h-8 w-8 p-0 cursor-pointer ${
-																	userItem.isBlocked
-																		? "text-emerald-600 hover:bg-emerald-50"
-																		: "text-rose-600 hover:bg-rose-50"
-																}`}>
-																<Ban
-																	size={14}
-																/>
-															</Button>
-															<Button
-																size='sm'
-																variant='ghost'
-																title='Delete user'
-																disabled={
-																	userItem.isBlocked
-																}
-																onClick={() =>
-																	handleDeleteUser(
-																		userItem
-																	)
-																}
-																className='h-8 w-8 p-0 text-rose-600 hover:bg-rose-50 cursor-pointer disabled:opacity-40'>
-																<Trash2
-																	size={14}
-																/>
-															</Button>
+																	<div className='absolute right-0 top-full z-20 mt-1.5 w-52 rounded-xl border border-slate-200 bg-white p-1.5 text-left shadow-xl'>
+																		<button
+																			type='button'
+																			onClick={() => {
+																				setOpenMenuId(null);
+																				setViewingUser(userItem);
+																			}}
+																			className='flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-slate-700 hover:bg-orange-50 hover:text-orange-700 cursor-pointer'>
+																			<Eye size={13} className='text-orange-600' />
+																			Inspect Full Details
+																		</button>
+																		<button
+																			type='button'
+																			onClick={() => {
+																				setOpenMenuId(null);
+																				handleEditUser(userItem);
+																			}}
+																			className='flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 cursor-pointer'>
+																			<Edit size={13} className='text-slate-500' />
+																			Edit Profile
+																		</button>
+
+																		<div className='my-1 border-t border-slate-100' />
+
+																		<button
+																			type='button'
+																			disabled={userItem.isBlocked}
+																			onClick={() => {
+																				setOpenMenuId(null);
+																				handleVerifyUser(
+																					userItem,
+																					!userItem.verified
+																				);
+																			}}
+																			className='flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 disabled:opacity-40 cursor-pointer'>
+																			{userItem.verified ? (
+																				<>
+																					<XCircle size={13} className='text-amber-600' />
+																					Unverify User
+																				</>
+																			) : (
+																				<>
+																					<CheckCircle size={13} className='text-emerald-600' />
+																					Verify User
+																				</>
+																			)}
+																		</button>
+
+																		<button
+																			type='button'
+																			disabled={userItem.isBlocked}
+																			onClick={() => {
+																				setOpenMenuId(null);
+																				handleRoleChange(
+																					userItem,
+																					userItem.role === "admin" ? "user" : "admin"
+																				);
+																			}}
+																			className='flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-40 cursor-pointer'>
+																			<UserCog size={13} className='text-slate-500' />
+																			{userItem.role === "admin"
+																				? "Demote to User"
+																				: "Promote to Admin"}
+																		</button>
+
+																		<button
+																			type='button'
+																			onClick={() => {
+																				setOpenMenuId(null);
+																				handleBlockUser(
+																					userItem,
+																					!userItem.isBlocked
+																				);
+																			}}
+																			className='flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-amber-700 hover:bg-amber-50 cursor-pointer'>
+																			<Ban size={13} />
+																			{userItem.isBlocked ? "Unblock User" : "Block User"}
+																		</button>
+
+																		<div className='my-1 border-t border-slate-100' />
+
+																		<button
+																			type='button'
+																			disabled={userItem.isBlocked}
+																			onClick={() => {
+																				setOpenMenuId(null);
+																				handleDeleteUser(userItem);
+																			}}
+																			className='flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 disabled:opacity-40 cursor-pointer'>
+																			<Trash2 size={13} />
+																			Delete User
+																		</button>
+																	</div>
+																</>
+															)}
 														</div>
 													</td>
 												</tr>
-
-												{/* Expandable Detail Row */}
-												{isExpanded && (
-													<tr className='bg-[#fdf8f1]/80 border-b border-slate-200'>
-														<td
-															colSpan={7}
-															className='px-6 py-4'>
-															<div className='grid grid-cols-1 lg:grid-cols-12 gap-4 items-start'>
-																{/* Account & Bio */}
-																<div className='lg:col-span-5 space-y-2.5'>
-																	<div className='flex flex-wrap items-center gap-2'>
-																		<span className='text-[11px] font-semibold uppercase tracking-wider text-slate-400'>
-																			User
-																			ID:
-																		</span>
-																		<button
-																			type='button'
-																			onClick={() =>
-																				copyText(
-																					userItem._id,
-																					"User ID"
-																				)
-																			}
-																			className='inline-flex items-center gap-1 rounded bg-white border border-slate-200 px-2 py-0.5 font-mono text-[11px] text-slate-700 hover:border-orange-300 hover:text-orange-600 cursor-pointer'>
-																			{
-																				userItem._id
-																			}
-																			<Copy
-																				size={
-																					10
-																				}
-																			/>
-																		</button>
-																		<span className='text-[11px] text-slate-400 inline-flex items-center gap-1'>
-																			<Clock
-																				size={
-																					11
-																				}
-																			/>
-																			Updated:{" "}
-																			{formatDateTime(
-																				userItem.updatedAt
-																			)}
-																		</span>
-																	</div>
-																	<div className='rounded-lg border border-slate-200/80 bg-white p-3'>
-																		<p className='text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1'>
-																			Bio
-																			/
-																			About
-																		</p>
-																		<p className='text-xs text-slate-600 leading-relaxed'>
-																			{userItem.bio ||
-																				"No bio provided by this user."}
-																		</p>
-																	</div>
-																</div>
-
-																{/* Activity Metrics Breakdown */}
-																<div className='lg:col-span-5 grid grid-cols-3 sm:grid-cols-6 gap-2'>
-																	<div className='rounded-lg border border-slate-200/80 bg-white p-2.5 text-center'>
-																		<p className='text-sm font-semibold text-slate-900'>
-																			{userItem.listingsCount ??
-																				0}
-																		</p>
-																		<p className='text-[10px] text-slate-500'>
-																			Listings
-																		</p>
-																	</div>
-																	<div className='rounded-lg border border-slate-200/80 bg-white p-2.5 text-center'>
-																		<p className='text-sm font-semibold text-emerald-700'>
-																			{userItem.activeListingsCount ??
-																				0}
-																		</p>
-																		<p className='text-[10px] text-slate-500'>
-																			Active
-																		</p>
-																	</div>
-																	<div className='rounded-lg border border-slate-200/80 bg-white p-2.5 text-center'>
-																		<p className='text-sm font-semibold text-sky-700'>
-																			{userItem.ordersCount ??
-																				0}
-																		</p>
-																		<p className='text-[10px] text-slate-500'>
-																			Orders
-																		</p>
-																	</div>
-																	<div className='rounded-lg border border-slate-200/80 bg-white p-2.5 text-center'>
-																		<p className='text-sm font-semibold text-orange-600'>
-																			{userItem.blogsCount ??
-																				0}
-																		</p>
-																		<p className='text-[10px] text-slate-500'>
-																			Blogs
-																		</p>
-																	</div>
-																	<div className='rounded-lg border border-slate-200/80 bg-white p-2.5 text-center'>
-																		<p className='text-sm font-semibold text-slate-900'>
-																			$
-																			{(
-																				userItem.totalSales ||
-																				0
-																			).toLocaleString(
-																				"en-IN"
-																			)}
-																		</p>
-																		<p className='text-[10px] text-slate-500'>
-																			Sales
-																		</p>
-																	</div>
-																	<div className='rounded-lg border border-slate-200/80 bg-white p-2.5 text-center'>
-																		<p className='text-sm font-semibold text-slate-900'>
-																			$
-																			{(
-																				userItem.totalSpent ||
-																				0
-																			).toLocaleString(
-																				"en-IN"
-																			)}
-																		</p>
-																		<p className='text-[10px] text-slate-500'>
-																			Spent
-																		</p>
-																	</div>
-																</div>
-
-																{/* Quick Actions */}
-																<div className='lg:col-span-2 flex flex-row lg:flex-col items-stretch gap-2'>
-																	<Button
-																		size='sm'
-																		onClick={() =>
-																			setViewingUser(
-																				userItem
-																			)
-																		}
-																		className='bg-[#0b1220] hover:bg-slate-800 text-white text-xs h-8 cursor-pointer'>
-																		<Eye
-																			size={
-																				13
-																			}
-																			className='mr-1.5'
-																		/>
-																		Full
-																		Inspector
-																	</Button>
-																	<Button
-																		size='sm'
-																		variant='outline'
-																		onClick={() =>
-																			handleEditUser(
-																				userItem
-																			)
-																		}
-																		className='border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-xs h-8 cursor-pointer'>
-																		<Edit
-																			size={
-																				13
-																			}
-																			className='mr-1.5'
-																		/>
-																		Edit
-																		Profile
-																	</Button>
-																</div>
-															</div>
-														</td>
-													</tr>
-												)}
-											</Fragment>
 										);
 									})}
 								</tbody>

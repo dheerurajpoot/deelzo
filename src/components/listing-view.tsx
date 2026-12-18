@@ -145,7 +145,7 @@ export function ListingHero({
 	return (
 		<div className='rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden'>
 			<div
-				className='relative w-full h-64 sm:h-80 lg:h-[420px] bg-slate-100 flex items-center justify-center overflow-hidden group select-none'
+				className='relative w-full h-52 sm:h-80 lg:h-[420px] bg-slate-100 flex items-center justify-center overflow-hidden group select-none'
 				onContextMenu={(e) => e.preventDefault()}>
 				{activeImg ? (
 					<>
@@ -176,7 +176,7 @@ export function ListingHero({
 			</div>
 
 			{allImages.length > 1 && (
-				<div className='flex items-center gap-2.5 p-3 border-t border-slate-100 overflow-x-auto bg-slate-50/60'>
+				<div className='flex items-center gap-2 sm:gap-2.5 p-2.5 sm:p-3 border-t border-slate-100 overflow-x-auto bg-slate-50/60'>
 					{allImages.map((img, idx) => (
 						<button
 							key={idx}
@@ -216,16 +216,16 @@ export function ListingMasonry({
 
 	return (
 		<section className='rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden'>
-			<div className='flex items-center justify-between px-5 py-4 border-b border-slate-100'>
+			<div className='flex items-center justify-between px-4 py-3 sm:px-5 sm:py-4 border-b border-slate-100'>
 				<div className='flex items-center gap-2'>
-					<Layers size={16} className='text-orange-600' />
+					<Layers size={15} className='text-orange-600' />
 					<h2 className='text-sm font-semibold text-slate-900'>
-						Screenshots & Proof ({gallery.length})
+						Screenshots &amp; Proof ({gallery.length})
 					</h2>
 				</div>
-				<span className='text-xs text-slate-500'>Click any image to inspect</span>
+				<span className='text-[11px] sm:text-xs text-slate-500'>Tap to inspect</span>
 			</div>
-			<div className='p-5 grid grid-cols-2 sm:grid-cols-3 gap-3'>
+			<div className='p-3.5 sm:p-5 grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3'>
 				{gallery.map((img, idx) => (
 					<button
 						key={idx}
@@ -720,13 +720,19 @@ export function ListingMobilePrice({ listing }: { listing: any }) {
 
 	return (
 		<div className='block lg:hidden rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden'>
-			<div className='bg-[#0b1220] text-white p-5'>
-				<p className='text-xs font-medium uppercase tracking-wider text-slate-400'>
-					Asking Price
-				</p>
-				<p className='text-3xl font-semibold mt-1'>${fmt(listing.price)}</p>
+			<div className='bg-[#0b1220] text-white px-4 py-3.5 flex items-center justify-between gap-3'>
+				<div>
+					<p className='text-[11px] font-medium uppercase tracking-wider text-slate-400'>
+						Asking Price
+					</p>
+					<p className='text-2xl font-semibold mt-0.5'>${fmt(listing.price)}</p>
+				</div>
+				<span className='inline-flex items-center gap-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1 text-[11px] font-medium text-emerald-300 shrink-0'>
+					<ShieldCheck size={12} />
+					Escrow
+				</span>
 			</div>
-			<div className='p-4 space-y-2.5'>
+			<div className='p-3.5 space-y-2'>
 				{listing.status === "sold" ? (
 					<div className='rounded-lg bg-rose-50 border border-rose-200 p-3 text-center'>
 						<p className='text-sm font-semibold text-rose-800'>Out Of Stock / Sold</p>
@@ -827,11 +833,11 @@ export function ListingInfo({
 	].filter((row) => Boolean(row.value));
 
 	return (
-		<div className='space-y-6'>
+		<div className='space-y-4 sm:space-y-6'>
 			{/* Key Metrics */}
 			{kpis.length > 0 && (
 				<section className='rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden'>
-					<div className='px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2'>
+					<div className='px-4 py-3 sm:px-5 sm:py-4 border-b border-slate-100 flex items-center justify-between gap-2'>
 						<h2 className='text-sm font-semibold text-slate-900'>
 							Financial &amp; Performance Metrics
 						</h2>
@@ -840,32 +846,32 @@ export function ListingInfo({
 								href={sanitizeUrl(m.assetLink)}
 								target='_blank'
 								rel='noopener noreferrer'
-								className='inline-flex items-center gap-1 text-xs font-medium text-orange-600 hover:text-orange-700'>
+								className='inline-flex items-center gap-1 text-xs font-medium text-orange-600 hover:text-orange-700 shrink-0'>
 								Visit Live Asset
 								<ArrowUpRight size={13} />
 							</a>
 						) : showLockedUrl ? (
-							<span className='inline-flex items-center gap-1 text-[11px] font-medium text-slate-500'>
+							<span className='inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 shrink-0'>
 								<Lock size={12} className='text-orange-500' />
-								URL hidden for guests
+								URL hidden
 							</span>
 						) : null}
 					</div>
-					<div className='p-5'>
-						<div className='grid grid-cols-2 sm:grid-cols-3 gap-3'>
+					<div className='p-3.5 sm:p-5'>
+						<div className='grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3'>
 							{kpis.map((kpi) => (
 								<div
 									key={kpi.label}
-									className={`rounded-lg border p-3.5 ${
+									className={`rounded-lg border p-2.5 sm:p-3.5 ${
 										kpi.highlight
 											? "bg-emerald-50/70 border-emerald-200"
 											: "bg-slate-50/80 border-slate-100"
 									}`}>
-									<p className='text-[11px] font-medium text-slate-500'>
+									<p className='text-[11px] font-medium text-slate-500 truncate'>
 										{kpi.label}
 									</p>
 									<p
-										className={`mt-1 text-lg md:text-xl font-semibold ${
+										className={`mt-0.5 sm:mt-1 text-base sm:text-lg md:text-xl font-semibold truncate ${
 											kpi.highlight ? "text-emerald-700" : "text-slate-900"
 										}`}>
 										{kpi.value}
@@ -945,46 +951,48 @@ export function ListingInfo({
 
 			{/* Overview / Description */}
 			<section className='rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden'>
-				<div className='px-5 py-4 border-b border-slate-100'>
+				<div className='px-4 py-3 sm:px-5 sm:py-4 border-b border-slate-100'>
 					<h2 className='text-sm font-semibold text-slate-900'>About This Asset</h2>
 				</div>
-				<div className='p-5'>
-					<p className='text-slate-600 leading-relaxed text-sm md:text-base whitespace-pre-line'>
+				<div className='p-3.5 sm:p-5'>
+					<p className='text-slate-600 leading-relaxed text-[13px] sm:text-sm md:text-base whitespace-pre-line'>
 						{listing.description}
 					</p>
 				</div>
 			</section>
 
-			{/* Specifications Table */}
+			{/* Specifications Table - 2 Columns on Mobile & Desktop */}
 			{(detailRows.length > 0 || d.issue) && (
 				<section className='rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden'>
-					<div className='px-5 py-4 border-b border-slate-100'>
+					<div className='px-4 py-3 sm:px-5 sm:py-4 border-b border-slate-100'>
 						<h2 className='text-sm font-semibold text-slate-900'>
 							Asset Specifications &amp; Details
 						</h2>
 					</div>
 					{detailRows.length > 0 && (
-						<div className='divide-y divide-slate-100'>
+						<div className='p-3.5 sm:p-5 grid grid-cols-2 gap-2.5 sm:gap-3'>
 							{detailRows.map((row) => (
 								<div
 									key={row.label}
-									className='grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-4 px-5 py-3 text-sm'>
-									<span className='text-slate-500 font-medium'>{row.label}</span>
-									<span className='sm:col-span-2 text-slate-900 font-medium'>
+									className='rounded-lg border border-slate-100 bg-slate-50/70 p-2.5 sm:p-3 min-w-0'>
+									<p className='text-[11px] font-medium text-slate-500 truncate'>
+										{row.label}
+									</p>
+									<p className='mt-0.5 text-xs sm:text-sm font-semibold text-slate-900 break-words'>
 										{row.value}
-									</span>
+									</p>
 								</div>
 							))}
 						</div>
 					)}
 					{d.issue && (
-						<div className='m-5 rounded-lg border border-amber-200 bg-amber-50 p-4 flex items-start gap-3'>
-							<AlertTriangle size={16} className='text-amber-600 shrink-0 mt-0.5' />
+						<div className='mx-3.5 mb-3.5 sm:mx-5 sm:mb-5 rounded-lg border border-amber-200 bg-amber-50 p-3 sm:p-4 flex items-start gap-2.5 sm:gap-3'>
+							<AlertTriangle size={15} className='text-amber-600 shrink-0 mt-0.5' />
 							<div>
-								<p className='text-xs font-semibold text-amber-800 uppercase tracking-wide'>
+								<p className='text-[11px] sm:text-xs font-semibold text-amber-800 uppercase tracking-wide'>
 									Known Issues / Notes
 								</p>
-								<p className='text-sm text-amber-900 mt-1'>{d.issue}</p>
+								<p className='text-xs sm:text-sm text-amber-900 mt-0.5 sm:mt-1'>{d.issue}</p>
 							</div>
 						</div>
 					)}
