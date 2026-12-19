@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import crypto from "crypto";
-import { sendEmail } from "@/lib/emails";
+import { sendEmail, generateOfferDeliveryEmail } from "@/lib/emails";
 
 export async function POST(request) {
 	try {
@@ -54,21 +54,11 @@ export async function POST(request) {
 					const baseUrl = new URL(request.url).origin;
 					await sendEmail({
 						to: email,
-						subject: `Your 1000+ Hindi E-Books Combo is Ready! 🎉`,
-						html: `
-						<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #333; line-height: 1.6;">
-							<h2 style="color: #e11d48; border-bottom: 2px solid #f1f5f9; padding-bottom: 10px;">Payment Successful!</h2>
-							<p>Hi ${firstname || 'there'},</p>
-							<p>Thank you for purchasing the <strong>1000+ Hindi E-Books and Audio Books Combo</strong>. Your secure lifetime access has been successfully unlocked.</p>
-							<p>You can instantly view, listen, and download all your books by accessing your private dashboard link below:</p>
-							<div style="text-align: center; margin: 35px 0;">
-								<a href="${baseUrl}/offers/success" style="background-color: #e11d48; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 16px; display: inline-block;">Access My Books Now -></a>
-							</div>
-							<p><strong>Important:</strong> We recommend adding a shortcut of the Google Drive folders to your own Drive so it's always easy to find.</p>
-							<p>If you experience any issues, simply reply to this email for premium support.</p>
-							<p>Happy Reading & Listening,<br/><strong>The Knowledge Team</strong></p>
-						</div>
-						`
+						subject: `Your 1000+ Hindi E-Books Combo is Ready!`,
+						html: generateOfferDeliveryEmail({
+							firstname,
+							accessUrl: `${baseUrl}/offers/success`,
+						}),
 					});
 				}
 			} catch (emailError) {

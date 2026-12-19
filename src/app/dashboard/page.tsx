@@ -23,6 +23,9 @@ import {
 	Edit,
 	Globe,
 	Award,
+	Gavel,
+	Check,
+	X,
 } from "lucide-react";
 import {
 	DashboardShell,
@@ -39,6 +42,7 @@ import { userService } from "@/services/userService";
 import { listingService } from "@/services/listingService";
 import { orderService } from "@/services/orderService";
 import { blogService } from "@/services/blogService";
+import { bidService } from "@/services/bidService";
 import { convertPrice } from "@/lib/currencyUtils";
 import { toast } from "sonner";
 import Image from "next/image";
@@ -57,6 +61,8 @@ export default function Dashboard() {
 	const [listings, setListings] = useState<any[]>([]);
 	const [orders, setOrders] = useState<any[]>([]);
 	const [blogs, setBlogs] = useState<any[]>([]);
+	const [bids, setBids] = useState<any[]>([]);
+	const [updatingBidId, setUpdatingBidId] = useState<string | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [refreshing, setRefreshing] = useState(false);
 
@@ -67,16 +73,28 @@ export default function Dashboard() {
 				if (isManual) setRefreshing(true);
 				else setLoading(true);
 
-				const [userData, userListings, userOrders, allBlogs] = await Promise.all([
+				const [userData, userListings, userOrders, allBlogs, allBids] = await Promise.all([
 					userService.getUser(user._id).catch(() => null),
 					listingService.getListings({ seller: user._id, limit: 500 }).catch(() => ({ listings: [] })),
 					orderService.getUserOrders(user._id).catch(() => []),
 					blogService.getBlogs().catch(() => []),
+					bidService.getAllBids().catch(() => []),
 				]);
 
+				const listingsArr = Array.isArray(userListings?.listings) ? userListings.listings : [];
+				const myListingIds = new Set(listingsArr.map((l: any) => l._id));
+				const incomingBids = (Array.isArray(allBids) ? allBids : []).filter(
+					(b: any) =>
+						b.sellerId === user._id ||
+						b.listingObj?.seller === user._id ||
+						b.listingObj?.seller?._id === user._id ||
+						myListingIds.has(typeof b.listing === "string" ? b.listing : b.listing?._id)
+				);
+
 				setProfile(userData);
-				setListings(Array.isArray(userListings?.listings) ? userListings.listings : []);
+				setListings(listingsArr);
 				setOrders(Array.isArray(userOrders) ? userOrders : []);
+				setBids(incomingBids);
 				const userBlogs = (Array.isArray(allBlogs) ? allBlogs : []).filter(
 					(b: any) => b.author === user._id || b.author?._id === user._id
 				);
@@ -127,8 +145,23 @@ export default function Dashboard() {
 	const featuredListings = listings.filter((l) => l.featured).length;
 
 	const totalViews = listings.reduce((s, l) => s + (Number(l.views) || 0), 0);
-	const totalBids = listings.reduce((s, l) => s + (l.bids?.length ?? l.bidsCount ?? 0), 0);
+	const totalBids = bids.length;
+	const pendingBids = bids.filter((b) => (b.status || "pending") === "pending").length;
 	const totalValue = listings.reduce((s, l) => s + (Number(l.price) || 0), 0);
+
+	const handleUpdateBidStatus = async (bidId: string, status: "accepted" | "rejected") => {
+		setUpdatingBidId(bidId);
+		try {
+			await bidService.updateBidStatus(bidId, status);
+			setBids((prev) => prev.map((b) => (b._id === bidId ? { ...b, status } : b)));
+			toast.success(`Offer ${status}`);
+		} catch (err) {
+			console.error("Failed to update bid status:", err);
+			toast.error("Failed to update offer");
+		} finally {
+			setUpdatingBidId(null);
+		}
+	};
 	const avgListingPrice = totalListings > 0 ? Math.round(totalValue / totalListings) : 0;
 	const totalMonthlyRev = listings.reduce(
 		(s, l) => s + (Number(l.metrics?.monthlyRevenue) || 0),
@@ -405,7 +438,7 @@ export default function Dashboard() {
 															<Eye size={12} className='text-slate-400' />
 															{(l.views || 0).toLocaleString()}
 														</span>
-														<span className='text-slate-400'>· {bidsCount} bids</span>
+														<span className='text-slate-400'>· {bids.filter((b) => (typeof b.listing === "string" ? b.listing : b.listing?._id) === l._id).length || bidsCount} bids</span>
 													</td>
 													<td className={tdCls}>
 														<StatusBadge status={l.status} />
@@ -424,6 +457,104 @@ export default function Dashboard() {
 																<ExternalLink size={11} />
 															</Link>
 														</div>
+													</td>
+												</tr>
+											);
+										})}
+									</tbody>
+								</table>
+							</div>
+						)}
+					</Panel>
+
+					{/* Incoming Bids & Offers */}
+					<Panel
+						title='Incoming Bids & Offers'
+						subtitle={`${pendingBids} pending · ${bids.length} total offers received`}
+						flush>
+						{bids.length === 0 ? (
+							<EmptyState
+								icon={Gavel}
+								title='No offers received yet'
+								text='When buyers submit offers on your listings, they will appear here.'
+							/>
+						) : (
+							<div className='overflow-x-auto'>
+								<table className='w-full text-sm border-collapse min-w-[600px]'>
+									<thead>
+										<tr className='border-b border-slate-200'>
+											<th className={thCls}>Listing</th>
+											<th className={thCls}>Bidder</th>
+											<th className={thCls}>Offer</th>
+											<th className={thCls}>Status</th>
+											<th className={`${thCls} text-right`}>Action</th>
+										</tr>
+									</thead>
+									<tbody className='divide-y divide-slate-100'>
+										{bids.slice(0, 8).map((b) => {
+											const status = b.status || "pending";
+											const listingSlug = b.listingObj?.slug || (typeof b.listing === "string" ? b.listing : b.listing?._id);
+											return (
+												<tr key={b._id} className='hover:bg-orange-50/30 transition-colors'>
+													<td className={tdCls}>
+														<Link
+															href={`/marketplace/${listingSlug}`}
+															target='_blank'
+															className='font-semibold text-slate-900 hover:text-orange-600 truncate max-w-[180px] block'>
+															{b.listingObj?.title || "Listing"}
+														</Link>
+														{b.message && (
+															<p className='text-[11px] text-slate-500 truncate max-w-[200px]'>
+																&ldquo;{b.message}&rdquo;
+															</p>
+														)}
+													</td>
+													<td className={tdCls}>
+														<p className='text-xs font-medium text-slate-800'>
+															{b.bidder?.name || b.bidderName || "Buyer"}
+														</p>
+														<p className='text-[11px] text-slate-400'>
+															{b.bidder?.phone && b.bidder.phone !== "Hidden"
+																? b.bidder.phone
+																: b.bidder?.email || new Date(b.createdAt).toLocaleDateString("en-IN")}
+														</p>
+													</td>
+													<td className={`${tdCls} whitespace-nowrap`}>
+														<p className='font-bold text-slate-900'>
+															${Number(b.amount || 0).toLocaleString()}
+														</p>
+														{b.listingObj?.price && (
+															<p className='text-[11px] text-slate-400'>
+																Ask: ${Number(b.listingObj.price).toLocaleString()}
+															</p>
+														)}
+													</td>
+													<td className={tdCls}>
+														<StatusBadge status={status} />
+													</td>
+													<td className={`${tdCls} text-right whitespace-nowrap`}>
+														{status === "pending" ? (
+															<div className='inline-flex items-center gap-1'>
+																<button
+																	type='button'
+																	disabled={updatingBidId === b._id}
+																	onClick={() => handleUpdateBidStatus(b._id, "accepted")}
+																	className='inline-flex items-center gap-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white px-2 py-1 text-[11px] font-semibold cursor-pointer disabled:opacity-50'>
+																	<Check size={11} /> Accept
+																</button>
+																<button
+																	type='button'
+																	disabled={updatingBidId === b._id}
+																	onClick={() => handleUpdateBidStatus(b._id, "rejected")}
+																	className='inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 px-2 py-1 text-[11px] font-semibold cursor-pointer disabled:opacity-50'>
+																	<X size={11} /> Decline
+																</button>
+															</div>
+														) : (
+															<span className='text-xs text-slate-400'>
+																{new Date(b.createdAt).toLocaleDateString("en-IN")}
+															</span>
+														)}
 													</td>
 												</tr>
 											);

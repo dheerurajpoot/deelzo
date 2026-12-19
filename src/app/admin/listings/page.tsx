@@ -11,6 +11,7 @@ import {
 import { toast } from "sonner";
 import { userContext } from "@/context/userContext";
 import { listingService } from "@/services/listingService";
+import { bidService } from "@/services/bidService";
 import { sendListingStatusEmail } from "@/app/actions/emailActions";
 import Link from "next/link";
 import Image from "next/image";
@@ -90,8 +91,23 @@ export default function AdminListingsPage() {
 			};
 			if (filter !== "all") filters.status = filter;
 
-			const result = await listingService.getListings(filters);
-			setListings(result.listings || []);
+			const [result, allBids] = await Promise.all([
+				listingService.getListings(filters),
+				bidService.getAllBids().catch(() => []),
+			]);
+			const bidsByListing = new Map<string, any[]>();
+			(Array.isArray(allBids) ? allBids : []).forEach((b: any) => {
+				const lid = typeof b.listing === "string" ? b.listing : b.listing?._id;
+				if (!lid) return;
+				const arr = bidsByListing.get(lid) || [];
+				arr.push(b);
+				bidsByListing.set(lid, arr);
+			});
+			const enriched = (result.listings || []).map((l: any) => {
+				const lBids = bidsByListing.get(l._id) || l.bids || [];
+				return { ...l, bids: lBids, bidsCount: lBids.length };
+			});
+			setListings(enriched);
 			setPaginationData(result.pagination);
 
 			const all = await listingService.getListings({ limit: 1000 });
@@ -790,6 +806,101 @@ export default function AdminListingsPage() {
 											<p className='mt-1 text-sm font-medium capitalize text-slate-800'>{seller?.role || "user"}</p>
 										</div>
 									</div>
+								</section>
+
+								{/* Bids & Offers */}
+								<section className='rounded-xl border border-slate-200 bg-white overflow-hidden'>
+									<div className='border-b border-slate-100 bg-slate-50 px-4 py-2.5 flex items-center justify-between'>
+										<span className='inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-600'>
+											<Gavel size={13} className='text-orange-600' />
+											Bids &amp; Offers ({Array.isArray(l.bids) ? l.bids.length : 0})
+										</span>
+									</div>
+									{!Array.isArray(l.bids) || l.bids.length === 0 ? (
+										<div className='p-5 text-center text-xs text-slate-500'>
+											No offers placed on this listing yet.
+										</div>
+									) : (
+										<div className='divide-y divide-slate-100 max-h-64 overflow-y-auto'>
+											{l.bids.map((b: any) => {
+												const bStatus = b.status || "pending";
+												return (
+													<div key={b._id} className='p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3'>
+														<div className='min-w-0'>
+															<div className='flex flex-wrap items-center gap-2'>
+																<p className='text-sm font-semibold text-slate-900'>
+																	{b.bidder?.name || b.bidderName || "Buyer"}
+																</p>
+																<StatusBadge status={bStatus} />
+																<span className='text-[11px] text-slate-400'>
+																	{b.createdAt ? new Date(b.createdAt).toLocaleDateString() : ""}
+																</span>
+															</div>
+															{(b.bidder?.email || b.bidder?.phone) && (
+																<p className='text-xs text-slate-500 mt-0.5'>
+																	{b.bidder?.email || ""}
+																	{b.bidder?.email && b.bidder?.phone && b.bidder.phone !== "Hidden" ? " · " : ""}
+																	{b.bidder?.phone && b.bidder.phone !== "Hidden" ? b.bidder.phone : ""}
+																</p>
+															)}
+															{b.message && (
+																<p className='text-xs text-slate-600 mt-1 bg-slate-50 border border-slate-100 rounded px-2.5 py-1.5'>
+																	&ldquo;{b.message}&rdquo;
+																</p>
+															)}
+														</div>
+														<div className='flex items-center gap-3 shrink-0'>
+															<p className='text-base font-bold text-slate-900'>
+																{formatCurrency(b.amount)}
+															</p>
+															{bStatus === "pending" && (
+																<div className='flex items-center gap-1.5'>
+																	<button
+																		type='button'
+																		onClick={async () => {
+																			await bidService.updateBidStatus(b._id, "accepted");
+																			setListings((prev: any[]) =>
+																				prev.map((item) =>
+																					item._id === l._id
+																						? { ...item, bids: (item.bids || []).map((x: any) => x._id === b._id ? { ...x, status: "accepted" } : x) }
+																						: item
+																				)
+																			);
+																			setInspectingListing((prev: any) =>
+																				prev ? { ...prev, bids: (prev.bids || []).map((x: any) => x._id === b._id ? { ...x, status: "accepted" } : x) } : prev
+																			);
+																			toast.success("Offer accepted");
+																		}}
+																		className='inline-flex items-center gap-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 text-xs font-semibold cursor-pointer'>
+																		<Check size={12} /> Accept
+																	</button>
+																	<button
+																		type='button'
+																		onClick={async () => {
+																			await bidService.updateBidStatus(b._id, "rejected");
+																			setListings((prev: any[]) =>
+																				prev.map((item) =>
+																					item._id === l._id
+																						? { ...item, bids: (item.bids || []).map((x: any) => x._id === b._id ? { ...x, status: "rejected" } : x) }
+																						: item
+																				)
+																			);
+																			setInspectingListing((prev: any) =>
+																				prev ? { ...prev, bids: (prev.bids || []).map((x: any) => x._id === b._id ? { ...x, status: "rejected" } : x) } : prev
+																			);
+																			toast.success("Offer declined");
+																		}}
+																		className='inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 px-2.5 py-1 text-xs font-semibold cursor-pointer'>
+																		<X size={12} /> Decline
+																	</button>
+																</div>
+															)}
+														</div>
+													</div>
+												);
+											})}
+										</div>
+									)}
 								</section>
 							</div>
 

@@ -30,13 +30,18 @@ import {
 	Layers,
 	Maximize2,
 	Lock,
+	Gavel,
+	Check,
+	Award,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { userContext } from "@/context/userContext";
-import axios from "axios";
+import { bidService } from "@/services/bidService";
+import { userService } from "@/services/userService";
+import { sendNewBidEmail } from "@/app/actions/emailActions";
 import { PHONE } from "@/lib/constant";
 
 const sanitizeUrl = (url: string | undefined): string => {
@@ -360,21 +365,54 @@ export function ListingSidebar({ listing: initialListing }: { listing: any }) {
 	);
 	const [bidMessage, setBidMessage] = useState("");
 	const [submittingBid, setSubmittingBid] = useState(false);
+	const [updatingBidId, setUpdatingBidId] = useState<string | null>(null);
+
+	useEffect(() => {
+		let cancelled = false;
+		if (!initialListing?._id) return;
+		bidService
+			.getListingBids(initialListing._id)
+			.then((fetched) => {
+				if (!cancelled && Array.isArray(fetched)) {
+					setListing((prev: any) => ({ ...prev, bids: fetched }));
+				}
+			})
+			.catch(() => {});
+		return () => {
+			cancelled = true;
+		};
+	}, [initialListing?._id]);
 
 	const handleContactSeller = (phone: string) => openWhatsAppInquiry(phone, listing);
 
 	const handleCopyLink = () => shareListingDetails(listing);
 
+	const sellerId = typeof listing.seller === "string" ? listing.seller : listing.seller?._id;
+	const isOwner = Boolean(user?._id && sellerId && user._id === sellerId);
+	const isSellerOrAdmin = Boolean(isOwner || user?.role === "admin");
+	const minRequired = Number(
+		listing?.minBidAmount || Math.max(1, Math.round((Number(listing?.price) || 0) * 0.5)) || 1
+	);
+	const bidsList: any[] = Array.isArray(listing.bids) ? listing.bids : [];
+	const highestBidAmount = bidsList.reduce(
+		(max, b) => (Number(b.amount) > max ? Number(b.amount) : max),
+		0
+	);
+
 	const handlePlaceBid = async (e: React.FormEvent<HTMLFormElement>) => {
 		e.preventDefault();
 		if (!user) {
-			router.push("/login");
+			router.push(`/login?redirect=${encodeURIComponent(`/marketplace/${listing.slug || listing._id}`)}`);
+			return;
+		}
+		if (isOwner) {
+			toast.error("You cannot place a bid on your own listing");
 			return;
 		}
 
-		const minRequired = Number(listing?.minBidAmount || listing?.price || 0);
-		if (!bidAmount || Number(bidAmount) < minRequired) {
-			toast.error(`Bid amount must be at least $${minRequired.toLocaleString()}`);
+		const numericBid = Number.parseFloat(bidAmount);
+		if (!bidAmount || Number.isNaN(numericBid) || numericBid < minRequired) {
+			toast.error(`Offer amount must be at least $${minRequired.toLocaleString()}`);
 			return;
 		}
 
@@ -382,28 +420,83 @@ export function ListingSidebar({ listing: initialListing }: { listing: any }) {
 		try {
 			if (!listing?._id) throw new Error("Listing not loaded");
 
-			const response = await axios.post("/api/bids", {
-				listingId: listing._id,
-				bidderId: user?._id,
-				amount: Number.parseFloat(bidAmount),
-				message: bidMessage,
+			const savedBid = await bidService.placeBid({
+				listing: listing._id,
+				sellerId: sellerId || "",
+				bidder: user._id,
+				bidderName: user.name || "Member",
+				amount: numericBid,
+				message: bidMessage.trim(),
+				status: "pending",
 			});
 
-			if (response.data.success) {
-				const newBid = response.data;
-				setListing((prev: any) => ({
-					...prev,
-					bids: [newBid, ...(prev.bids || [])],
-				}));
-				setBidAmount("");
-				setBidMessage("");
-				toast.success("Bid placed successfully!");
-			}
+			// Email the seller with bidding details (non-blocking)
+			(async () => {
+				try {
+					let sellerEmail = listing.seller?.email || "";
+					if (!sellerEmail && sellerId) {
+						const sellerRecord = await userService.getUser(sellerId);
+						sellerEmail = sellerRecord?.email || "";
+					}
+					if (sellerEmail) {
+						await sendNewBidEmail({
+							sellerEmail,
+							listingId: listing._id,
+							listingSlug: listing.slug,
+							listingTitle: listing.title,
+							askingPrice: listing.price,
+							bidAmount: numericBid,
+							bidderName: user.name || "Deelzo Buyer",
+							bidderEmail: user.email || "",
+							bidderPhone: user.phone || "",
+							message: bidMessage.trim(),
+						});
+					}
+				} catch (mailErr) {
+					console.error("Failed to notify seller by email:", mailErr);
+				}
+			})();
+
+			const populatedBid = {
+				...savedBid,
+				bidder: {
+					_id: user._id,
+					name: user.name || "Member",
+					phone: user.phone,
+				},
+			};
+
+			setListing((prev: any) => ({
+				...prev,
+				bids: [populatedBid, ...(prev.bids || [])],
+			}));
+			setBidAmount(String(numericBid));
+			setBidMessage("");
+			toast.success("Offer submitted successfully!");
 		} catch (error) {
 			console.error("Failed to place bid:", error);
-			toast.error("Failed to place bid");
+			toast.error("Failed to submit offer. Please try again.");
 		} finally {
 			setSubmittingBid(false);
+		}
+	};
+
+	const handleUpdateBidStatus = async (bidId: string, status: "accepted" | "rejected") => {
+		setUpdatingBidId(bidId);
+		try {
+			await bidService.updateBidStatus(bidId, status);
+			setListing((prev: any) => ({
+				...prev,
+				bids: (prev.bids || []).map((b: any) =>
+					b._id === bidId ? { ...b, status } : b
+				),
+			}));
+			toast.success(`Offer ${status}`);
+		} catch (err) {
+			console.error("Failed to update bid status:", err);
+			toast.error("Failed to update offer status");
+		} finally {
+			setUpdatingBidId(null);
 		}
 	};
 
@@ -476,125 +569,211 @@ export function ListingSidebar({ listing: initialListing }: { listing: any }) {
 				</div>
 			</div>
 
-			{/* Place a Bid */}
-			{listing.allowBidding && (
-				<div className='rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden'>
-					<div className='px-5 py-3.5 border-b border-slate-100 flex items-center gap-2'>
-						<DollarSign size={16} className='text-orange-600' />
-						<h3 className='text-sm font-semibold text-slate-900'>Make an Offer</h3>
+			{/* Place a Bid / Make an Offer */}
+			{listing.allowBidding !== false && (
+				<div
+					id='listing-bidding-section'
+					className='rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden scroll-mt-24'>
+					<div className='px-4 sm:px-5 py-3.5 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/60'>
+						<div className='flex items-center gap-2'>
+							<Gavel size={16} className='text-orange-600' />
+							<h3 className='text-sm font-semibold text-slate-900'>Make an Offer</h3>
+						</div>
+						<div className='flex items-center gap-1.5'>
+							{highestBidAmount > 0 && (
+								<span className='rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[11px] font-semibold text-emerald-700'>
+									Top: ${fmt(highestBidAmount)}
+								</span>
+							)}
+							<span className='rounded-full bg-orange-50 border border-orange-200 px-2 py-0.5 text-[11px] font-semibold text-orange-700'>
+								{bidsList.length} {bidsList.length === 1 ? "offer" : "offers"}
+							</span>
+						</div>
 					</div>
-					<form onSubmit={handlePlaceBid} className='p-5 space-y-3.5'>
+					<form onSubmit={handlePlaceBid} className='p-4 sm:p-5 space-y-3.5'>
 						<div>
-							<Label htmlFor='bidAmount' className='text-xs font-medium text-slate-700 mb-1.5 block'>
-								Offer Amount (USD)
-							</Label>
+							<div className='flex items-center justify-between mb-1.5'>
+								<Label htmlFor='bidAmount' className='text-xs font-medium text-slate-700'>
+									Offer Amount (USD)
+								</Label>
+								<span className='text-[11px] text-slate-500'>
+									Min: ${fmt(minRequired)}
+								</span>
+							</div>
 							<Input
 								id='bidAmount'
 								type='number'
-								min={listing.minBidAmount || listing.price}
+								min={minRequired}
 								value={bidAmount}
 								onChange={(e) => setBidAmount(e.target.value)}
-								className='h-10 bg-white border-slate-200 text-slate-900'
+								className='h-10 bg-white border-slate-200 text-slate-900 font-semibold'
 								required
 							/>
-							<p className='text-[11px] text-slate-500 mt-1'>
-								Minimum offer: ${fmt(listing.minBidAmount || listing.price)}
-							</p>
+							{listing.price > 0 && (
+								<div className='mt-2 flex flex-wrap gap-1.5'>
+									{[
+										{ label: `Min $${fmt(minRequired)}`, val: minRequired },
+										{ label: `Ask $${fmt(listing.price)}`, val: Number(listing.price) },
+										{
+											label: `+10% $${fmt(Math.round(Number(listing.price) * 1.1))}`,
+											val: Math.round(Number(listing.price) * 1.1),
+										},
+									].map((preset) => (
+										<button
+											key={preset.label}
+											type='button'
+											onClick={() => setBidAmount(String(preset.val))}
+											className='rounded-md border border-slate-200 bg-slate-50 hover:border-orange-300 hover:bg-orange-50 px-2 py-1 text-[11px] font-medium text-slate-700 transition cursor-pointer'>
+											{preset.label}
+										</button>
+									))}
+								</div>
+							)}
 						</div>
 
 						<div>
 							<Label htmlFor='bidMessage' className='text-xs font-medium text-slate-700 mb-1.5 block'>
-								Message (Optional)
+								Message to Seller (Optional)
 							</Label>
 							<textarea
 								id='bidMessage'
 								value={bidMessage}
 								onChange={(e) => setBidMessage(e.target.value)}
-								placeholder='Share your timeline or questions for the seller...'
+								placeholder='Share your timeline, escrow preference, or questions...'
 								className='w-full p-2.5 bg-white border border-slate-200 text-slate-900 rounded-lg text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 resize-none'
-								rows={3}
+								rows={2}
 							/>
 						</div>
 
-						<Button
-							type='submit'
-							disabled={listing.status === "sold" || submittingBid}
-							className='w-full h-10 bg-orange-600 hover:bg-orange-700 text-white font-medium gap-2 cursor-pointer disabled:opacity-50'>
-							{submittingBid ? (
-								<>
-									<Loader2 size={16} className='animate-spin' />
-									Submitting...
-								</>
-							) : listing.status === "sold" ? (
-								"Bidding Closed"
-							) : (
-								<>
-									<DollarSign size={16} />
-									Submit Offer
-								</>
-							)}
-						</Button>
+						{isOwner ? (
+							<div className='rounded-lg bg-slate-50 border border-slate-200 p-2.5 text-center text-xs text-slate-500 font-medium'>
+								You are the seller of this listing.
+							</div>
+						) : (
+							<Button
+								type='submit'
+								disabled={listing.status === "sold" || submittingBid}
+								className='w-full h-10 bg-orange-600 hover:bg-orange-700 text-white font-semibold gap-2 cursor-pointer disabled:opacity-50'>
+								{submittingBid ? (
+									<>
+										<Loader2 size={16} className='animate-spin' />
+										Submitting Offer...
+									</>
+								) : listing.status === "sold" ? (
+									"Bidding Closed (Sold)"
+								) : (
+									<>
+										<Gavel size={15} />
+										Submit Offer
+									</>
+								)}
+							</Button>
+						)}
 					</form>
 				</div>
 			)}
 
 			{/* Recent Bids */}
-			{listing.bids && listing.bids.length > 0 && (
+			{bidsList.length > 0 && (
 				<div className='rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden'>
-					<div className='px-5 py-3.5 border-b border-slate-100 flex items-center justify-between'>
+					<div className='px-4 sm:px-5 py-3.5 border-b border-slate-100 flex items-center justify-between'>
 						<div className='flex items-center gap-2'>
 							<TrendingDown size={16} className='text-orange-600' />
 							<h3 className='text-sm font-semibold text-slate-900'>
-								Recent Offers ({listing.bids.length})
+								Recent Offers ({bidsList.length})
 							</h3>
 						</div>
+						{highestBidAmount > 0 && (
+							<span className='text-[11px] font-semibold text-emerald-700'>
+								High: ${fmt(highestBidAmount)}
+							</span>
+						)}
 					</div>
 					<div className='divide-y divide-slate-100 max-h-80 overflow-y-auto'>
-						{listing.bids.map((bid: any) => (
-							<div key={bid._id} className='p-4 hover:bg-slate-50/70 transition-colors'>
-								<div className='flex items-start justify-between gap-3'>
-									<div className='min-w-0'>
-										<p className='font-medium text-slate-900 text-sm truncate'>
-											{bid.bidder?.name || "Anonymous"}
-										</p>
-										{bid.bidder?.phone && (
-											<div className='flex items-center gap-1.5 mt-0.5 text-xs text-slate-500'>
-												<Phone size={11} />
-												<span>{bid.bidder.phone}</span>
-												<button
-													type='button'
-													onClick={() => {
-														navigator.clipboard.writeText(bid.bidder?.phone || "");
-														toast.success("Phone number copied");
-													}}
-													className='p-0.5 hover:bg-slate-200 rounded cursor-pointer'>
-													<Copy size={11} />
-												</button>
+						{bidsList.map((bid: any) => {
+							const isHighest = Number(bid.amount) === highestBidAmount && highestBidAmount > 0;
+							const bidStatus = bid.status || "pending";
+							return (
+								<div key={bid._id} className='p-3.5 sm:p-4 hover:bg-slate-50/70 transition-colors'>
+									<div className='flex items-start justify-between gap-3'>
+										<div className='min-w-0'>
+											<div className='flex flex-wrap items-center gap-1.5'>
+												<p className='font-semibold text-slate-900 text-sm truncate'>
+													{bid.bidder?.name || bid.bidderName || "Member"}
+												</p>
+												{isHighest && (
+													<span className='inline-flex items-center gap-0.5 rounded-full bg-amber-50 border border-amber-200 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700'>
+														<Award size={10} /> Highest
+													</span>
+												)}
+												<span
+													className={`rounded-full px-1.5 py-0.5 text-[10px] font-semibold capitalize ${
+														bidStatus === "accepted"
+															? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+															: bidStatus === "rejected"
+															? "bg-rose-50 text-rose-700 border border-rose-200"
+															: "bg-slate-100 text-slate-600"
+													}`}>
+													{bidStatus}
+												</span>
 											</div>
-										)}
-										<p className='text-[11px] text-slate-400 mt-1 flex items-center gap-1'>
-											<Clock size={11} />
-											{new Date(bid.createdAt).toLocaleDateString()}
-										</p>
-									</div>
-									<div className='text-right shrink-0'>
-										<p className='font-semibold text-slate-900 text-base'>
-											${fmt(bid.amount)}
-										</p>
-										{bid.amount > listing.price && (
-											<p className='text-[11px] text-emerald-600 font-medium'>
-												+${fmt(bid.amount - listing.price)} above ask
+											{isSellerOrAdmin && bid.bidder?.phone && bid.bidder.phone !== "Hidden" && (
+												<div className='flex items-center gap-1.5 mt-0.5 text-xs text-slate-500'>
+													<Phone size={11} />
+													<span>{bid.bidder.phone}</span>
+													<button
+														type='button'
+														onClick={() => {
+															navigator.clipboard.writeText(bid.bidder?.phone || "");
+															toast.success("Phone number copied");
+														}}
+														className='p-0.5 hover:bg-slate-200 rounded cursor-pointer'>
+														<Copy size={11} />
+													</button>
+												</div>
+											)}
+											<p className='text-[11px] text-slate-400 mt-1 flex items-center gap-1'>
+												<Clock size={11} />
+												{new Date(bid.createdAt).toLocaleDateString()}
 											</p>
-										)}
+										</div>
+										<div className='text-right shrink-0'>
+											<p className='font-bold text-slate-900 text-base'>
+												${fmt(bid.amount)}
+											</p>
+											{bid.amount > listing.price && (
+												<p className='text-[11px] text-emerald-600 font-medium'>
+													+${fmt(bid.amount - listing.price)} above ask
+												</p>
+											)}
+										</div>
 									</div>
+									{bid.message && (
+										<p className='mt-2 text-xs text-slate-600 bg-slate-50 rounded-md p-2 border border-slate-100'>
+											&ldquo;{bid.message}&rdquo;
+										</p>
+									)}
+									{isSellerOrAdmin && bidStatus === "pending" && (
+										<div className='mt-2.5 flex items-center gap-2'>
+											<button
+												type='button'
+												disabled={updatingBidId === bid._id}
+												onClick={() => handleUpdateBidStatus(bid._id, "accepted")}
+												className='inline-flex items-center gap-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 text-[11px] font-semibold cursor-pointer disabled:opacity-50'>
+												<Check size={11} /> Accept
+											</button>
+											<button
+												type='button'
+												disabled={updatingBidId === bid._id}
+												onClick={() => handleUpdateBidStatus(bid._id, "rejected")}
+												className='inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 px-2.5 py-1 text-[11px] font-semibold cursor-pointer disabled:opacity-50'>
+												<X size={11} /> Decline
+											</button>
+										</div>
+									)}
 								</div>
-								{bid.message && (
-									<p className='mt-2 text-xs text-slate-600 bg-slate-50 rounded-md p-2 border border-slate-100'>
-										&ldquo;{bid.message}&rdquo;
-									</p>
-								)}
-							</div>
-						))}
+							);
+						})}
 					</div>
 				</div>
 			)}
@@ -750,19 +929,32 @@ export function ListingMobilePrice({ listing }: { listing: any }) {
 							<MessageCircle size={16} />
 							Contact Seller on WhatsApp
 						</Button>
-						<div className='grid grid-cols-2 gap-2'>
+						<div className='grid grid-cols-3 gap-2'>
+							{listing.allowBidding !== false && (
+								<Button
+									variant='outline'
+									onClick={() =>
+										document
+											.getElementById("listing-bidding-section")
+											?.scrollIntoView({ behavior: "smooth" })
+									}
+									className='h-9 border-orange-200 bg-orange-50/70 text-orange-700 hover:bg-orange-100 gap-1 text-xs font-semibold cursor-pointer px-2'>
+									<Gavel size={13} />
+									Make Offer
+								</Button>
+							)}
 							<Button
 								variant='outline'
 								onClick={() => handleContactSeller(PHONE)}
-								className='h-9 border-slate-200 text-slate-700 gap-1.5 cursor-pointer'>
-								<MessageCircle size={14} className='text-orange-600' />
+								className='h-9 border-slate-200 text-slate-700 gap-1 text-xs cursor-pointer px-2'>
+								<MessageCircle size={13} className='text-orange-600' />
 								Admin
 							</Button>
 							<Button
 								variant='outline'
 								onClick={() => shareListingDetails(listing)}
-								className='h-9 border-slate-200 text-slate-700 gap-1.5 cursor-pointer'>
-								<Share2 size={14} />
+								className='h-9 border-slate-200 text-slate-700 gap-1 text-xs cursor-pointer px-2'>
+								<Share2 size={13} />
 								Share
 							</Button>
 						</div>

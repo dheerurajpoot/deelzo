@@ -2,6 +2,7 @@
 
 import { useState, useEffect, use } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -42,13 +43,20 @@ export default function ProfilePage({
 	params: Promise<{ id: string }>;
 }) {
 	const { id } = use(params);
+	const router = useRouter();
 	const { user: currentUser } = userContext();
 	const [user, setUser] = useState<any>(null);
 	const [listings, setListings] = useState<any[]>([]);
 	const [blogs, setBlogs] = useState<any[]>([]);
+	const [ratings, setRatings] = useState<any[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [listingTab, setListingTab] = useState("all");
 	const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+	const [isRateModalOpen, setIsRateModalOpen] = useState(false);
+	const [selectedRating, setSelectedRating] = useState(5);
+	const [hoverRating, setHoverRating] = useState(0);
+	const [ratingComment, setRatingComment] = useState("");
+	const [submittingRating, setSubmittingRating] = useState(false);
 	const [editFormData, setEditFormData] = useState({
 		name: "",
 		email: "",
@@ -58,6 +66,24 @@ export default function ProfilePage({
 	const [saving, setSaving] = useState(false);
 
 	const isOwnProfile = Boolean(currentUser && currentUser._id === id);
+
+	const fetchRatings = async () => {
+		try {
+			const list = await userService.getUserRatings(id);
+			setRatings(Array.isArray(list) ? list : []);
+			if (currentUser?._id) {
+				const mine = (Array.isArray(list) ? list : []).find(
+					(r: any) => r.raterId === currentUser._id || r._id === currentUser._id
+				);
+				if (mine) {
+					setSelectedRating(Number(mine.rating) || 5);
+					setRatingComment(mine.comment || "");
+				}
+			}
+		} catch (err) {
+			console.log(err);
+		}
+	};
 
 	const fetchUserProfile = async () => {
 		try {
@@ -114,7 +140,47 @@ export default function ProfilePage({
 	useEffect(() => {
 		fetchUserProfile();
 		fetchBlogs();
-	}, [id]);
+		fetchRatings();
+	}, [id, currentUser?._id]);
+
+	const handleOpenRateModal = () => {
+		if (!currentUser) {
+			router.push(`/login?redirect=${encodeURIComponent(`/profile/${id}`)}`);
+			return;
+		}
+		if (isOwnProfile) {
+			toast.error("You cannot rate your own profile");
+			return;
+		}
+		setIsRateModalOpen(true);
+	};
+
+	const handleSubmitRating = async (e: React.FormEvent) => {
+		e.preventDefault();
+		if (!currentUser || !user) return;
+		setSubmittingRating(true);
+		try {
+			const res = await userService.rateUser(
+				id,
+				currentUser,
+				selectedRating,
+				ratingComment
+			);
+			setUser((prev: any) => ({
+				...prev,
+				rating: res.rating,
+				reviews: res.reviews,
+			}));
+			setRatings(res.entries || []);
+			setIsRateModalOpen(false);
+			toast.success("Thank you! Your rating has been submitted.");
+		} catch (err) {
+			console.error("Failed to submit rating:", err);
+			toast.error("Failed to submit rating. Please try again.");
+		} finally {
+			setSubmittingRating(false);
+		}
+	};
 
 	const handleOpenEditDialog = () => {
 		if (user) {
@@ -278,7 +344,7 @@ export default function ProfilePage({
 								<div className='flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-slate-400 pt-1'>
 									<span className='inline-flex items-center gap-1 text-amber-400 font-semibold'>
 										<Star size={13} className='fill-amber-400' />
-										{(user.rating || 0).toFixed(1)} rating
+										{(user.rating || 0).toFixed(1)} rating ({user.reviews ?? ratings.length} reviews)
 									</span>
 									{user.location && (
 										<span className='inline-flex items-center gap-1.5'>
@@ -304,12 +370,19 @@ export default function ProfilePage({
 
 						{/* Action Buttons */}
 						<div className='flex flex-wrap items-center gap-2.5 shrink-0'>
-							{isOwnProfile && (
+							{isOwnProfile ? (
 								<Button
 									onClick={handleOpenEditDialog}
 									className='bg-orange-600 hover:bg-orange-700 text-white rounded-xl h-10 px-4 text-xs font-semibold gap-1.5 cursor-pointer'>
 									<Edit2 size={14} />
 									Edit Profile
+								</Button>
+							) : (
+								<Button
+									onClick={handleOpenRateModal}
+									className='bg-orange-600 hover:bg-orange-700 text-white rounded-xl h-10 px-4 text-xs font-semibold gap-1.5 cursor-pointer'>
+									<Star size={14} className='fill-white' />
+									Rate User
 								</Button>
 							)}
 							{user.email && (
@@ -547,7 +620,205 @@ export default function ProfilePage({
 						</div>
 					</section>
 				)}
+
+				{/* Ratings & Reviews Section */}
+				<section className='mt-12 rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden'>
+					<div className='px-5 sm:px-6 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3'>
+						<div className='flex items-center gap-3'>
+							<div className='w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center shrink-0'>
+								<Star size={18} className='text-amber-500 fill-amber-500' />
+							</div>
+							<div>
+								<h2 className='text-base sm:text-lg font-bold text-slate-900'>
+									Ratings &amp; Reviews ({user.reviews ?? ratings.length})
+								</h2>
+								<div className='flex items-center gap-2 text-xs text-slate-500 mt-0.5'>
+									<span className='font-semibold text-slate-900'>
+										{(user.rating || 0).toFixed(1)} / 5.0
+									</span>
+									<div className='flex items-center gap-0.5'>
+										{[1, 2, 3, 4, 5].map((s) => (
+											<Star
+												key={s}
+												size={12}
+												className={
+													s <= Math.round(user.rating || 0)
+														? "text-amber-500 fill-amber-500"
+														: "text-slate-300"
+												}
+											/>
+										))}
+									</div>
+								</div>
+							</div>
+						</div>
+						{!isOwnProfile && (
+							<Button
+								onClick={handleOpenRateModal}
+								size='sm'
+								className='bg-[#0b1220] hover:bg-slate-800 text-white rounded-xl h-9 px-4 text-xs font-semibold gap-1.5 cursor-pointer self-start sm:self-auto'>
+								<Star size={13} className='text-amber-400 fill-amber-400' />
+								{ratings.some((r) => r.raterId === currentUser?._id)
+									? "Update Your Rating"
+									: "Leave a Rating"}
+							</Button>
+						)}
+					</div>
+
+					{ratings.length === 0 ? (
+						<div className='p-8 text-center'>
+							<Star size={28} className='text-slate-300 mx-auto mb-2' />
+							<p className='text-sm font-medium text-slate-700'>No reviews yet</p>
+							<p className='text-xs text-slate-500 mt-0.5'>
+								{isOwnProfile
+									? "Reviews from buyers and community members will appear here."
+									: "Be the first to rate your experience with this user."}
+							</p>
+						</div>
+					) : (
+						<div className='divide-y divide-slate-100'>
+							{ratings.map((rev: any) => (
+								<div key={rev._id} className='p-4 sm:p-5 flex items-start gap-3.5'>
+									<div className='w-9 h-9 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-xs font-bold text-slate-700 shrink-0 overflow-hidden'>
+										{rev.raterAvatar ? (
+											<img
+												src={rev.raterAvatar}
+												alt={rev.raterName}
+												className='w-full h-full object-cover'
+											/>
+										) : (
+											(rev.raterName || "M").charAt(0).toUpperCase()
+										)}
+									</div>
+									<div className='min-w-0 flex-1'>
+										<div className='flex flex-wrap items-center justify-between gap-2'>
+											<p className='text-sm font-semibold text-slate-900'>
+												{rev.raterName || "Deelzo Member"}
+											</p>
+											<span className='text-[11px] text-slate-400'>
+												{rev.updatedAt || rev.createdAt
+													? new Date(rev.updatedAt || rev.createdAt).toLocaleDateString()
+													: ""}
+											</span>
+										</div>
+										<div className='flex items-center gap-0.5 mt-1'>
+											{[1, 2, 3, 4, 5].map((s) => (
+												<Star
+													key={s}
+													size={12}
+													className={
+														s <= (Number(rev.rating) || 0)
+															? "text-amber-500 fill-amber-500"
+															: "text-slate-200"
+													}
+												/>
+											))}
+										</div>
+										{rev.comment && (
+											<p className='mt-2 text-xs sm:text-sm text-slate-600 leading-relaxed'>
+												{rev.comment}
+											</p>
+										)}
+									</div>
+								</div>
+							))}
+						</div>
+					)}
+				</section>
 			</div>
+
+			{/* Rate User Modal */}
+			{isRateModalOpen && (
+				<div
+					className='fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4'
+					onClick={() => setIsRateModalOpen(false)}>
+					<div
+						className='w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden'
+						onClick={(e) => e.stopPropagation()}>
+						<div className='flex items-center justify-between bg-[#0b1220] text-white px-6 py-4'>
+							<div className='flex items-center gap-2'>
+								<Star size={16} className='text-amber-400 fill-amber-400' />
+								<h2 className='text-base font-semibold'>Rate {user.name || "User"}</h2>
+							</div>
+							<button
+								type='button'
+								onClick={() => setIsRateModalOpen(false)}
+								className='text-slate-400 hover:text-white cursor-pointer'>
+								<X size={18} />
+							</button>
+						</div>
+
+						<form onSubmit={handleSubmitRating} className='p-6 space-y-5'>
+							<div className='text-center'>
+								<p className='text-xs font-semibold uppercase tracking-wider text-slate-500 mb-3'>
+									Select Your Rating
+								</p>
+								<div className='flex items-center justify-center gap-2'>
+									{[1, 2, 3, 4, 5].map((starVal) => {
+										const active = starVal <= (hoverRating || selectedRating);
+										return (
+											<button
+												key={starVal}
+												type='button'
+												onMouseEnter={() => setHoverRating(starVal)}
+												onMouseLeave={() => setHoverRating(0)}
+												onClick={() => setSelectedRating(starVal)}
+												className='p-1 transition-transform hover:scale-110 cursor-pointer'
+												aria-label={`Rate ${starVal} stars`}>
+												<Star
+													size={30}
+													className={
+														active
+															? "text-amber-500 fill-amber-500"
+															: "text-slate-200"
+													}
+												/>
+											</button>
+										);
+									})}
+								</div>
+								<p className='text-xs font-medium text-slate-600 mt-2'>
+									{selectedRating} out of 5 stars
+								</p>
+							</div>
+
+							<div>
+								<Label htmlFor='ratingComment' className='text-xs font-semibold text-slate-700'>
+									Review Comment (Optional)
+								</Label>
+								<textarea
+									id='ratingComment'
+									rows={3}
+									value={ratingComment}
+									onChange={(e) => setRatingComment(e.target.value)}
+									placeholder='Share your experience communicating or trading with this user...'
+									className='mt-1.5 w-full rounded-lg border border-slate-200 p-3 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 resize-none'
+								/>
+							</div>
+
+							<div className='flex justify-end gap-2 pt-1'>
+								<Button
+									type='button'
+									variant='outline'
+									onClick={() => setIsRateModalOpen(false)}>
+									Cancel
+								</Button>
+								<Button
+									type='submit'
+									disabled={submittingRating}
+									className='bg-orange-600 hover:bg-orange-700 text-white gap-1.5 cursor-pointer'>
+									{submittingRating ? (
+										<Loader2 size={15} className='animate-spin' />
+									) : (
+										<Star size={15} className='fill-white' />
+									)}
+									Submit Rating
+								</Button>
+							</div>
+						</form>
+					</div>
+				</div>
+			)}
 
 			{/* Edit Profile Modal */}
 			{isEditDialogOpen && (

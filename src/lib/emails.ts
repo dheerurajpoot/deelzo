@@ -1,6 +1,6 @@
 import nodemailer from "nodemailer";
 
-const companyName = process.env.COMPANY_NAME;
+const brandName = process.env.COMPANY_NAME || "Deelzo";
 
 const transporter = nodemailer.createTransport({
 	host: process.env.SMTP_HOST || "smtp.gmail.com",
@@ -23,7 +23,7 @@ export async function sendEmail({
 }) {
 	try {
 		await transporter.sendMail({
-			from: `"Deelzo" <${process.env.SMTP_USER}>`,
+			from: `"${brandName}" <${process.env.SMTP_USER}>`,
 			to,
 			subject,
 			html,
@@ -35,109 +35,89 @@ export async function sendEmail({
 	}
 }
 
+function wrapDeelzoEmail({
+	pageTitle,
+	badge,
+	title,
+	subtitle,
+	bodyHtml,
+	footerNote = `${brandName} · Verified Digital Assets Marketplace`,
+}: {
+	pageTitle: string;
+	badge: string;
+	title: string;
+	subtitle?: string;
+	bodyHtml: string;
+	footerNote?: string;
+}): string {
+	return `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${pageTitle} - ${brandName}</title>
+</head>
+<body style="margin:0; padding:24px 12px; background-color:#fdf8f1; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height:1.6; color:#0b1220;">
+  <div style="max-width:600px; margin:0 auto; background-color:#ffffff; border:1px solid #e2e8f0; border-radius:16px; overflow:hidden;">
+    <div style="background-color:#0b1220; padding:22px 28px; display:flex; align-items:center; justify-content:space-between;">
+      <table style="width:100%; border-collapse:collapse;">
+        <tr>
+          <td style="vertical-align:middle;">
+            <span style="display:inline-block; width:34px; height:34px; line-height:34px; text-align:center; border-radius:9px; background-color:#f97316; color:#ffffff; font-weight:800; font-size:18px; vertical-align:middle;">D</span>
+            <span style="display:inline-block; margin-left:10px; color:#ffffff; font-size:20px; font-weight:800; letter-spacing:-0.02em; vertical-align:middle;">${brandName}</span>
+          </td>
+          <td style="text-align:right; vertical-align:middle;">
+            <span style="display:inline-block; background-color:rgba(249,115,22,0.16); border:1px solid rgba(249,115,22,0.45); color:#fdba74; padding:4px 12px; border-radius:9999px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em;">${badge}</span>
+          </td>
+        </tr>
+      </table>
+    </div>
+    <div style="padding:30px 28px;">
+      <h1 style="margin:0 0 8px 0; font-size:22px; font-weight:800; color:#0b1220; letter-spacing:-0.02em;">${title}</h1>
+      ${subtitle ? `<p style="margin:0 0 20px 0; font-size:14px; color:#475569;">${subtitle}</p>` : ""}
+      ${bodyHtml}
+      <hr style="border:none; border-top:1px solid #e2e8f0; margin:28px 0 18px 0;">
+      <p style="margin:0; font-size:12px; color:#94a3b8; text-align:center;">
+        ${footerNote}
+      </p>
+    </div>
+  </div>
+</body>
+</html>`;
+}
+
 export function generateOTPEmail(otp: string): string {
-	return `
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <meta charset="utf-8">
-      <title>Verify Your Email - ${companyName}</title>
-    </head>
-    <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
-      <div style="background: linear-gradient(135deg, #2563eb, #06b6d4); padding: 30px; text-align: center; border-radius: 12px 12px 0 0;">
-        <h1 style="color: white; margin: 0; font-size: 32px; letter-spacing:2px;">${companyName}</h1>
-        <p style="color: #e0f2fe; margin: 8px 0 0 0; font-size: 18px;">Verify your email address</p>
+	return wrapDeelzoEmail({
+		pageTitle: "Verify Your Email",
+		badge: "Verification",
+		title: `Verify your ${brandName} account`,
+		subtitle: "Enter the one-time security code below on the verification screen to activate your account.",
+		bodyHtml: `
+      <div style="background-color:#fdf8f1; border:1px solid #fed7aa; border-radius:12px; padding:22px; text-align:center; margin:20px 0;">
+        <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:#64748b; margin-bottom:6px;">One-Time Code</div>
+        <div style="font-size:34px; font-weight:800; letter-spacing:8px; color:#ea580c;">${otp}</div>
       </div>
-      <div style="background: #f7fafc; padding: 28px; border-radius: 0 0 12px 12px;">
-        <h2 style="color: #2563eb; margin-top: 0;">Welcome to ${companyName}!</h2>
-        <p style="margin: 0 0 18px 0;">Thank you for signing up on ${companyName}. To complete your registration, please enter the code below on the verification page:</p>
-        <div style="background: white; border: 2px solid #06b6d4; border-radius: 8px; padding: 20px; text-align: center; margin: 22px 0;">
-          <h3 style="margin: 0; color: #2563eb; font-size: 34px; letter-spacing: 8px;">${otp}</h3>
-        </div>
-        <p style="margin-bottom:0;">This code expires in 10 minutes for your security.</p>
-        <p style="font-size: 14px; color: #64748b; margin-top:2.2em;">If you didn't request this verification, please ignore this message.</p>
-        <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 28px 0;">
-        <p style="font-size: 15px; color: #64748b;">
-          Regards,<br>
-          The ${companyName} Team
-        </p>
-      </div>
-    </body>
-    </html>
-  `;
+      <p style="margin:0 0 10px 0; font-size:14px; color:#475569;">This code expires in <strong>10 minutes</strong> for your security.</p>
+      <p style="margin:0; font-size:13px; color:#64748b;">If you didn't request this verification, you can safely ignore this email.</p>
+    `,
+	});
 }
 
 export function generatePasswordResetEmail(resetLink: string): string {
-	return `
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <meta charset="utf-8">
-      <title>Reset Your Password - ${companyName}</title>
-    </head>
-    <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
-      <div style="background: linear-gradient(135deg, #2563eb, #06b6d4); padding: 30px; text-align: center; border-radius: 12px 12px 0 0;">
-        <h1 style="color: white; margin: 0; font-size: 32px; letter-spacing:2px;">${companyName}</h1>
-        <p style="color: #e0f2fe; margin: 8px 0 0 0; font-size: 18px;">Password Reset Request</p>
+	return wrapDeelzoEmail({
+		pageTitle: "Reset Your Password",
+		badge: "Security",
+		title: "Reset your password",
+		subtitle: `We received a request to reset your ${brandName} password. Click the button below to choose a new one.`,
+		bodyHtml: `
+      <div style="text-align:center; margin:26px 0;">
+        <a href="${resetLink}" style="display:inline-block; background-color:#ea580c; color:#ffffff; padding:13px 28px; text-decoration:none; border-radius:10px; font-weight:700; font-size:14px;">Reset Password</a>
       </div>
-      <div style="background: #f7fafc; padding: 28px; border-radius: 0 0 12px 12px;">
-        <h2 style="color: #2563eb; margin-top: 0;">Reset Your Password</h2>
-        <p style="margin: 0 0 12px 0;">We received a request to reset your password for your ${companyName} account. Click the button below to set a new password:</p>
-        <div style="text-align: center; margin: 24px 0;">
-          <a href="${resetLink}" style="background: #2563eb; color: white; padding: 15px 30px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">Reset Password</a>
-        </div>
-        <p style="margin-bottom:0;">This link will expire in 1 hour for security reasons.</p>
-        <p style="font-size: 14px; color: #64748b; margin-top:2.2em;">If you did not request a password reset, you can ignore this email—your password will remain unchanged.</p>
-        <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 28px 0;">
-        <p style="font-size: 15px; color: #64748b;">
-          Regards,<br>
-          The ${companyName} Team
-        </p>
+      <div style="background-color:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:14px; font-size:13px; color:#475569;">
+        This reset link expires in <strong>1 hour</strong>. If you didn't request a password reset, your account remains secure and no action is needed.
       </div>
-    </body>
-    </html>
-  `;
-}
-
-export function generateNewBidEmail(
-	listingTitle: string,
-	bidAmount: number,
-	bidderName: string,
-	listingLink: string
-): string {
-	return `
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <meta charset="utf-8">
-      <title>New Bid Received - ${companyName}</title>
-    </head>
-    <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
-      <div style="background: linear-gradient(135deg, #2563eb, #06b6d4); padding: 30px; text-align: center; border-radius: 12px 12px 0 0;">
-        <h1 style="color: white; margin: 0; font-size: 32px; letter-spacing:2px;">${companyName}</h1>
-        <p style="color: #e0f2fe; margin: 8px 0 0 0; font-size: 18px;">New Bid Received</p>
-      </div>
-      <div style="background: #f7fafc; padding: 28px; border-radius: 0 0 12px 12px;">
-        <h2 style="color: #2563eb; margin-top: 0;">New Bid on Your Listing</h2>
-        <p>Hello,</p>
-        <p>You've received a new bid on your listing <strong>${listingTitle}</strong> from ${bidderName}.</p>
-        <div style="background: white; border: 2px solid #e2e8f0; border-radius: 8px; padding: 20px; margin: 20px 0; text-align: center;">
-          <p style="margin: 0; font-size: 24px; color: #2563eb; font-weight: bold;">$${bidAmount.toLocaleString()}</p>
-          <p style="margin: 8px 0 0 0; color: #64748b;">Bid Amount</p>
-        </div>
-        <div style="text-align: center; margin: 24px 0;">
-          <a href="${listingLink}" style="background: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">View Listing</a>
-        </div>
-        <p>You'll be notified if you receive any higher bids.</p>
-        <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 28px 0;">
-        <p style="font-size: 15px; color: #64748b;">
-          Regards,<br>
-          The ${companyName} Team
-        </p>
-      </div>
-    </body>
-    </html>
-  `;
+    `,
+	});
 }
 
 export function generateNewListingNotification(
@@ -145,38 +125,22 @@ export function generateNewListingNotification(
 	sellerName: string,
 	listingLink: string
 ): string {
-	return `
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <meta charset="utf-8">
-      <title>New Listing - ${companyName}</title>
-    </head>
-    <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
-      <div style="background: linear-gradient(135deg, #2563eb, #06b6d4); padding: 30px; text-align: center; border-radius: 12px 12px 0 0;">
-        <h1 style="color: white; margin: 0; font-size: 32px; letter-spacing:2px;">${companyName}</h1>
-        <p style="color: #e0f2fe; margin: 8px 0 0 0; font-size: 18px;">New Listing Alert</p>
+	return wrapDeelzoEmail({
+		pageTitle: "New Listing Pending Approval",
+		badge: "Admin Alert",
+		title: "New listing requires review",
+		subtitle: `Submitted by ${sellerName} and awaiting marketplace approval.`,
+		bodyHtml: `
+      <div style="background-color:#fdf8f1; border:1px solid #fed7aa; border-radius:12px; padding:20px; text-align:center; margin:18px 0;">
+        <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:#64748b; margin-bottom:6px;">Submitted Asset</div>
+        <div style="font-size:19px; font-weight:800; color:#0b1220;">${listingTitle}</div>
       </div>
-      <div style="background: #f7fafc; padding: 28px; border-radius: 0 0 12px 12px;">
-        <h2 style="color: #2563eb; margin-top: 0;">New Listing Requires Approval</h2>
-        <p>Hello Admin,</p>
-        <p>A new listing has been created by <strong>${sellerName}</strong> and is pending your review.</p>
-        <div style="background: white; border: 2px solid #e2e8f0; border-radius: 8px; padding: 20px; margin: 20px 0; text-align: center;">
-          <p style="margin: 0; font-size: 24px; color: #2563eb; font-weight: bold;">${listingTitle}</p>
-        </div>
-        <div style="text-align: center; margin: 24px 0;">
-          <a href="${listingLink}" style="background: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">Review Listing</a>
-        </div>
-        <p>Please review this listing at your earliest convenience to ensure it meets our community guidelines.</p>
-        <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 28px 0;">
-        <p style="font-size: 15px; color: #64748b;">
-          Regards,<br>
-          The ${companyName} Team
-        </p>
+      <div style="text-align:center; margin:24px 0;">
+        <a href="${listingLink}" style="display:inline-block; background-color:#ea580c; color:#ffffff; padding:12px 26px; text-decoration:none; border-radius:10px; font-weight:700; font-size:14px;">Review Listing</a>
       </div>
-    </body>
-    </html>
-  `;
+      <p style="margin:0; font-size:13px; color:#64748b;">Please review the listing metrics and details in the admin panel.</p>
+    `,
+	});
 }
 
 export function generateListingStatusUpdate(
@@ -184,91 +148,60 @@ export function generateListingStatusUpdate(
 	status: string,
 	adminNote?: string
 ): string {
-	const statusMessages: { [key: string]: string } = {
-		active: "Your listing has been approved and is now live on Deelzo!",
+	const statusMessages: Record<string, string> = {
+		active: `Your listing is now approved and live on ${brandName}!`,
 		inactive: "Your listing has been deactivated by an administrator.",
-		rejected:
-			"Your listing has been rejected as it does not meet our community guidelines.",
-		sold: "Your listing has been marked as sold. Thank you for using Deelzo!",
-		pending: "Your listing is under review by our team.",
+		rejected: "Your listing was declined because it did not meet our marketplace guidelines.",
+		sold: `Your listing has been marked as sold. Thank you for selling on ${brandName}!`,
+		pending: "Your listing is currently under review by our moderation team.",
 	};
 
-	const statusIcons: { [key: string]: string } = {
-		active: "✅",
-		inactive: "⏸️",
-		rejected: "❌",
-		sold: "🏆",
-		pending: "⏳",
+	const statusColors: Record<string, { bg: string; border: string; text: string }> = {
+		active: { bg: "#ecfdf5", border: "#a7f3d0", text: "#047857" },
+		sold: { bg: "#f5f3ff", border: "#ddd6fe", text: "#6d28d9" },
+		rejected: { bg: "#fff1f2", border: "#fecdd3", text: "#be123c" },
+		pending: { bg: "#fffbeb", border: "#fde68a", text: "#b45309" },
+		inactive: { bg: "#f8fafc", border: "#e2e8f0", text: "#475569" },
 	};
+	const c = statusColors[status] || statusColors.pending;
 
-	return `
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <meta charset="utf-8">
-      <title>Listing Update - ${companyName}</title>
-    </head>
-    <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
-      <div style="background: linear-gradient(135deg, #2563eb, #06b6d4); padding: 30px; text-align: center; border-radius: 12px 12px 0 0;">
-        <h1 style="color: white; margin: 0; font-size: 32px; letter-spacing:2px;">${companyName}</h1>
-        <p style="color: #e0f2fe; margin: 8px 0 0 0; font-size: 18px;">Listing Status Update</p>
+	return wrapDeelzoEmail({
+		pageTitle: "Listing Status Update",
+		badge: status.toUpperCase(),
+		title: listingTitle,
+		subtitle: statusMessages[status] || "The status of your listing has been updated.",
+		bodyHtml: `
+      <div style="background-color:${c.bg}; border:1px solid ${c.border}; border-radius:12px; padding:16px; text-align:center; margin:18px 0;">
+        <span style="font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:${c.text};">Current Status: ${status}</span>
       </div>
-      <div style="background: #f7fafc; padding: 28px; border-radius: 0 0 12px 12px;">
-        <div style="text-align: center; margin-bottom: 24px;">
-          <div style="font-size: 48px; margin-bottom: 16px;">${
-				statusIcons[status] || "📋"
-			}</div>
-          <h2 style="color: #2563eb; margin: 0 0 8px 0;">${
-				status.charAt(0).toUpperCase() + status.slice(1)
-			}: ${listingTitle}</h2>
-        </div>
-        
-        <p>${
-			statusMessages[status] ||
-			"The status of your listing has been updated."
-		}</p>
-        
-        ${
-			adminNote
-				? `
-        <div style="background: #fff8e1; border-left: 4px solid #ffc107; padding: 12px; margin: 16px 0; border-radius: 0 4px 4px 0;">
-          <p style="margin: 0; color: #5d4037; font-style: italic;">${adminNote}</p>
-        </div>
-        `
-				: ""
-		}
-        
-        <div style="margin: 24px 0; text-align: center;">
-          <a href="${
-				process.env.NEXT_PUBLIC_APP_URL
-			}/dashboard" style="background: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block;">View My Listings</a>
-        </div>
-        
-        <p>If you have any questions or need further assistance, please don't hesitate to contact our support team.</p>
-        
-        <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 28px 0;">
-        <p style="font-size: 15px; color: #64748b;">
-          Regards,<br>
-          The ${companyName} Team
-        </p>
+      ${
+				adminNote
+					? `<div style="background-color:#fdf8f1; border-left:4px solid #f97316; padding:14px 16px; border-radius:0 10px 10px 0; margin:18px 0;">
+               <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:#ea580c; margin-bottom:4px;">Reviewer Note</div>
+               <div style="font-size:14px; color:#334155;">${adminNote}</div>
+             </div>`
+					: ""
+			}
+      <div style="text-align:center; margin:24px 0;">
+        <a href="${process.env.NEXT_PUBLIC_APP_URL || "https://www.deelzo.com"}/dashboard/listings" style="display:inline-block; background-color:#0b1220; color:#ffffff; padding:12px 26px; text-decoration:none; border-radius:10px; font-weight:700; font-size:14px;">Manage My Listings</a>
       </div>
-    </body>
-    </html>
-  `;
+    `,
+	});
 }
 
 export function generateOrderConfirmationEmail(order: any): string {
+	const currencySymbol = order.currency === "USD" ? "$" : "₹";
 	const itemsList = order.items
 		? order.items
 				.map(
 					(item: any) => `
         <tr>
-          <td style="padding: 12px 0; border-bottom: 1px solid #edf2f7;">
-            <p style="margin: 0; font-weight: bold; color: #2d3748;">${item.title}</p>
-            <p style="margin: 4px 0 0 0; font-size: 12px; color: #718096;">Qty: ${item.quantity || 1}</p>
+          <td style="padding:12px 0; border-bottom:1px solid #f1f5f9;">
+            <div style="font-weight:700; color:#0b1220; font-size:14px;">${item.title}</div>
+            <div style="font-size:12px; color:#64748b; margin-top:2px;">Qty: ${item.quantity || 1}</div>
           </td>
-          <td style="padding: 12px 0; border-bottom: 1px solid #edf2f7; text-align: right; vertical-align: top;">
-            <p style="margin: 0; font-weight: bold; color: #2d3748;">$${item.price?.toLocaleString()}</p>
+          <td style="padding:12px 0; border-bottom:1px solid #f1f5f9; text-align:right; font-weight:700; color:#0b1220; font-size:14px;">
+            ${currencySymbol}${Number(item.price || 0).toLocaleString()}
           </td>
         </tr>
       `
@@ -276,129 +209,213 @@ export function generateOrderConfirmationEmail(order: any): string {
 				.join("")
 		: "";
 
-	return `
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <meta charset="utf-8">
-      <title>Order Confirmation - ${companyName}</title>
-    </head>
-    <body style="font-family: 'Inter', Arial, sans-serif; line-height: 1.6; color: #2d3748; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f8fafc;">
-      <div style="background: linear-gradient(135deg, #2563eb, #06b6d4); padding: 40px 20px; text-align: center; border-radius: 16px 16px 0 0;">
-        <h1 style="color: white; margin: 0; font-size: 36px; font-weight: 900; letter-spacing: -1px;">${companyName}</h1>
-        <p style="color: #e0f2fe; margin: 12px 0 0 0; font-size: 20px; font-weight: 500;">Thank you for your order!</p>
-      </div>
-      
-      <div style="background: white; padding: 32px; border-radius: 0 0 16px 16px; shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);">
-        <h2 style="color: #1a202c; margin-top: 0; font-size: 24px; font-weight: 800;">Order Confirmation</h2>
-        <p style="color: #4a5568; font-size: 16px;">Hello ${order.userName || "Valued Customer"},</p>
-        <p style="color: #4a5568; font-size: 16px;">We've received your order and we're getting it ready for you. Below is your order summary.</p>
-        
-        <div style="background: #f1f5f9; border-radius: 12px; padding: 20px; margin: 24px 0;">
-          <table style="width: 100%; border-collapse: collapse;">
-            <tr>
-              <td style="color: #64748b; font-size: 13px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;">Order ID</td>
-              <td style="color: #64748b; font-size: 13px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px; text-align: right;">Order Date</td>
-            </tr>
-            <tr>
-              <td style="color: #1e293b; font-weight: 700; padding-top: 4px;">#${order.orderId}</td>
-              <td style="color: #1e293b; font-weight: 700; padding-top: 4px; text-align: right;">${new Date(order.createdAt).toLocaleDateString()}</td>
-            </tr>
-          </table>
-        </div>
-
-        <table style="width: 100%; border-collapse: collapse;">
-          <thead>
-            <tr>
-              <th style="text-align: left; color: #64748b; font-size: 12px; text-transform: uppercase; padding-bottom: 8px; border-bottom: 2px solid #e2e8f0;">Item</th>
-              <th style="text-align: right; color: #64748b; font-size: 12px; text-transform: uppercase; padding-bottom: 8px; border-bottom: 2px solid #e2e8f0;">Price</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${itemsList}
-          </tbody>
-          <tfoot>
-            <tr>
-              <td style="padding-top: 16px; font-size: 16px; color: #4a5568; font-weight: 700;">Total</td>
-              <td style="padding-top: 16px; font-size: 20px; color: #2563eb; font-weight: 900; text-align: right;">$${order.finalAmount?.toLocaleString()}</td>
-            </tr>
-          </tfoot>
+	return wrapDeelzoEmail({
+		pageTitle: "Order Confirmation",
+		badge: "Order Confirmed",
+		title: `Thank you for your order, ${order.userName || "Valued Customer"}!`,
+		subtitle: "We've received your order and your digital delivery details are ready in your workspace.",
+		bodyHtml: `
+      <div style="background-color:#fdf8f1; border:1px solid #fed7aa; border-radius:12px; padding:16px 20px; margin:18px 0;">
+        <table style="width:100%; border-collapse:collapse;">
+          <tr>
+            <td style="font-size:11px; font-weight:700; text-transform:uppercase; color:#64748b;">Order ID</td>
+            <td style="font-size:11px; font-weight:700; text-transform:uppercase; color:#64748b; text-align:right;">Order Date</td>
+          </tr>
+          <tr>
+            <td style="font-size:15px; font-weight:800; color:#0b1220; padding-top:4px;">#${order.orderId}</td>
+            <td style="font-size:15px; font-weight:700; color:#0b1220; padding-top:4px; text-align:right;">${new Date(order.createdAt).toLocaleDateString()}</td>
+          </tr>
         </table>
-
-        <div style="margin: 32px 0; text-align: center;">
-          <a href="${process.env.NEXT_PUBLIC_APP_URL}/dashboard/orders" style="background: #2563eb; color: white; padding: 16px 32px; text-decoration: none; border-radius: 12px; font-weight: 700; display: inline-block; transition: background 0.2s;">View Order Status</a>
-        </div>
-
-        <p style="font-size: 14px; color: #64748b; background: #f8fafc; padding: 16px; border-radius: 8px; border-left: 4px solid #cbd5e1;">
-          <strong>Digital Asset Access:</strong> Once your payment is fully verified, you will receive instructions on how to access your digital assets.
-        </p>
-
-        <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 32px 0;">
-        <p style="font-size: 15px; color: #64748b;">
-          If you have any questions, reply to this email or contact support.
-        </p>
-        <p style="font-size: 15px; color: #64748b; font-weight: 700;">
-          Regards,<br>
-          The ${companyName} Team
-        </p>
       </div>
-    </body>
-    </html>
-  `;
+
+      <table style="width:100%; border-collapse:collapse; margin:16px 0;">
+        <thead>
+          <tr>
+            <th style="text-align:left; font-size:11px; text-transform:uppercase; color:#64748b; padding-bottom:8px; border-bottom:2px solid #e2e8f0;">Item</th>
+            <th style="text-align:right; font-size:11px; text-transform:uppercase; color:#64748b; padding-bottom:8px; border-bottom:2px solid #e2e8f0;">Price</th>
+          </tr>
+        </thead>
+        <tbody>${itemsList}</tbody>
+        <tfoot>
+          <tr>
+            <td style="padding-top:14px; font-size:15px; font-weight:700; color:#475569;">Total Paid</td>
+            <td style="padding-top:14px; font-size:20px; font-weight:800; color:#ea580c; text-align:right;">${currencySymbol}${Number(order.finalAmount || 0).toLocaleString()}</td>
+          </tr>
+        </tfoot>
+      </table>
+
+      <div style="text-align:center; margin:24px 0;">
+        <a href="${process.env.NEXT_PUBLIC_APP_URL || "https://www.deelzo.com"}/dashboard/orders" style="display:inline-block; background-color:#ea580c; color:#ffffff; padding:13px 28px; text-decoration:none; border-radius:10px; font-weight:700; font-size:14px;">View Order &amp; Downloads</a>
+      </div>
+
+      <div style="background-color:#f8fafc; border-left:4px solid #10b981; padding:12px 14px; border-radius:0 8px 8px 0; font-size:13px; color:#475569;">
+        <strong>Instant Access:</strong> Once payment is verified, your download links are available immediately under <em>My Orders</em>.
+      </div>
+    `,
+	});
 }
 
 export function generateAdminOrderNotification(order: any): string {
-	return `
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <meta charset="utf-8">
-      <title>New Order Received - ${companyName}</title>
-    </head>
-    <body style="font-family: 'Inter', Arial, sans-serif; line-height: 1.6; color: #2d3748; max-width: 600px; margin: 0 auto; padding: 20px;">
-      <div style="background: #1e293b; padding: 40px 20px; text-align: center; border-radius: 16px 16px 0 0;">
-        <h1 style="color: white; margin: 0; font-size: 32px; font-weight: 900;">New Sale Alert! 💰</h1>
-        <p style="color: #94a3b8; margin: 12px 0 0 0; font-size: 18px;">A new order has been placed on ${companyName}</p>
+	const currencySymbol = order.currency === "USD" ? "$" : "₹";
+	return wrapDeelzoEmail({
+		pageTitle: "New Order Received",
+		badge: "New Sale",
+		title: `New order #${order.orderId}`,
+		subtitle: `A new order has been placed on ${brandName}.`,
+		bodyHtml: `
+      <div style="background-color:#fdf8f1; border:1px solid #fed7aa; border-radius:12px; padding:20px; text-align:center; margin:18px 0;">
+        <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:#64748b;">Order Value</div>
+        <div style="font-size:32px; font-weight:800; color:#ea580c; margin-top:4px;">${currencySymbol}${Number(order.finalAmount || 0).toLocaleString()}</div>
       </div>
-      
-      <div style="background: white; padding: 32px; border-radius: 0 0 16px 16px; border: 1px solid #e2e8f0; border-top: none;">
-        <div style="background: #f8fafc; border-radius: 12px; padding: 24px; margin-bottom: 24px; border: 1px solid #f1f5f9;">
-          <p style="margin: 0; font-size: 14px; color: #64748b; text-transform: uppercase; font-weight: 700;">Order Value</p>
-          <p style="margin: 4px 0 0 0; font-size: 36px; color: #2563eb; font-weight: 900;">$${order.finalAmount?.toLocaleString()}</p>
-        </div>
 
-        <h3 style="color: #1e293b; font-size: 18px; margin-bottom: 16px; font-weight: 800;">Order Details</h3>
-        <table style="width: 100%; border-collapse: collapse; font-size: 15px;">
-          <tr>
-            <td style="padding: 8px 0; color: #64748b;">Order ID:</td>
-            <td style="padding: 8px 0; color: #1e293b; font-weight: 600; text-align: right;">#${order.orderId}</td>
-          </tr>
-          <tr>
-            <td style="padding: 8px 0; color: #64748b;">Customer:</td>
-            <td style="padding: 8px 0; color: #1e293b; font-weight: 600; text-align: right;">${order.userName}</td>
-          </tr>
-          <tr>
-            <td style="padding: 8px 0; color: #64748b;">Email:</td>
-            <td style="padding: 8px 0; color: #1e293b; font-weight: 600; text-align: right;">${order.userEmail}</td>
-          </tr>
-          <tr>
-            <td style="padding: 8px 0; color: #64748b;">Status:</td>
-            <td style="padding: 8px 0; text-align: right;">
-              <span style="background: #fef3c7; color: #92400e; padding: 4px 12px; border-radius: 9999px; font-size: 12px; font-weight: 700; text-transform: uppercase;">${order.status}</span>
-            </td>
-          </tr>
-        </table>
+      <table style="width:100%; border-collapse:collapse; font-size:14px;">
+        <tr>
+          <td style="padding:9px 0; border-bottom:1px solid #f1f5f9; color:#64748b;">Customer</td>
+          <td style="padding:9px 0; border-bottom:1px solid #f1f5f9; color:#0b1220; font-weight:700; text-align:right;">${order.userName || "Member"}</td>
+        </tr>
+        <tr>
+          <td style="padding:9px 0; border-bottom:1px solid #f1f5f9; color:#64748b;">Email</td>
+          <td style="padding:9px 0; border-bottom:1px solid #f1f5f9; color:#0b1220; font-weight:600; text-align:right;">${order.userEmail || "—"}</td>
+        </tr>
+        <tr>
+          <td style="padding:9px 0; color:#64748b;">Status</td>
+          <td style="padding:9px 0; text-align:right;">
+            <span style="display:inline-block; background-color:#fffbeb; border:1px solid #fde68a; color:#b45309; padding:3px 10px; border-radius:9999px; font-size:11px; font-weight:700; text-transform:uppercase;">${order.status || "pending"}</span>
+          </td>
+        </tr>
+      </table>
 
-        <div style="margin: 32px 0; text-align: center;">
-          <a href="${process.env.NEXT_PUBLIC_APP_URL}/admin/orders" style="background: #1e293b; color: white; padding: 16px 32px; text-decoration: none; border-radius: 12px; font-weight: 700; display: inline-block;">Manage Order in Admin Panel</a>
-        </div>
-
-        <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 32px 0;">
-        <p style="font-size: 14px; color: #94a3b8; text-align: center;">
-          This is an automated administrative notification.
-        </p>
+      <div style="text-align:center; margin:24px 0;">
+        <a href="${process.env.NEXT_PUBLIC_APP_URL || "https://www.deelzo.com"}/admin/orders" style="display:inline-block; background-color:#0b1220; color:#ffffff; padding:12px 26px; text-decoration:none; border-radius:10px; font-weight:700; font-size:14px;">Manage Order in Admin</a>
       </div>
-    </body>
-    </html>
-  `;
+    `,
+	});
+}
+
+export function generateNewBidEmail(data: {
+	listingTitle: string;
+	askingPrice: number;
+	bidAmount: number;
+	bidderName: string;
+	bidderEmail?: string;
+	bidderPhone?: string;
+	message?: string;
+	listingUrl: string;
+	dashboardUrl: string;
+}): string {
+	return wrapDeelzoEmail({
+		pageTitle: "New Offer Received",
+		badge: "New Offer",
+		title: `You received a new bid on ${brandName}`,
+		subtitle: `A buyer has submitted an offer on your listing: ${data.listingTitle}`,
+		bodyHtml: `
+      <div style="background-color:#fdf8f1; border:1px solid #fed7aa; border-radius:12px; padding:20px; margin:18px 0; text-align:center;">
+        <div style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:#64748b;">Offer Amount</div>
+        <div style="font-size:34px; font-weight:800; color:#ea580c; margin-top:4px;">$${Number(data.bidAmount || 0).toLocaleString()}</div>
+        <div style="font-size:13px; color:#64748b; margin-top:4px;">Asking Price: $${Number(data.askingPrice || 0).toLocaleString()}</div>
+      </div>
+
+      <table style="width:100%; border-collapse:collapse; margin:16px 0; font-size:14px;">
+        <tr>
+          <td style="padding:8px 0; border-bottom:1px solid #f1f5f9; color:#64748b;">Bidder Name</td>
+          <td style="padding:8px 0; border-bottom:1px solid #f1f5f9; text-align:right; font-weight:600; color:#0b1220;">${data.bidderName}</td>
+        </tr>
+        ${data.bidderEmail ? `<tr><td style="padding:8px 0; border-bottom:1px solid #f1f5f9; color:#64748b;">Bidder Email</td><td style="padding:8px 0; border-bottom:1px solid #f1f5f9; text-align:right; font-weight:600; color:#0b1220;">${data.bidderEmail}</td></tr>` : ""}
+        ${data.bidderPhone ? `<tr><td style="padding:8px 0; border-bottom:1px solid #f1f5f9; color:#64748b;">Bidder Phone</td><td style="padding:8px 0; border-bottom:1px solid #f1f5f9; text-align:right; font-weight:600; color:#0b1220;">${data.bidderPhone}</td></tr>` : ""}
+      </table>
+
+      ${
+				data.message
+					? `<div style="background-color:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:14px; margin:16px 0;">
+               <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:#64748b; margin-bottom:4px;">Message from Buyer</div>
+               <div style="font-size:14px; color:#334155;">"${data.message}"</div>
+             </div>`
+					: ""
+			}
+
+      <div style="text-align:center; margin-top:24px;">
+        <a href="${data.dashboardUrl}" style="display:inline-block; background-color:#ea580c; color:#ffffff; padding:12px 24px; text-decoration:none; border-radius:10px; font-weight:700; font-size:14px; margin:4px;">Manage Offer in Dashboard</a>
+        <a href="${data.listingUrl}" style="display:inline-block; background-color:#0b1220; color:#ffffff; padding:12px 24px; text-decoration:none; border-radius:10px; font-weight:700; font-size:14px; margin:4px;">View Listing</a>
+      </div>
+    `,
+	});
+}
+
+export function generateContactAdminEmail(data: {
+	name: string;
+	email: string;
+	subject: string;
+	message: string;
+}): string {
+	return wrapDeelzoEmail({
+		pageTitle: "New Contact Inquiry",
+		badge: "Support Desk",
+		title: `New Contact Message: ${data.subject}`,
+		subtitle: `Received from ${data.name} (${data.email}) via the ${brandName} contact form.`,
+		bodyHtml: `
+      <table style="width:100%; border-collapse:collapse; margin:12px 0 18px; font-size:14px;">
+        <tr>
+          <td style="padding:8px 0; border-bottom:1px solid #f1f5f9; color:#64748b;">Sender</td>
+          <td style="padding:8px 0; border-bottom:1px solid #f1f5f9; text-align:right; font-weight:600; color:#0b1220;">${data.name}</td>
+        </tr>
+        <tr>
+          <td style="padding:8px 0; border-bottom:1px solid #f1f5f9; color:#64748b;">Email</td>
+          <td style="padding:8px 0; border-bottom:1px solid #f1f5f9; text-align:right; font-weight:600; color:#0b1220;">${data.email}</td>
+        </tr>
+        <tr>
+          <td style="padding:8px 0; color:#64748b;">Subject</td>
+          <td style="padding:8px 0; text-align:right; font-weight:600; color:#0b1220;">${data.subject}</td>
+        </tr>
+      </table>
+      <div style="background-color:#fdf8f1; border-left:4px solid #f97316; border-radius:0 10px 10px 0; padding:16px;">
+        <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:#ea580c; margin-bottom:6px;">Message</div>
+        <div style="font-size:14px; color:#334155;">${data.message.replace(/\n/g, "<br>")}</div>
+      </div>
+    `,
+	});
+}
+
+export function generateContactConfirmationEmail(data: {
+	name: string;
+	subject: string;
+	message: string;
+}): string {
+	return wrapDeelzoEmail({
+		pageTitle: "Message Received",
+		badge: "Support",
+		title: `Thank you for reaching out, ${data.name || "there"}!`,
+		subtitle: `We've received your inquiry and our team will respond within 24 hours.`,
+		bodyHtml: `
+      <div style="background-color:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:16px; margin:16px 0;">
+        <div style="font-size:11px; font-weight:700; text-transform:uppercase; color:#64748b; margin-bottom:6px;">Subject: ${data.subject}</div>
+        <div style="font-size:14px; color:#334155;">${data.message.replace(/\n/g, "<br>")}</div>
+      </div>
+      <div style="text-align:center; margin-top:24px;">
+        <a href="${process.env.NEXT_PUBLIC_APP_URL || "https://www.deelzo.com"}/marketplace" style="display:inline-block; background-color:#0b1220; color:#ffffff; padding:12px 26px; text-decoration:none; border-radius:10px; font-weight:700; font-size:14px;">Explore Marketplace</a>
+      </div>
+    `,
+	});
+}
+
+export function generateOfferDeliveryEmail(data: {
+	firstname?: string;
+	accessUrl: string;
+}): string {
+	return wrapDeelzoEmail({
+		pageTitle: "Your Purchase is Ready",
+		badge: "Instant Access",
+		title: "Payment Successful!",
+		subtitle: `Hi ${data.firstname || "there"}, your 1000+ Hindi E-Books & Audio Books Combo access is unlocked.`,
+		bodyHtml: `
+      <div style="background-color:#ecfdf5; border:1px solid #a7f3d0; border-radius:12px; padding:16px; text-align:center; margin:16px 0;">
+        <span style="font-size:13px; font-weight:700; color:#047857;">Lifetime Access Unlocked</span>
+      </div>
+      <div style="text-align:center; margin:24px 0;">
+        <a href="${data.accessUrl}" style="display:inline-block; background-color:#ea580c; color:#ffffff; padding:14px 28px; text-decoration:none; border-radius:10px; font-weight:700; font-size:15px;">Access My Books Now</a>
+      </div>
+      <div style="background-color:#fdf8f1; border-left:4px solid #f97316; padding:12px 14px; border-radius:0 8px 8px 0; font-size:13px; color:#475569;">
+        <strong>Tip:</strong> Add a shortcut of the Google Drive folders to your own Drive so it's always easy to find.
+      </div>
+    `,
+	});
 }

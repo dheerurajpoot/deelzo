@@ -5,7 +5,8 @@ import {
     generateNewListingNotification, 
     generateListingStatusUpdate,
     generateOrderConfirmationEmail,
-    generateAdminOrderNotification
+    generateAdminOrderNotification,
+    generateNewBidEmail
 } from "@/lib/emails";
 import { EMAIL } from "@/lib/constant";
 
@@ -75,6 +76,39 @@ export async function sendOrderEmails(orderData) {
         return { success: true };
     } catch (error) {
         console.error("Failed to send order emails:", error);
+        return { success: false, error: error.message };
+    }
+}
+
+export async function sendNewBidEmail(bidPayload) {
+    try {
+        if (!bidPayload?.sellerEmail) {
+            return { success: false, error: "Seller email not available" };
+        }
+        const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://www.deelzo.com";
+        const listingUrl = `${baseUrl}/marketplace/${bidPayload.listingSlug || bidPayload.listingId}`;
+        const dashboardUrl = `${baseUrl}/dashboard`;
+        const html = generateNewBidEmail({
+            listingTitle: bidPayload.listingTitle || "Digital Asset Listing",
+            askingPrice: Number(bidPayload.askingPrice) || 0,
+            bidAmount: Number(bidPayload.bidAmount) || 0,
+            bidderName: bidPayload.bidderName || "A Deelzo Buyer",
+            bidderEmail: bidPayload.bidderEmail || "",
+            bidderPhone: bidPayload.bidderPhone || "",
+            message: bidPayload.message || "",
+            listingUrl,
+            dashboardUrl,
+        });
+
+        await sendEmail({
+            to: bidPayload.sellerEmail,
+            subject: `New Offer ($${Number(bidPayload.bidAmount || 0).toLocaleString()}) on ${bidPayload.listingTitle || "Your Listing"}`,
+            html,
+        });
+
+        return { success: true };
+    } catch (error) {
+        console.error("Failed to send new bid email:", error);
         return { success: false, error: error.message };
     }
 }

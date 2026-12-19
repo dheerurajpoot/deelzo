@@ -40,12 +40,15 @@ import {
 	Maximize2,
 	Wallet,
 	Copy,
+	Gavel,
+	Check,
 	ChevronLeft,
 	ChevronRight,
 } from "lucide-react";
 import { toast } from "sonner";
 import { userContext } from "@/context/userContext";
 import { listingService } from "@/services/listingService";
+import { bidService } from "@/services/bidService";
 
 interface Listing {
 	_id: string;
@@ -158,10 +161,23 @@ export default function ListingsPage() {
 			try {
 				if (!user?._id) return;
 				setLoading(true);
-				const result = await listingService.getListings({
-					seller: user._id,
+				const [result, allBids] = await Promise.all([
+					listingService.getListings({ seller: user._id }),
+					bidService.getAllBids().catch(() => []),
+				]);
+				const bidsByListing = new Map<string, any[]>();
+				(Array.isArray(allBids) ? allBids : []).forEach((b: any) => {
+					const lid = typeof b.listing === "string" ? b.listing : b.listing?._id;
+					if (!lid) return;
+					const arr = bidsByListing.get(lid) || [];
+					arr.push(b);
+					bidsByListing.set(lid, arr);
 				});
-				setListings((result.listings as Listing[]) || []);
+				const enriched = ((result.listings as Listing[]) || []).map((l) => {
+					const lBids = bidsByListing.get(l._id) || l.bids || [];
+					return { ...l, bids: lBids, bidsCount: lBids.length };
+				});
+				setListings(enriched);
 			} catch (error) {
 				console.error("Error fetching listings:", error);
 				toast.error("Failed to load listings");
@@ -172,6 +188,42 @@ export default function ListingsPage() {
 
 		if (user?._id) fetchListings();
 	}, [user?._id]);
+
+	const handleUpdateBidStatus = async (
+		listingId: string,
+		bidId: string,
+		status: "accepted" | "rejected"
+	) => {
+		try {
+			await bidService.updateBidStatus(bidId, status);
+			setListings((prev) =>
+				prev.map((l) =>
+					l._id === listingId
+						? {
+								...l,
+								bids: (l.bids || []).map((b: any) =>
+									b._id === bidId ? { ...b, status } : b
+								),
+						  }
+						: l
+				)
+			);
+			setInspectingListing((prev) =>
+				prev && prev._id === listingId
+					? {
+							...prev,
+							bids: (prev.bids || []).map((b: any) =>
+								b._id === bidId ? { ...b, status } : b
+							),
+					  }
+					: prev
+			);
+			toast.success(`Offer ${status}`);
+		} catch (err) {
+			console.error("Failed to update bid status:", err);
+			toast.error("Failed to update offer");
+		}
+	};
 
 	const formatDate = (dateString?: string) => {
 		if (!dateString) return "N/A";
@@ -925,6 +977,79 @@ export default function ListingsPage() {
 									</div>
 								</div>
 							)}
+
+							{/* Bids & Offers Section */}
+							<div className='rounded-xl border border-slate-200 overflow-hidden'>
+								<div className='bg-slate-50 px-4 py-2.5 border-b border-slate-200 flex items-center justify-between'>
+									<span className='inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-600'>
+										<Gavel size={13} className='text-orange-600' />
+										Bids &amp; Offers ({inspectingListing.bids?.length || 0})
+									</span>
+								</div>
+								{!inspectingListing.bids || inspectingListing.bids.length === 0 ? (
+									<div className='p-5 text-center text-xs text-slate-500'>
+										No offers placed on this listing yet.
+									</div>
+								) : (
+									<div className='divide-y divide-slate-100 max-h-64 overflow-y-auto'>
+										{inspectingListing.bids.map((b: any) => {
+											const bStatus = b.status || "pending";
+											return (
+												<div key={b._id} className='p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3'>
+													<div className='min-w-0'>
+														<div className='flex flex-wrap items-center gap-2'>
+															<p className='text-sm font-semibold text-slate-900'>
+																{b.bidder?.name || b.bidderName || "Buyer"}
+															</p>
+															<StatusBadge status={bStatus} />
+															<span className='text-[11px] text-slate-400'>
+																{b.createdAt ? formatDate(b.createdAt) : ""}
+															</span>
+														</div>
+														{(b.bidder?.phone || b.bidder?.email) && (
+															<p className='text-xs text-slate-500 mt-0.5'>
+																{b.bidder?.phone && b.bidder.phone !== "Hidden" ? b.bidder.phone : ""}
+																{b.bidder?.phone && b.bidder.phone !== "Hidden" && b.bidder?.email ? " · " : ""}
+																{b.bidder?.email || ""}
+															</p>
+														)}
+														{b.message && (
+															<p className='text-xs text-slate-600 mt-1 bg-slate-50 border border-slate-100 rounded px-2.5 py-1.5'>
+																&ldquo;{b.message}&rdquo;
+															</p>
+														)}
+													</div>
+													<div className='flex items-center gap-3 shrink-0'>
+														<p className='text-base font-bold text-slate-900'>
+															${fmt(b.amount)}
+														</p>
+														{bStatus === "pending" && (
+															<div className='flex items-center gap-1.5'>
+																<button
+																	type='button'
+																	onClick={() =>
+																		handleUpdateBidStatus(inspectingListing._id, b._id, "accepted")
+																	}
+																	className='inline-flex items-center gap-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 text-xs font-semibold cursor-pointer'>
+																	<Check size={12} /> Accept
+																</button>
+																<button
+																	type='button'
+																	onClick={() =>
+																		handleUpdateBidStatus(inspectingListing._id, b._id, "rejected")
+																	}
+																	className='inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 px-2.5 py-1 text-xs font-semibold cursor-pointer'>
+																	<X size={12} /> Decline
+																</button>
+															</div>
+														)}
+													</div>
+												</div>
+											);
+										})}
+									</div>
+								)}
+							</div>
 
 							{/* Modal Footer Actions */}
 							<div className='flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-100'>

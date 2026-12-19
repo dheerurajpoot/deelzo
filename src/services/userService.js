@@ -118,5 +118,60 @@ export const userService = {
             const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
             return dateB - dateA;
         });
+    },
+
+    async getUserRatings(userId) {
+        if (!userId || typeof userId !== 'string') return [];
+        const ratingsRef = ref(db, `ratings/${userId}`);
+        const snapshot = await get(ratingsRef);
+        if (!snapshot.exists()) return [];
+        const entries = [];
+        snapshot.forEach((child) => {
+            entries.push({ _id: child.key, ...child.val() });
+        });
+        return entries.sort((a, b) => new Date(b.updatedAt || b.createdAt || 0) - new Date(a.updatedAt || a.createdAt || 0));
+    },
+
+    async rateUser(targetUserId, rater, ratingValue, comment = "") {
+        if (!targetUserId || !rater?._id) throw new Error("Missing user or rater");
+        const cleanRating = Math.min(5, Math.max(1, Number(ratingValue) || 5));
+        const ratingRef = ref(db, `ratings/${targetUserId}/${rater._id}`);
+        const existingSnap = await get(ratingRef);
+        const now = new Date().toISOString();
+        const payload = {
+            raterId: rater._id,
+            raterName: rater.name || "Deelzo Member",
+            raterAvatar: rater.avatar || "",
+            rating: cleanRating,
+            comment: (comment || "").trim(),
+            createdAt: existingSnap.exists() ? (existingSnap.val().createdAt || now) : now,
+            updatedAt: now,
+        };
+        await set(ratingRef, payload);
+
+        const allSnap = await get(ref(db, `ratings/${targetUserId}`));
+        const entries = [];
+        let sum = 0;
+        if (allSnap.exists()) {
+            allSnap.forEach((child) => {
+                const val = child.val();
+                entries.push({ _id: child.key, ...val });
+                sum += Number(val.rating) || 0;
+            });
+        }
+        const reviewsCount = entries.length;
+        const avgRating = reviewsCount > 0 ? Number((sum / reviewsCount).toFixed(2)) : cleanRating;
+
+        await update(ref(db, `users/${targetUserId}`), {
+            rating: avgRating,
+            reviews: reviewsCount,
+            updatedAt: now,
+        });
+
+        return {
+            rating: avgRating,
+            reviews: reviewsCount,
+            entries: entries.sort((a, b) => new Date(b.updatedAt || b.createdAt || 0) - new Date(a.updatedAt || a.createdAt || 0)),
+        };
     }
 };
