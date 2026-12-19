@@ -23,6 +23,7 @@ export async function GET(req: NextRequest) {
 		{ k: "ASSETS", v: "Websites & Apps" },
 		{ k: "HANDOVER", v: "Escrow Safe" },
 		{ k: "COMMUNITY", v: "10,000+ Users" },
+		{ k: "FEE", v: "5% Platform Fee" },
 	];
 
 	return new ImageResponse(
@@ -34,11 +35,11 @@ export async function GET(req: NextRequest) {
 					display: "flex",
 					flexDirection: "column",
 					justifyContent: "space-between",
-					backgroundColor: "#0b1220",
+					backgroundColor: "#fdf8f1",
 					backgroundImage:
-						"radial-gradient(circle at 88% 15%, rgba(249,115,22,0.30) 0%, rgba(11,18,32,0) 48%), radial-gradient(circle at 12% 85%, rgba(59,130,246,0.20) 0%, rgba(11,18,32,0) 45%)",
-					color: "#ffffff",
-					padding: "48px 56px",
+						"radial-gradient(circle at 90% 12%, rgba(249,115,22,0.14) 0%, rgba(253,248,241,0) 48%), radial-gradient(circle at 8% 88%, rgba(14,165,233,0.10) 0%, rgba(253,248,241,0) 45%)",
+					color: "#0b1220",
+					padding: "44px 52px",
 					fontFamily: "sans-serif",
 				}}>
 				{/* Top Header */}
@@ -51,24 +52,30 @@ export async function GET(req: NextRequest) {
 					<div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
 						<div
 							style={{
-								width: "46px",
-								height: "46px",
-								borderRadius: "12px",
+								width: "48px",
+								height: "48px",
+								borderRadius: "13px",
 								backgroundColor: "#f97316",
 								display: "flex",
 								alignItems: "center",
 								justifyContent: "center",
-								fontSize: "24px",
+								fontSize: "25px",
 								fontWeight: 800,
 								color: "#ffffff",
 							}}>
 							D
 						</div>
 						<div style={{ display: "flex", flexDirection: "column" }}>
-							<span style={{ fontSize: "26px", fontWeight: 800, letterSpacing: "-0.02em" }}>
+							<span
+								style={{
+									fontSize: "26px",
+									fontWeight: 800,
+									letterSpacing: "-0.02em",
+									color: "#0b1220",
+								}}>
 								Deelzo
 							</span>
-							<span style={{ fontSize: "13px", color: "#94a3b8" }}>
+							<span style={{ fontSize: "13px", color: "#64748b", fontWeight: 500 }}>
 								Verified Digital Assets Marketplace
 							</span>
 						</div>
@@ -80,10 +87,10 @@ export async function GET(req: NextRequest) {
 								style={{
 									display: "flex",
 									alignItems: "center",
-									backgroundColor: "#f97316",
+									backgroundColor: "#0b1220",
 									color: "#ffffff",
 									borderRadius: "12px",
-									padding: "10px 20px",
+									padding: "10px 22px",
 									fontSize: "24px",
 									fontWeight: 800,
 								}}>
@@ -94,12 +101,12 @@ export async function GET(req: NextRequest) {
 							style={{
 								display: "flex",
 								alignItems: "center",
-								backgroundColor: "rgba(249, 115, 22, 0.16)",
-								border: "1px solid rgba(249, 115, 22, 0.45)",
-								color: "#fdba74",
+								backgroundColor: "#fff7ed",
+								border: "1px solid #fed7aa",
+								color: "#ea580c",
 								borderRadius: "999px",
 								padding: "9px 18px",
-								fontSize: "15px",
+								fontSize: "14px",
 								fontWeight: 700,
 								letterSpacing: "0.06em",
 								textTransform: "uppercase",
@@ -109,36 +116,40 @@ export async function GET(req: NextRequest) {
 					</div>
 				</div>
 
-				{/* Middle Split Content */}
+				{/* Middle Split Content Card */}
 				<div
 					style={{
 						display: "flex",
 						alignItems: "center",
 						justifyContent: "space-between",
-						gap: "40px",
+						gap: "36px",
+						backgroundColor: "#ffffff",
+						border: "1px solid #e2e8f0",
+						borderRadius: "24px",
+						padding: "32px 36px",
 					}}>
 					<div
 						style={{
 							display: "flex",
 							flexDirection: "column",
-							gap: "16px",
+							gap: "14px",
 							flex: 1,
 						}}>
 						<div
 							style={{
-								fontSize: title.length > 48 ? "40px" : "48px",
+								fontSize: title.length > 48 ? "38px" : "44px",
 								fontWeight: 800,
-								lineHeight: 1.14,
+								lineHeight: 1.15,
 								letterSpacing: "-0.03em",
-								color: "#ffffff",
+								color: "#0b1220",
 							}}>
 							{title}
 						</div>
 						<div
 							style={{
-								fontSize: "20px",
+								fontSize: "19px",
 								lineHeight: 1.45,
-								color: "#cbd5e1",
+								color: "#475569",
 							}}>
 							{subtitle}
 						</div>
@@ -148,10 +159,10 @@ export async function GET(req: NextRequest) {
 						<div
 							style={{
 								width: "350px",
-								height: "240px",
-								borderRadius: "18px",
-								border: "2px solid rgba(255,255,255,0.16)",
-								backgroundColor: "#131d31",
+								height: "235px",
+								borderRadius: "16px",
+								border: "1px solid #e2e8f0",
+								backgroundColor: "#f8fafc",
 								overflow: "hidden",
 								display: "flex",
 								flexShrink: 0,
@@ -169,7 +180,7 @@ export async function GET(req: NextRequest) {
 					) : (
 						<div
 							style={{
-								width: "360px",
+								width: "364px",
 								display: "flex",
 								flexWrap: "wrap",
 								gap: "12px",
@@ -179,19 +190,30 @@ export async function GET(req: NextRequest) {
 								<div
 									key={h.k}
 									style={{
-										width: "174px",
+										width: "176px",
 										display: "flex",
 										flexDirection: "column",
 										gap: "6px",
 										padding: "16px 18px",
 										borderRadius: "14px",
-										backgroundColor: "rgba(255,255,255,0.05)",
-										border: "1px solid rgba(255,255,255,0.12)",
+										backgroundColor: "#fdf8f1",
+										border: "1px solid #fed7aa",
 									}}>
-									<span style={{ fontSize: "11px", fontWeight: 700, letterSpacing: "0.08em", color: "#fb923c" }}>
+									<span
+										style={{
+											fontSize: "11px",
+											fontWeight: 700,
+											letterSpacing: "0.08em",
+											color: "#ea580c",
+										}}>
 										{h.k}
 									</span>
-									<span style={{ fontSize: "17px", fontWeight: 700, color: "#ffffff" }}>
+									<span
+										style={{
+											fontSize: "17px",
+											fontWeight: 700,
+											color: "#0b1220",
+										}}>
 										{h.v}
 									</span>
 								</div>
@@ -206,8 +228,7 @@ export async function GET(req: NextRequest) {
 						display: "flex",
 						alignItems: "center",
 						justifyContent: "space-between",
-						borderTop: "1px solid rgba(255,255,255,0.14)",
-						paddingTop: "20px",
+						paddingTop: "6px",
 					}}>
 					<div
 						style={{
@@ -215,7 +236,8 @@ export async function GET(req: NextRequest) {
 							alignItems: "center",
 							gap: "10px",
 							fontSize: "18px",
-							color: "#e2e8f0",
+							color: "#334155",
+							fontWeight: 600,
 						}}>
 						<div
 							style={{
@@ -227,7 +249,18 @@ export async function GET(req: NextRequest) {
 						/>
 						<span>{meta}</span>
 					</div>
-					<div style={{ fontSize: "18px", fontWeight: 700, color: "#fb923c" }}>
+					<div
+						style={{
+							display: "flex",
+							alignItems: "center",
+							backgroundColor: "#fff7ed",
+							border: "1px solid #fed7aa",
+							borderRadius: "999px",
+							padding: "6px 16px",
+							fontSize: "16px",
+							fontWeight: 700,
+							color: "#ea580c",
+						}}>
 						www.deelzo.com
 					</div>
 				</div>

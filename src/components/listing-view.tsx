@@ -49,7 +49,11 @@ const sanitizeUrl = (url: string | undefined): string => {
 
 const fmt = (n: any) => Number(n || 0).toLocaleString();
 
-function buildListingShareText(listing: any, includeGreeting = false) {
+function buildListingShareText(
+	listing: any,
+	includeGreeting = false,
+	includeListingUrl = true
+) {
 	const listingUrl = typeof window !== "undefined" ? window.location.href : "";
 	const m = listing.metrics || {};
 	const d = listing.details || {};
@@ -66,7 +70,7 @@ function buildListingShareText(listing: any, includeGreeting = false) {
 		d.niche ? `• Niche: ${d.niche}` : "",
 		d.monetization ? `• Monetization: ${d.monetization}` : "",
 		includeGreeting && m.assetLink ? `• Asset URL: ${sanitizeUrl(m.assetLink)}` : "",
-		listingUrl ? `• Listing Link: ${listingUrl}` : "",
+		includeListingUrl && listingUrl ? `• Listing Link: ${listingUrl}` : "",
 		includeGreeting ? `` : "",
 		includeGreeting ? `Please share more details so we can proceed.` : "",
 	].filter((line, idx, arr) => {
@@ -91,8 +95,8 @@ function openWhatsAppInquiry(phone: string, listing: any) {
 }
 
 async function shareListingDetails(listing: any) {
-	const { text, url } = buildListingShareText(listing, false);
 	if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+		const { text, url } = buildListingShareText(listing, false, false);
 		try {
 			await navigator.share({
 				title: listing.title,
@@ -104,6 +108,7 @@ async function shareListingDetails(listing: any) {
 			if (err?.name === "AbortError") return;
 		}
 	}
+	const { text } = buildListingShareText(listing, false, true);
 	try {
 		await navigator.clipboard.writeText(text);
 		toast.success("Listing details & link copied to clipboard!");
