@@ -35,6 +35,7 @@ import { orderService } from "@/services/orderService";
 import { getDownloadUrl } from "@/app/actions/productActions";
 import InvoiceGenerator from "@/components/InvoiceGenerator";
 import { userContext } from "@/context/userContext";
+import { PHONE } from "@/lib/constant";
 
 interface Order {
 	_id: string;
@@ -880,7 +881,7 @@ export default function MyOrdersPage() {
 								{/* Support Link */}
 								<div className='text-center pt-1'>
 									<Link
-										href='https://wa.me/16824640435'
+										href={`https://wa.me/${PHONE}`}
 										target='_blank'
 										className='inline-flex items-center gap-1.5 text-slate-500 hover:text-orange-600 transition-colors font-medium text-xs'>
 										Dispute or Support Issue?
