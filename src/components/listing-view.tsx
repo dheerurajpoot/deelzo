@@ -33,6 +33,7 @@ import {
 	Gavel,
 	Check,
 	Award,
+	Wallet,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -536,6 +537,13 @@ export function ListingSidebar({ listing: initialListing }: { listing: any }) {
 						</div>
 					) : (
 						<>
+							<Link href={`/marketplace/${listing.slug || listing._id}/checkout`} className='block'>
+								<Button className='w-full h-11 bg-orange-600 hover:bg-orange-700 text-white font-semibold gap-2 cursor-pointer'>
+									<Wallet size={17} />
+									Buy Now with USDT
+								</Button>
+							</Link>
+
 							<Button
 								onClick={() => handleContactSeller(listing.seller?.phone || "")}
 								className='w-full h-11 bg-emerald-600 hover:bg-emerald-700 text-white font-medium gap-2 cursor-pointer'>
@@ -923,12 +931,20 @@ export function ListingMobilePrice({ listing }: { listing: any }) {
 					</div>
 				) : (
 					<>
-						<Button
-							onClick={() => handleContactSeller(listing.seller?.phone || "")}
-							className='w-full h-10 bg-emerald-600 hover:bg-emerald-700 text-white gap-2 cursor-pointer'>
-							<MessageCircle size={16} />
-							Contact Seller on WhatsApp
-						</Button>
+						<div className='grid grid-cols-2 gap-2'>
+							<Link href={`/marketplace/${listing.slug || listing._id}/checkout`} className='block'>
+								<Button className='w-full h-10 bg-orange-600 hover:bg-orange-700 text-white font-semibold text-xs gap-1.5 cursor-pointer'>
+									<Wallet size={15} />
+									Buy with USDT
+								</Button>
+							</Link>
+							<Button
+								onClick={() => handleContactSeller(listing.seller?.phone || "")}
+								className='w-full h-10 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs gap-1.5 cursor-pointer'>
+								<MessageCircle size={15} />
+								WhatsApp Seller
+							</Button>
+						</div>
 						<div className='grid grid-cols-3 gap-2'>
 							{listing.allowBidding !== false && (
 								<Button

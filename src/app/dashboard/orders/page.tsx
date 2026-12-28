@@ -69,6 +69,10 @@ interface Order {
 	paidAt?: string;
 	transactionId?: string;
 	paymentMethod?: string;
+	paymentProofUrl?: string;
+	network?: string;
+	senderWallet?: string;
+	orderType?: string;
 	product?: string;
 	user?:
 		| {
@@ -763,6 +767,56 @@ export default function MyOrdersPage() {
 										</div>
 									</div>
 								</div>
+
+								{/* USDT Payment Proof & Verification Status */}
+								{(viewingOrder.paymentMethod === "usdt" ||
+									viewingOrder.paymentMethod === "binance" ||
+									viewingOrder.paymentProofUrl) && (
+									<div className='rounded-xl border border-orange-200/70 bg-orange-50/40 p-3.5 sm:p-4 space-y-2.5'>
+										<div className='flex flex-wrap items-center justify-between gap-2'>
+											<p className='text-xs font-semibold text-slate-900 flex items-center gap-1.5'>
+												<Shield size={14} className='text-orange-600' />
+												USDT Payment Verification
+												{viewingOrder.network ? ` (${viewingOrder.network})` : ""}
+											</p>
+											{viewingOrder.paymentStatus === "completed" ? (
+												<span className='rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700'>
+													Approved by Admin
+												</span>
+											) : viewingOrder.paymentStatus === "failed" ? (
+												<span className='rounded-full bg-rose-50 border border-rose-200 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700'>
+													Rejected
+												</span>
+											) : (
+												<span className='rounded-full bg-amber-50 border border-amber-200 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700'>
+													Awaiting Admin Approval
+												</span>
+											)}
+										</div>
+										{viewingOrder.paymentProofUrl && (
+											<a
+												href={viewingOrder.paymentProofUrl}
+												target='_blank'
+												rel='noopener noreferrer'
+												className='flex items-center gap-3 rounded-lg border border-slate-200 bg-white p-2.5 hover:border-orange-300 transition'>
+												<img
+													src={viewingOrder.paymentProofUrl}
+													alt='Submitted Payment Proof'
+													className='w-12 h-12 rounded-md object-cover border border-slate-200 shrink-0'
+												/>
+												<div className='min-w-0 flex-1'>
+													<p className='text-xs font-semibold text-slate-900'>
+														Submitted Payment Screenshot
+													</p>
+													<p className='text-[11px] text-slate-500'>
+														Tap to view full receipt
+													</p>
+												</div>
+												<ExternalLink size={14} className='text-orange-600 shrink-0' />
+											</a>
+										)}
+									</div>
+								)}
 
 								{/* Item Breakdown */}
 								<div className='space-y-2.5 min-w-0'>

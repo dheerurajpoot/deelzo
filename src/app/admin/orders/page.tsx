@@ -33,6 +33,8 @@ import {
 	User,
 	RefreshCw,
 	Receipt,
+	ExternalLink,
+	XCircle,
 	Calendar,
 	MapPin,
 	FileText,
@@ -89,6 +91,12 @@ interface Order {
 	status: string;
 	transactionId?: string;
 	paymentMethod?: string;
+	paymentProofUrl?: string;
+	network?: string;
+	senderWallet?: string;
+	orderType?: string;
+	listingId?: string;
+	listingSlug?: string;
 	shippingAddress?: Record<string, string | undefined> | string;
 	billingAddress?: Record<string, string | undefined> | string;
 	notes?: string;
@@ -223,6 +231,7 @@ export default function AdminOrdersPage() {
 	const getPaymentMethodIcon = (method?: string) => {
 		switch (method?.toLowerCase()) {
 			case "binance":
+			case "usdt":
 				return <Wallet size={14} className='text-amber-500' />;
 			case "payu":
 				return <Zap size={14} className='text-emerald-500' />;
@@ -271,6 +280,21 @@ export default function AdminOrdersPage() {
 			}
 
 			await orderService.updateOrder(orderToUpdate._id, updates);
+
+			// If marketplace listing order is completed, mark the listing sold
+			if (
+				updates.status === "completed" &&
+				orderToUpdate.orderType === "marketplace" &&
+				orderToUpdate.listingId
+			) {
+				try {
+					const { listingService } = await import("@/services/listingService");
+					await listingService.updateListing(orderToUpdate.listingId, { status: "sold" });
+				} catch (e) {
+					console.error("Failed to mark listing sold:", e);
+				}
+			}
+
 			toast.success("Statuses synchronized successfully");
 			setIsUpdateDialogOpen(false);
 			if (viewingOrder && viewingOrder._id === orderToUpdate._id) {
@@ -891,6 +915,47 @@ export default function AdminOrdersPage() {
 												{viewingOrder.transactionId || "INTERNAL_CREDIT"}
 											</span>
 										</div>
+										{viewingOrder.network && (
+											<div className='flex justify-between text-slate-600'>
+												<span>Network</span>
+												<span className='font-semibold text-slate-900'>{viewingOrder.network}</span>
+											</div>
+										)}
+										{viewingOrder.senderWallet && (
+											<div className='flex justify-between text-slate-600'>
+												<span>Sender Wallet</span>
+												<span className='font-mono text-slate-800 break-all text-right max-w-[200px]'>
+													{viewingOrder.senderWallet}
+												</span>
+											</div>
+										)}
+										{viewingOrder.paymentProofUrl && (
+											<div className='pt-2 border-t border-slate-100'>
+												<p className='text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5'>
+													Submitted Payment Proof
+												</p>
+												<a
+													href={viewingOrder.paymentProofUrl}
+													target='_blank'
+													rel='noopener noreferrer'
+													className='group flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 p-2 hover:border-orange-300 transition'>
+													<img
+														src={viewingOrder.paymentProofUrl}
+														alt='USDT Payment Proof'
+														className='w-14 h-14 rounded-md object-cover border border-slate-200 shrink-0'
+													/>
+													<div className='min-w-0 flex-1'>
+														<p className='text-xs font-semibold text-slate-900 group-hover:text-orange-600'>
+															View Full Payment Screenshot
+														</p>
+														<p className='text-[11px] text-slate-500 truncate'>
+															Click to inspect receipt in new tab
+														</p>
+													</div>
+													<ExternalLink size={14} className='text-orange-600 shrink-0' />
+												</a>
+											</div>
+										)}
 										<div className='flex justify-between text-slate-600 pt-2 border-t border-slate-100'>
 											<span>Subtotal</span>
 											<span className='font-medium text-slate-900'>
@@ -919,10 +984,87 @@ export default function AdminOrdersPage() {
 
 							{/* Inline Status Update Controls */}
 							<div className='rounded-xl border border-orange-200/80 bg-orange-50/40 p-4 space-y-3'>
-								<div className='flex items-center justify-between'>
+								<div className='flex flex-wrap items-center justify-between gap-2'>
 									<h3 className='text-xs font-semibold uppercase tracking-wider text-slate-800'>
-										Update Order & Fulfillment Status
+										Update Order &amp; Fulfillment Status
 									</h3>
+									{viewingOrder.paymentStatus !== "completed" && (
+										<div className='flex items-center gap-2'>
+											<Button
+												type='button'
+												size='sm'
+												disabled={updateLoading}
+												onClick={async () => {
+													setNewStatus("completed");
+													setNewPaymentStatus("completed");
+													setNewDeliveryStatus("completed");
+													try {
+														setUpdateLoading(true);
+														await orderService.updateOrder(viewingOrder._id, {
+															status: "completed",
+															paymentStatus: "completed",
+															deliveryStatus: "completed",
+														});
+														if (
+															viewingOrder.orderType === "marketplace" &&
+															viewingOrder.listingId
+														) {
+															const { listingService } = await import("@/services/listingService");
+															await listingService.updateListing(viewingOrder.listingId, {
+																status: "sold",
+															});
+														}
+														setViewingOrder({
+															...viewingOrder,
+															status: "completed",
+															paymentStatus: "completed",
+															deliveryStatus: "completed",
+														});
+														toast.success("USDT Payment Approved & Order Completed!");
+														fetchOrders();
+													} catch {
+														toast.error("Failed to approve order");
+													} finally {
+														setUpdateLoading(false);
+													}
+												}}
+												className='h-8 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold gap-1.5 cursor-pointer'>
+												<CheckCircle size={13} />
+												Approve Payment
+											</Button>
+											<Button
+												type='button'
+												size='sm'
+												variant='outline'
+												disabled={updateLoading}
+												onClick={async () => {
+													setNewStatus("cancelled");
+													setNewPaymentStatus("failed");
+													try {
+														setUpdateLoading(true);
+														await orderService.updateOrder(viewingOrder._id, {
+															status: "cancelled",
+															paymentStatus: "failed",
+														});
+														setViewingOrder({
+															...viewingOrder,
+															status: "cancelled",
+															paymentStatus: "failed",
+														});
+														toast.success("Payment rejected & order cancelled");
+														fetchOrders();
+													} catch {
+														toast.error("Failed to reject order");
+													} finally {
+														setUpdateLoading(false);
+													}
+												}}
+												className='h-8 px-3 border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold gap-1.5 cursor-pointer'>
+												<XCircle size={13} />
+												Reject
+											</Button>
+										</div>
+									)}
 								</div>
 								<div className='grid grid-cols-1 sm:grid-cols-3 gap-3'>
 									<div className='space-y-1'>
