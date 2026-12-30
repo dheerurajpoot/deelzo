@@ -365,10 +365,11 @@ function ListingCard({ l }: { l: any }) {
 					<h3 className='mt-1 font-semibold text-slate-900 line-clamp-2 leading-snug group-hover:text-sky-700 transition-colors'>
 						{l.title}
 					</h3>
-					<div className='mt-3 grid grid-cols-3 gap-2 text-center'>
+					<div className='mt-3 grid grid-cols-2 gap-2 text-center'>
 						<Metric label='Revenue/mo' value={m.monthlyRevenue != null ? `$${fmt(m.monthlyRevenue)}` : "—"} />
 						<Metric label='Traffic/mo' value={m.monthlyTraffic ? fmt(m.monthlyTraffic) : m.followers ? fmt(m.followers) : "—"} />
 						<Metric label='Age' value={m.age ? `${m.age} mo` : "—"} />
+						<Metric label='Ad Manager / ADX' value={l.details?.adManager || "—"} />
 					</div>
 					{l.details?.monetization && (
 						<p className='mt-3 text-xs text-slate-500 line-clamp-1'>
